@@ -11,7 +11,7 @@
 #   GPUBENCH_BUCKET    private S3 bucket for code, logs and results (required)
 #   GPUBENCH_PROFILE   instance profile that may read and write that bucket and nothing else (required)
 #   GPUBENCH_QUOTA_VCPUS optional: the account's on-demand G/VT vCPU quota; refuse to launch when the
-#                      pending and running GPU instances of all projects leave fewer than 4 vCPUs of it
+#                      live GPU instances of all projects leave fewer than 4 vCPUs of it
 #   RUN                name of the run in S3 (default <plan>-<UTC date>); reuse it to resume
 #   MAX_VCPUS          refuse to launch above this many benchmark vCPUs (default 12)
 #   MAX_MINUTES        hard time limit after which the instance powers itself off (defaults below)
@@ -57,9 +57,10 @@ run)
   RUN=${RUN:-$PLAN-$(date -u +%Y%m%d)}
   [[ $RUN =~ ^[A-Za-z0-9_.-]+$ && $PLAN =~ ^[a-z0-9_]+$ && $MAX_MINUTES =~ ^[0-9]+$ ]] || { echo "bad RUN, PLAN or MAX_MINUTES" >&2; exit 1; }
   [ -f "$ROOT/configs/plan_$PLAN.yaml" ] || { echo "no configs/plan_$PLAN.yaml" >&2; exit 1; }
-  # Room in the account's on-demand G/VT vCPU quota, counting pending and running instances of every project.
+  # Room in the account's on-demand G/VT vCPU quota, counting the instances of every project. An instance
+  # that is still shutting down counts too: EC2 holds its vCPUs until it is gone.
   if [ -n "${GPUBENCH_QUOTA_VCPUS:-}" ]; then
-    USED=$(aws ec2 describe-instances --filters "Name=instance-type,Values=g*,vt*" Name=instance-state-name,Values=pending,running \
+    USED=$(aws ec2 describe-instances --filters "Name=instance-type,Values=g*,vt*" Name=instance-state-name,Values=pending,running,stopping,shutting-down \
            --query 'Reservations[].Instances[].[CpuOptions.CoreCount,CpuOptions.ThreadsPerCore]' --output text | awk '{s+=$1*$2} END{print s+0}')
     [ $((USED + 4)) -le "$GPUBENCH_QUOTA_VCPUS" ] || refuse "$USED of $GPUBENCH_QUOTA_VCPUS G/VT vCPUs in the account are in use"
   fi
