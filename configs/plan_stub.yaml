@@ -1,0 +1,14 @@
+# Runs the whole pipeline against the model-free stub server (no GPU, a few seconds). Used by the tests.
+name: stub
+output_tokens: 16
+repeats: 2
+max_model_len: 10240
+request_timeout_s: 60
+max_warmup_s: 60
+prompt_lengths: [short, medium, long]
+requests_per_repeat: {1: 2, 4: 8}
+skip: []
+quality: {concurrency: 8, max_tokens: 16, limit: 40}
+stub_args: [--ttft-base=0.02, --ttft-per-char=0.000002, --token-interval=0.002, --fail-over-chars=20000]
+stages:
+  - {model: stub-model, engine: stub, concurrency: [1, 4], quality: true}

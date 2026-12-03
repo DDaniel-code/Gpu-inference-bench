@@ -1,0 +1,7 @@
+# On-demand Linux prices, us-east-1, looked up on 2026-12-02. Cost figures are derived from these.
+region: us-east-1
+checked: "2026-12-02"
+instances:
+  g6.xlarge:  {gpu: L4,   gpu_label: l4,   vram_gb: 24, vcpus: 4, ram_gb: 16, usd_per_hour: 0.8048}
+  g5.xlarge:  {gpu: A10G, gpu_label: a10g, vram_gb: 24, vcpus: 4, ram_gb: 16, usd_per_hour: 1.006}
+  g6e.xlarge: {gpu: L40S, gpu_label: l40s, vram_gb: 48, vcpus: 4, ram_gb: 32, usd_per_hour: 1.861}

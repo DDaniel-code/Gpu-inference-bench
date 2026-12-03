@@ -1,0 +1,25 @@
+# The full sweep that produced results/. One instance runs every stage in order.
+name: full
+output_tokens: 128            # every timed request generates exactly this many tokens
+repeats: 3                    # timed repeats per cell, after one untimed warm-up round
+max_model_len: 10240
+request_timeout_s: 1800
+max_warmup_s: 900             # a cell whose warm-up round takes longer than this is skipped
+prompt_lengths: [short, medium, long]
+# timed requests per repeat for each concurrency level (always a multiple of the concurrency)
+requests_per_repeat: {1: 8, 4: 16, 16: 32, 32: 64, 64: 128}
+skip:
+  - {prompt: long, concurrency: 64}
+quality: {concurrency: 16, max_tokens: 16}
+vllm_args:
+  - --dtype=bfloat16
+  - --gpu-memory-utilization=0.90
+  - --no-enable-prefix-caching      # prompts must not be answered from a cache
+  - --generation-config=vllm        # ignore the model's own sampling defaults (e.g. repetition penalty)
+  - --seed=0
+hf: {dtype: bfloat16, max_wait_ms: 100}
+stages:
+  - {model: qwen2.5-7b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-7b, engine: hf, concurrency: [1, 4, 16, 32]}
+  - {model: hermes3-llama3.1-8b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: granite3.3-8b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}

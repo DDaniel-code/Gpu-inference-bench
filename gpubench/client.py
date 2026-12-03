@@ -1,0 +1,180 @@
+"""Closed-loop load generator for OpenAI-compatible streaming chat endpoints.
+
+`concurrency` workers share one list of requests. Each worker sends a request, reads the server-sent
+event stream to the end, then immediately sends the next one, so exactly `concurrency` requests are
+in flight until the list runs out. The same code drives vLLM, the Transformers baseline and the stub
+server used in the tests.
+
+Timing definitions (all from the client's side, `time.perf_counter`):
+  ttft_s   request sent -> first stream chunk that carries generated text
+  e2e_s    request sent -> end of stream
+  decode   (completion_tokens - 1) / (last text chunk - first text chunk): tokens/s after the first token
+Token counts come from the server's `usage` block (requested with stream_options.include_usage), not
+from counting chunks, because a server may put several tokens into one chunk.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from dataclasses import asdict, dataclass, field
+
+import aiohttp
+
+
+@dataclass
+class RequestSpec:
+    prompt_id: str
+    messages: list[dict]
+    max_tokens: int
+    min_tokens: int | None = None          # set equal to max_tokens for fixed-length output
+    extra: dict = field(default_factory=dict)
+
+
+@dataclass
+class RequestResult:
+    prompt_id: str
+    ok: bool
+    t_start: float = 0.0                   # seconds since the start of the repeat
+    ttft_s: float | None = None
+    e2e_s: float | None = None
+    t_last_token_s: float | None = None    # request sent -> last text chunk
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    n_chunks: int = 0
+    finish_reason: str | None = None
+    error: str | None = None
+    text: str = ""
+
+    def to_record(self, keep_text: bool = False) -> dict:
+        d = asdict(self)
+        text = d.pop("text")
+        d["completion_chars"] = len(text)
+        if keep_text:
+            d["text"] = text
+        for k in ("t_start", "ttft_s", "e2e_s", "t_last_token_s"):
+            if d[k] is not None:
+                d[k] = round(d[k], 5)
+        return d
+
+
+def build_payload(model: str, spec: RequestSpec, stream: bool = True) -> dict:
+    payload = {
+        "model": model,
+        "messages": spec.messages,
+        "max_tokens": spec.max_tokens,
+        "temperature": 0.0,
+        "seed": 0,
+        "stream": stream,
+    }
+    if stream:
+        payload["stream_options"] = {"include_usage": True}
+    if spec.min_tokens:
+        payload["min_tokens"] = spec.min_tokens
+    payload.update(spec.extra)
+    return payload
+
+
+async def send_one(
+    session: aiohttp.ClientSession, base_url: str, model: str, spec: RequestSpec, t_origin: float
+) -> RequestResult:
+    res = RequestResult(prompt_id=spec.prompt_id, ok=False)
+    t0 = time.perf_counter()
+    res.t_start = t0 - t_origin
+    t_first = t_last = None
+    pieces: list[str] = []
+    try:
+        async with session.post(f"{base_url}/v1/chat/completions", json=build_payload(model, spec)) as resp:
+            if resp.status != 200:
+                res.error = f"HTTP {resp.status}: {(await resp.text())[:300]}"
+                res.e2e_s = time.perf_counter() - t0
+                return res
+            async for raw in resp.content:
+                line = raw.strip()
+                if not line.startswith(b"data:"):
+                    continue
+                data = line[5:].strip()
+                if data == b"[DONE]":
+                    break
+                obj = json.loads(data)
+                if obj.get("error"):
+                    err = obj["error"]
+                    res.error = str(err.get("message", err) if isinstance(err, dict) else err)[:300]
+                    continue
+                for choice in obj.get("choices") or []:
+                    delta = choice.get("delta") or {}
+                    text = delta.get("content") or delta.get("reasoning_content") or delta.get("reasoning")
+                    if text:
+                        now = time.perf_counter()
+                        if t_first is None:
+                            t_first = now
+                        t_last = now
+                        res.n_chunks += 1
+                        pieces.append(text)
+                    if choice.get("finish_reason"):
+                        res.finish_reason = choice["finish_reason"]
+                usage = obj.get("usage")
+                if usage:
+                    res.prompt_tokens = usage.get("prompt_tokens")
+                    res.completion_tokens = usage.get("completion_tokens")
+    except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError) as exc:
+        res.error = f"{type(exc).__name__}: {exc}"[:300]
+    t_end = time.perf_counter()
+    res.e2e_s = t_end - t0
+    res.text = "".join(pieces)
+    if t_first is not None:
+        res.ttft_s = t_first - t0
+        res.t_last_token_s = t_last - t0
+    if res.error is None and t_first is None:
+        res.error = "stream ended without any generated text"
+    if res.error is None and res.completion_tokens is None:
+        res.error = "server sent no usage block"
+    res.ok = res.error is None
+    return res
+
+
+async def run_load(
+    base_url: str,
+    model: str,
+    specs: list[RequestSpec],
+    concurrency: int,
+    request_timeout_s: float = 1800.0,
+) -> tuple[list[RequestResult], float]:
+    """Send all `specs` with `concurrency` requests in flight. Returns (results in spec order, wall seconds)."""
+    results: list[RequestResult | None] = [None] * len(specs)
+    queue: asyncio.Queue[int] = asyncio.Queue()
+    for i in range(len(specs)):
+        queue.put_nowait(i)
+    timeout = aiohttp.ClientTimeout(total=request_timeout_s)
+    connector = aiohttp.TCPConnector(limit=0)
+    async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
+        t_origin = time.perf_counter()
+
+        async def worker() -> None:
+            while True:
+                try:
+                    i = queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    return
+                results[i] = await send_one(session, base_url, model, specs[i], t_origin)
+
+        await asyncio.gather(*(worker() for _ in range(concurrency)))
+        wall = time.perf_counter() - t_origin
+    return [r for r in results if r is not None], wall
+
+
+async def complete(
+    session: aiohttp.ClientSession, base_url: str, model: str, spec: RequestSpec
+) -> tuple[str | None, dict | None, str | None]:
+    """One non-streaming request (used by the quality evaluation). Returns (text, usage, error)."""
+    try:
+        async with session.post(
+            f"{base_url}/v1/chat/completions", json=build_payload(model, spec, stream=False)
+        ) as resp:
+            if resp.status != 200:
+                return None, None, f"HTTP {resp.status}: {(await resp.text())[:300]}"
+            obj = await resp.json()
+            msg = obj["choices"][0]["message"]
+            return msg.get("content") or "", obj.get("usage"), None
+    except (aiohttp.ClientError, asyncio.TimeoutError, KeyError, json.JSONDecodeError) as exc:
+        return None, None, f"{type(exc).__name__}: {exc}"[:300]

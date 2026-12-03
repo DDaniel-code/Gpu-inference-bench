@@ -1,0 +1,215 @@
+"""Run a benchmark plan on the machine this script is started on.
+
+    python -m gpubench.runner --plan configs/plan_full.yaml --gpu l4 --out results/raw/l4
+
+For every stage of the plan (one model on one engine) the runner downloads the pinned model, starts
+the server, and for every (prompt length, concurrency) cell does one untimed warm-up round followed
+by `repeats` timed repeats. It writes, under <out>/<model>__<engine>/:
+
+  requests.jsonl  one line per timed request (latencies, token counts, status)
+  repeats.jsonl   one line per timed repeat (wall time, aggregate tokens/s, GPU statistics)
+  cells.jsonl     one line per cell (status: ok / failed / skipped_slow, warm-up time, first error)
+  samples.jsonl   the generated text of the first request of each cell, for eyeballing
+  quality.jsonl   one line per quality question (stages with quality: true)
+  stage.json      model revision, server command, start-up time, exit status
+  server.log.gz   the server's own log
+
+and <out>/env.json (hardware, driver, package versions, plan, prompt checksums) and
+<out>/gpu_samples_<time>.csv.gz (every nvidia-smi sample of the run).
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import gzip
+import json
+import shutil
+import time
+import traceback
+from pathlib import Path
+
+import yaml
+
+from . import envinfo, prompts, quality
+from .client import RequestSpec, run_load
+from .gpumon import GpuMonitor
+from .servers import Server
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def append_jsonl(path: Path, rows: list[dict]) -> None:
+    with path.open("a") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def download_model(spec: dict) -> tuple[str, float]:
+    from huggingface_hub import snapshot_download  # only needed on the benchmark machine
+
+    t0 = time.time()
+    path = snapshot_download(
+        spec["repo"], revision=spec["revision"],
+        allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "*.jinja"],
+    )
+    return path, time.time() - t0
+
+
+def cell_specs(label: str, n: int, out_tokens: int, warmup: bool = False) -> list[RequestSpec]:
+    first = prompts.MEASURE_POOL if warmup else 0
+    return [RequestSpec(prompts.prompt_id(label, first + i), prompts.messages(label, first + i),
+                        max_tokens=out_tokens, min_tokens=out_tokens) for i in range(n)]
+
+
+def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monitor: GpuMonitor) -> None:
+    name, engine = stage["model"], stage["engine"]
+    sdir = out / f"{name}__{engine}"
+    if (sdir / "DONE").exists() and (sdir / "DONE").read_text().strip() == "ok":
+        log(f"stage {name}/{engine}: already done, skipping")   # lets a relaunched instance resume
+        return
+    if sdir.exists():
+        shutil.rmtree(sdir)      # a half-finished earlier attempt
+    sdir.mkdir(parents=True)
+    meta: dict = {"gpu": gpu, "model": name, "engine": engine, "started_unix": time.time()}
+    model_path = None
+    if engine != "stub":
+        meta.update({k: models[name][k] for k in ("repo", "revision", "license")})
+        log(f"stage {name}/{engine}: downloading {models[name]['repo']}@{models[name]['revision'][:8]}")
+        model_path, meta["download_s"] = download_model(models[name])
+        log(f"download took {meta['download_s']:.0f}s")
+    server = Server(engine, name, model_path, plan, sdir / "server.log")
+    meta["server_command"] = [c if c != str(model_path) else "<model snapshot>" for c in server.command()]
+    base = {"gpu": gpu, "model": name, "engine": engine}
+    out_tokens = plan["output_tokens"]
+    try:
+        server.start()
+        meta["startup_s"] = round(server.startup_s, 1)
+        log(f"server ready after {server.startup_s:.0f}s")
+        for label in stage.get("prompt_lengths", plan["prompt_lengths"]):
+            for conc in stage["concurrency"]:
+                if any(s["prompt"] == label and s["concurrency"] == conc for s in plan.get("skip", [])):
+                    continue
+                run_cell(server, plan, {**base, "prompt": label, "concurrency": conc}, out_tokens, sdir, monitor)
+                if not server.alive():
+                    raise RuntimeError(f"server died during {label}/c{conc}: {server.log_tail()}")
+        if stage.get("quality"):
+            run_quality_stage(server, plan, base, sdir, monitor)
+        meta["server_stats"] = server.stats()
+        meta["status"] = "ok"
+    except Exception as exc:  # noqa: BLE001 - one broken stage must not stop the others
+        meta["status"] = "failed"
+        meta["error"] = f"{type(exc).__name__}: {exc}"[:3000]
+        log(f"stage {name}/{engine} FAILED: {meta['error'][:500]}")
+        traceback.print_exc()
+    finally:
+        server.stop()
+        meta["finished_unix"] = time.time()
+        (sdir / "stage.json").write_text(json.dumps(meta, indent=1))
+        if (sdir / "server.log").exists():
+            with open(sdir / "server.log", "rb") as src, gzip.open(sdir / "server.log.gz", "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            (sdir / "server.log").unlink()
+        (sdir / "DONE").write_text(meta["status"] + "\n")
+
+
+def run_cell(server: Server, plan: dict, cell: dict, out_tokens: int, sdir: Path, monitor: GpuMonitor) -> None:
+    label, conc = cell["prompt"], cell["concurrency"]
+    n = plan["requests_per_repeat"][conc]
+    timeout = plan["request_timeout_s"]
+    server.configure(max_batch_size=conc)
+    tag = f"{cell['model']}/{cell['engine']} {label} c={conc}"
+
+    t0 = time.time()
+    warm, warm_wall = asyncio.run(run_load(server.base_url, cell["model"], cell_specs(label, conc, out_tokens, True),
+                                           conc, timeout))
+    errors = [r.error for r in warm if not r.ok]
+    status = {"warmup_s": round(warm_wall, 2), "started_unix": t0}
+    if errors:
+        log(f"{tag}: warm-up failed ({len(errors)}/{len(warm)}): {errors[0][:120]}")
+        append_jsonl(sdir / "cells.jsonl", [{**cell, **status, "status": "failed", "error": errors[0]}])
+        return
+    if warm_wall > plan["max_warmup_s"]:
+        log(f"{tag}: warm-up took {warm_wall:.0f}s, skipping cell")
+        append_jsonl(sdir / "cells.jsonl", [{**cell, **status, "status": "skipped_slow", "error": None}])
+        return
+
+    first_error = None
+    for rep in range(plan["repeats"]):
+        server.stats(reset=True)
+        t_start = time.time()
+        results, wall = asyncio.run(run_load(server.base_url, cell["model"], cell_specs(label, n, out_tokens),
+                                             conc, timeout))
+        t_end = time.time()
+        ok = [r for r in results if r.ok]
+        first_error = first_error or next((r.error for r in results if not r.ok), None)
+        out_tok = sum(r.completion_tokens or 0 for r in ok)
+        in_tok = sum(r.prompt_tokens or 0 for r in ok)
+        row = {**cell, "repeat": rep, "n_requests": len(results), "n_ok": len(ok),
+               "wall_s": round(wall, 4), "output_tokens": out_tok, "prompt_tokens": in_tok,
+               "agg_output_tok_s": round(out_tok / wall, 3) if wall > 0 else None,
+               "t_start_unix": round(t_start, 3), "t_end_unix": round(t_end, 3),
+               **monitor.window(t_start, t_end)}
+        stats = server.stats()
+        if stats:
+            row.update({k: stats.get(k) for k in ("torch_peak_allocated_mib", "torch_peak_reserved_mib", "batches")})
+            row["batch_sizes"] = stats.get("batch_sizes")
+        append_jsonl(sdir / "repeats.jsonl", [row])
+        append_jsonl(sdir / "requests.jsonl", [{**cell, "repeat": rep, **r.to_record()} for r in results])
+        if rep == 0 and results:
+            append_jsonl(sdir / "samples.jsonl", [{**cell, **results[0].to_record(keep_text=True)}])
+        log(f"{tag} rep {rep}: {len(ok)}/{len(results)} ok, {wall:.1f}s, {row['agg_output_tok_s']} tok/s, "
+            f"util {row.get('gpu_util_mean')}%, vram {row.get('vram_peak_mib')} MiB")
+    append_jsonl(sdir / "cells.jsonl", [{**cell, **status, "status": "ok" if first_error is None else "partial",
+                                         "error": first_error}])
+
+
+def run_quality_stage(server: Server, plan: dict, base: dict, sdir: Path, monitor: GpuMonitor) -> None:
+    cfg = plan["quality"]
+    questions = quality.load_questions(cfg.get("limit"))
+    server.configure(max_batch_size=cfg["concurrency"])
+    t0 = time.time()
+    records, wall = asyncio.run(quality.run_quality(server.base_url, base["model"], questions,
+                                                    cfg["concurrency"], cfg["max_tokens"]))
+    append_jsonl(sdir / "quality.jsonl", [{**base, **r} for r in records])
+    correct = sum(r["correct"] for r in records)
+    (sdir / "quality_run.json").write_text(json.dumps(
+        {**base, "n": len(records), "correct": correct, "wall_s": round(wall, 2),
+         "concurrency": cfg["concurrency"], **monitor.window(t0, time.time())}, indent=1))
+    log(f"quality {base['model']}: {correct}/{len(records)} correct in {wall:.1f}s")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--plan", required=True)
+    ap.add_argument("--gpu", required=True, help="label stored with the results, e.g. l4, a10g, l40s")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--models", default=str(ROOT / "configs" / "models.yaml"))
+    args = ap.parse_args()
+
+    plan = yaml.safe_load(Path(args.plan).read_text())
+    models = yaml.safe_load(Path(args.models).read_text())["models"]
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    env = {"gpu_label": args.gpu, "plan": plan, "prompt_manifest": prompts.manifest(),
+           "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **envinfo.collect()}
+    (out / "env.json").write_text(json.dumps(env, indent=1))
+    log(f"plan {plan['name']} on {args.gpu}: {len(plan['stages'])} stages; GPU {env.get('gpu')}")
+
+    monitor = GpuMonitor().start()
+    try:
+        for stage in plan["stages"]:
+            run_stage(stage, plan, models, args.gpu, out, monitor)
+    finally:
+        monitor.stop()
+        monitor.dump(out / f"gpu_samples_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.csv.gz")
+    env["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    (out / "env.json").write_text(json.dumps(env, indent=1))
+    log("all stages finished")
+
+
+if __name__ == "__main__":
+    main()

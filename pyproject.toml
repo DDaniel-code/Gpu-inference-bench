@@ -1,0 +1,20 @@
+[project]
+name = "gpu-inference-bench"
+version = "0.1.0"
+description = "Reproducible benchmark of 7B-8B instruct models on AWS L4, A10G and L40S GPUs: vLLM vs Hugging Face Transformers"
+requires-python = ">=3.11"
+license = "MIT"
+# Needed everywhere (load generator, runner):
+dependencies = ["aiohttp>=3.9", "pyyaml>=6", "fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.optional-dependencies]
+# Summary tables, figures, tests, and the scripts that rebuild the question set and calibrate prompts.
+analysis = ["pandas>=2.2", "numpy>=1.26", "matplotlib>=3.8", "pytest>=8", "pyarrow>=15", "tokenizers>=0.19"]
+# On the GPU machine. These exact versions produced results/ (see aws/bootstrap.sh).
+gpu = ["vllm==0.34.0", "transformers==5.22.2", "accelerate==1.16.0"]
+
+[tool.setuptools]
+packages = ["gpubench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

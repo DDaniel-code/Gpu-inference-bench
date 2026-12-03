@@ -1,0 +1,21 @@
+# Models under test. All three download from the Hugging Face Hub without a login (checked through
+# the Hub API on 2026-12-02: gated = false) and are pinned to an exact commit.
+models:
+  qwen2.5-7b:
+    repo: Qwen/Qwen2.5-7B-Instruct
+    revision: a09a35458c702b33eeacc393d103063234e8bc28
+    license: Apache-2.0
+    params_b: 7.62
+    kv_bytes_per_token: 57344      # 28 layers x 2 (K,V) x 4 KV heads x 128 dims x 2 bytes (bf16)
+  hermes3-llama3.1-8b:
+    repo: NousResearch/Hermes-3-Llama-3.1-8B
+    revision: 896ea440e5a9e6070e3d8a2774daf2b481ab425b
+    license: Llama 3 Community License
+    params_b: 8.03
+    kv_bytes_per_token: 131072     # 32 layers x 2 x 8 KV heads x 128 dims x 2 bytes
+  granite3.3-8b:
+    repo: ibm-granite/granite-3.3-8b-instruct
+    revision: 51dd4bc2ade4059a6bd87649d68aa11e4fb2529b
+    license: Apache-2.0
+    params_b: 8.17
+    kv_bytes_per_token: 163840     # 40 layers x 2 x 8 KV heads x 128 dims x 2 bytes

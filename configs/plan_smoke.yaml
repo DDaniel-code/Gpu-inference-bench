@@ -1,0 +1,24 @@
+# Short end-to-end check on a real GPU before paying for the full sweep: every model is loaded once,
+# both engines run, one OOM-prone cell is included, and the quality set is scored for one model.
+name: smoke
+output_tokens: 64
+repeats: 1
+max_model_len: 10240
+request_timeout_s: 900
+max_warmup_s: 600
+prompt_lengths: [short, long]
+requests_per_repeat: {1: 2, 4: 4, 16: 16, 32: 32}
+skip: []
+quality: {concurrency: 16, max_tokens: 16, limit: 60}
+vllm_args:
+  - --dtype=bfloat16
+  - --gpu-memory-utilization=0.90
+  - --no-enable-prefix-caching
+  - --generation-config=vllm
+  - --seed=0
+hf: {dtype: bfloat16, max_wait_ms: 100}
+stages:
+  - {model: qwen2.5-7b, engine: vllm, concurrency: [1, 16], quality: true}
+  - {model: qwen2.5-7b, engine: hf, concurrency: [1, 4, 32]}
+  - {model: hermes3-llama3.1-8b, engine: vllm, concurrency: [4], prompt_lengths: [short]}
+  - {model: granite3.3-8b, engine: vllm, concurrency: [4, 16], quality: true}
