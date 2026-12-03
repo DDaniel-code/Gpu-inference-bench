@@ -10,7 +10,8 @@
 # Settings (environment or aws/local.env, which is not committed):
 #   GPUBENCH_BUCKET    private S3 bucket for code, logs and results (required)
 #   GPUBENCH_PROFILE   instance profile that may read and write that bucket and nothing else (required)
-#   GPUBENCH_BLOCK_TAG optional "Key=Value": refuse to launch while an instance with this tag is pending or running
+#   GPUBENCH_QUOTA_VCPUS optional: the account's on-demand G/VT vCPU quota; refuse to launch when the
+#                      pending and running GPU instances of all projects leave fewer than 4 vCPUs of it
 #   RUN                name of the run in S3 (default <plan>-<UTC date>); reuse it to resume
 #   MAX_VCPUS          refuse to launch above this many benchmark vCPUs (default 12)
 #   MAX_MINUTES        hard time limit after which the instance powers itself off (defaults below)
@@ -28,6 +29,8 @@ PROFILE=${GPUBENCH_PROFILE:?set GPUBENCH_PROFILE (see README.md, Reproduce)}
 S3=s3://$BUCKET/gpu-bench
 MAX_VCPUS=${MAX_VCPUS:-12}
 AMI_NAME=${AMI_NAME:-Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 24.04) 20261120}
+# In a dry run a failed guard is reported and the remaining checks still run.
+refuse() { echo "refusing to launch: $1" >&2; [ -n "${DRY_RUN:-}" ] || exit 1; }
 LIVE="Name=tag:Project,Values=gpu-bench Name=instance-state-name,Values=pending,running,stopping,stopped"
 
 case "${1:-}" in
@@ -54,13 +57,14 @@ run)
   RUN=${RUN:-$PLAN-$(date -u +%Y%m%d)}
   [[ $RUN =~ ^[A-Za-z0-9_.-]+$ && $PLAN =~ ^[a-z0-9_]+$ && $MAX_MINUTES =~ ^[0-9]+$ ]] || { echo "bad RUN, PLAN or MAX_MINUTES" >&2; exit 1; }
   [ -f "$ROOT/configs/plan_$PLAN.yaml" ] || { echo "no configs/plan_$PLAN.yaml" >&2; exit 1; }
-  if [ -n "${GPUBENCH_BLOCK_TAG:-}" ]; then
-    B=$(aws ec2 describe-instances --filters "Name=tag:${GPUBENCH_BLOCK_TAG%%=*},Values=${GPUBENCH_BLOCK_TAG#*=}" \
-        Name=instance-state-name,Values=pending,running --query 'length(Reservations[].Instances[])' --output text)
-    [ "$B" = 0 ] || { echo "refusing to launch: $B instance(s) tagged $GPUBENCH_BLOCK_TAG are pending or running" >&2; exit 1; }
+  # Room in the account's on-demand G/VT vCPU quota, counting pending and running instances of every project.
+  if [ -n "${GPUBENCH_QUOTA_VCPUS:-}" ]; then
+    USED=$(aws ec2 describe-instances --filters "Name=instance-type,Values=g*,vt*" Name=instance-state-name,Values=pending,running \
+           --query 'Reservations[].Instances[].[CpuOptions.CoreCount,CpuOptions.ThreadsPerCore]' --output text | awk '{s+=$1*$2} END{print s+0}')
+    [ $((USED + 4)) -le "$GPUBENCH_QUOTA_VCPUS" ] || refuse "$USED of $GPUBENCH_QUOTA_VCPUS G/VT vCPUs in the account are in use"
   fi
   N=$(aws ec2 describe-instances --filters $LIVE --query 'length(Reservations[].Instances[])' --output text)
-  [ $((N * 4 + 4)) -le "$MAX_VCPUS" ] || { echo "refusing to launch: $N benchmark instance(s) already live, limit is $MAX_VCPUS vCPUs" >&2; exit 1; }
+  [ $((N * 4 + 4)) -le "$MAX_VCPUS" ] || refuse "$N benchmark instance(s) already live, limit is $MAX_VCPUS vCPUs"
   CODE=$(git -C "$ROOT" rev-parse --short=12 HEAD)
   aws s3 ls "$S3/code/$CODE.tar.gz" >/dev/null || { echo "code $CODE is not in the bucket, run: launch.sh upload" >&2; exit 1; }
   AMI=$(aws ec2 describe-images --owners amazon --filters "Name=name,Values=$AMI_NAME" "Name=state,Values=available" \
@@ -111,5 +115,5 @@ stop)
   IDS=$(aws ec2 describe-instances --filters $LIVE --query 'Reservations[].Instances[].InstanceId' --output text)
   [ -n "$IDS" ] && aws ec2 terminate-instances --instance-ids $IDS --query 'TerminatingInstances[].[InstanceId,CurrentState.Name]' --output text || echo "nothing running"
   ;;
-*) sed -n 2,19p "$0" ;;
+*) sed -n 2,20p "$0" ;;
 esac

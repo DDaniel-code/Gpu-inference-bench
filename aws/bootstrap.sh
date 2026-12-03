@@ -15,7 +15,7 @@ WORK=/opt/gpubench
 mkdir -p $WORK/out; cd $WORK
 
 push() {
-  aws s3 cp "$LOG" "$S3/logs/$NAME.log" --only-show-errors
+  sed -E 's/(^|[^0-9])[0-9]{12}([^0-9]|$)/\1<account>\2/g' "$LOG" | aws s3 cp - "$S3/logs/$NAME.log" --only-show-errors
   aws s3 sync $WORK/out "$S3/runs/$RUN/$GPU" --only-show-errors --exclude "*/server.log"
 }
 finish() {
@@ -28,7 +28,7 @@ finish() {
 
 TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
 echo "== $NAME plan=$PLAN code=$CODE | $(date -u) | $(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-type)"
-command -v aws >/dev/null || { snap install aws-cli --classic || { apt-get update -qq; apt-get install -y -qq awscli; }; }
+command -v aws >/dev/null || { snap install aws-cli --classic || { apt-get -o DPkg::Lock::Timeout=600 update -qq; apt-get -o DPkg::Lock::Timeout=600 install -y -qq awscli; }; }
 echo "STARTED $(date -u +%FT%TZ)" | aws s3 cp - "$S3/logs/$NAME.state" --only-show-errors
 ( while sleep 120; do push; done ) &
 
