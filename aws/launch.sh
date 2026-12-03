@@ -14,6 +14,7 @@
 #   RUN                name of the run in S3 (default <plan>-<UTC date>); reuse it to resume
 #   MAX_VCPUS          refuse to launch above this many benchmark vCPUs (default 12)
 #   MAX_MINUTES        hard time limit after which the instance powers itself off (defaults below)
+#   DRY_RUN=1          run every check and ask EC2 to validate the launch request without starting anything
 #
 # Every instance terminates itself when the plan ends, when a step fails, and after MAX_MINUTES.
 # No key pair and no inbound port is used: results come back through S3 only.
@@ -78,7 +79,7 @@ run)
     SUBNET=$(aws ec2 describe-subnets --filters "Name=availability-zone,Values=$Z" "Name=default-for-az,Values=true" \
              --query 'Subnets[0].SubnetId' --output text)
     [ "$SUBNET" != None ] || continue
-    if aws ec2 run-instances --image-id "$AMI" --instance-type "$TYPE" --count 1 --subnet-id "$SUBNET" \
+    if aws ec2 run-instances ${DRY_RUN:+--dry-run} --image-id "$AMI" --instance-type "$TYPE" --count 1 --subnet-id "$SUBNET" \
         --iam-instance-profile "Name=$PROFILE" --instance-initiated-shutdown-behavior terminate \
         --metadata-options "HttpTokens=required,HttpEndpoint=enabled" \
         --block-device-mappings "[{\"DeviceName\":\"$ROOTDEV\",\"Ebs\":{\"VolumeSize\":150,\"VolumeType\":\"gp3\",\"Iops\":6000,\"Throughput\":500,\"DeleteOnTermination\":true}}]" \
