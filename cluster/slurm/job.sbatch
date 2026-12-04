@@ -27,6 +27,9 @@ echo "== job ${SLURM_JOB_ID:-?} partition ${SLURM_JOB_PARTITION:-?} $(date -u +%
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
 PY=$GPUBENCH_ROOT/venv/bin/python
 "$PY" -c "import torch, vllm, transformers; assert torch.cuda.is_available(); print('check ok:', torch.__version__, vllm.__version__, transformers.__version__, torch.cuda.get_device_name(0))"
+# vLLM's prebuilt attention kernels can only be fetched on a machine with a GPU, so the first job does it.
+"$PY" -m pip show -q flashinfer-cubin 2>/dev/null || "$GPUBENCH_ROOT/venv/bin/vllm" download-kernels \
+  || echo "warning: download-kernels failed, vLLM will try to compile its kernels at start-up"
 "$PY" -m pip freeze > "$OUT/pip_freeze.txt" 2>/dev/null || true
 
 cd "$GPUBENCH_ROOT/src"
