@@ -16,6 +16,11 @@ by `repeats` timed repeats. It writes, under <out>/<model>__<engine>/:
 
 and <out>/env.json (hardware, driver, package versions, plan, prompt checksums) and
 <out>/gpu_samples_<time>.csv.gz (every nvidia-smi sample of the run).
+
+A stage that finished is never run again, so the same command can be repeated until the plan is
+complete. With --one-stage each call runs only the next unfinished stage, for machines where one job
+may not run long enough for the whole plan (a batch queue with a short time limit). When every stage
+has finished, <out>/COMPLETE is written.
 """
 from __future__ import annotations
 
@@ -65,10 +70,15 @@ def cell_specs(label: str, n: int, out_tokens: int, warmup: bool = False) -> lis
                         max_tokens=out_tokens, min_tokens=out_tokens) for i in range(n)]
 
 
+def stage_done(stage: dict, out: Path) -> bool:
+    done = out / f"{stage['model']}__{stage['engine']}" / "DONE"
+    return done.exists() and done.read_text().strip() == "ok"
+
+
 def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monitor: GpuMonitor) -> None:
     name, engine = stage["model"], stage["engine"]
     sdir = out / f"{name}__{engine}"
-    if (sdir / "DONE").exists() and (sdir / "DONE").read_text().strip() == "ok":
+    if stage_done(stage, out):
         log(f"stage {name}/{engine}: already done, skipping")   # lets a relaunched instance resume
         return
     if sdir.exists():
@@ -188,27 +198,41 @@ def main() -> None:
     ap.add_argument("--gpu", required=True, help="label stored with the results, e.g. l4, a10g, l40s")
     ap.add_argument("--out", required=True)
     ap.add_argument("--models", default=str(ROOT / "configs" / "models.yaml"))
+    ap.add_argument("--one-stage", action="store_true",
+                    help="run only the next unfinished stage, then exit; repeat the command to continue")
     args = ap.parse_args()
 
     plan = yaml.safe_load(Path(args.plan).read_text())
     models = yaml.safe_load(Path(args.models).read_text())["models"]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    earlier = json.loads((out / "env.json").read_text()) if (out / "env.json").exists() else {}
     env = {"gpu_label": args.gpu, "plan": plan, "prompt_manifest": prompts.manifest(),
-           "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **envinfo.collect()}
+           "started_utc": earlier.get("started_utc", now),      # of the first call, when this one continues a run
+           "invocations": earlier.get("invocations", 0) + 1, **envinfo.collect()}
     (out / "env.json").write_text(json.dumps(env, indent=1))
-    log(f"plan {plan['name']} on {args.gpu}: {len(plan['stages'])} stages; GPU {env.get('gpu')}")
+    todo = [s for s in plan["stages"] if not stage_done(s, out)]
+    log(f"plan {plan['name']} on {args.gpu}: {len(plan['stages'])} stages, {len(todo)} to run; GPU {env.get('gpu')}")
 
     monitor = GpuMonitor().start()
     try:
         for stage in plan["stages"]:
+            unfinished = stage in todo
             run_stage(stage, plan, models, args.gpu, out, monitor)
+            if unfinished and args.one_stage:
+                break
     finally:
         monitor.stop()
         monitor.dump(out / f"gpu_samples_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.csv.gz")
     env["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     (out / "env.json").write_text(json.dumps(env, indent=1))
-    log("all stages finished")
+    left = [s for s in plan["stages"] if not stage_done(s, out)]
+    if left:
+        log(f"{len(left)} stage(s) not finished: " + ", ".join(f"{s['model']}/{s['engine']}" for s in left))
+    else:
+        (out / "COMPLETE").write_text(env["finished_utc"] + "\n")
+        log("all stages finished")
 
 
 if __name__ == "__main__":

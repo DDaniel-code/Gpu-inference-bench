@@ -1,6 +1,7 @@
 """Collect the hardware and software facts that are stored next to every result."""
 from __future__ import annotations
 
+import os
 import platform
 import subprocess
 import sys
@@ -25,6 +26,23 @@ def _imds(path: str) -> str | None:
         return urllib.request.urlopen(req, timeout=1).read().decode()
     except Exception:  # noqa: BLE001 - not on EC2
         return None
+
+
+def _host() -> dict:
+    """Where the run happened when it is not an EC2 instance: a site label given by the job script,
+    the Slurm partition, and the CPUs the job may use."""
+    cpu_model = None
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                cpu_model = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    return {"site": os.environ.get("GPUBENCH_SITE") or None,
+            "slurm_partition": os.environ.get("SLURM_JOB_PARTITION") or None,
+            "cpus": cpus, "cpu_model": cpu_model}
 
 
 def harness_version() -> str | None:
@@ -53,6 +71,7 @@ def collect() -> dict:
         "instance_type": _imds("instance-type"),
         "ami_id": _imds("ami-id"),
         "availability_zone": _imds("placement/availability-zone"),
+        "host": _host(),
     }
     row = gpumon.query_once("name,driver_version,memory.total,vbios_version")
     if row:

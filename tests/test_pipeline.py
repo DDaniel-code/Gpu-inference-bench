@@ -74,3 +74,25 @@ def test_resume_skips_finished_stages(run):
                          capture_output=True, text=True)
     assert "already done" in res.stdout
     assert (sdir / "requests.jsonl").stat().st_mtime == before
+
+
+def test_one_stage_per_call(tmp_path):
+    """A plan can be run one stage per call, as on a batch queue with a short time limit."""
+    import yaml
+
+    plan = yaml.safe_load((ROOT / "configs" / "plan_stub.yaml").read_text())
+    plan.update({"prompt_lengths": ["short"], "requests_per_repeat": {1: 2}, "repeats": 1,
+                 "stages": [{"model": "stub-a", "engine": "stub", "concurrency": [1]},
+                            {"model": "stub-b", "engine": "stub", "concurrency": [1]}]})
+    (tmp_path / "plan.yaml").write_text(yaml.safe_dump(plan))
+    out = tmp_path / "out"
+    cmd = [sys.executable, "-m", "gpubench.runner", "--plan", str(tmp_path / "plan.yaml"), "--gpu", "l4",
+           "--out", str(out), "--one-stage"]
+    subprocess.run(cmd, cwd=ROOT, check=True, timeout=120)
+    first = json.loads((out / "env.json").read_text())
+    assert (out / "stub-a__stub" / "DONE").read_text().strip() == "ok"
+    assert not (out / "stub-b__stub").exists() and not (out / "COMPLETE").exists()
+    subprocess.run(cmd, cwd=ROOT, check=True, timeout=120)
+    second = json.loads((out / "env.json").read_text())
+    assert (out / "stub-b__stub" / "DONE").read_text().strip() == "ok" and (out / "COMPLETE").exists()
+    assert second["invocations"] == 2 and second["started_utc"] == first["started_utc"]

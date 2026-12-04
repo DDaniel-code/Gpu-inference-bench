@@ -1,0 +1,34 @@
+#!/bin/bash
+# One benchmark job on a Slurm cluster: one GPU, the same job shape as the cloud runs (4 CPUs).
+# Account, partition and time limit come from the command line or SBATCH_* variables, e.g.
+#
+#   export GPUBENCH_ROOT=/path/on/shared/storage      # holds src/ venv/ hf/ runs/ (see README.md here)
+#   sbatch --account=<account> --partition=<gpu partition> --time=04:00:00 \
+#          --export=ALL,GPU=a100,RUN=full-YYYYMMDD,PLAN=full cluster/slurm/job.sbatch
+#
+# Add ONE_STAGE=1 where a job cannot run long enough for the whole plan; relay.sh resubmits until done.
+#SBATCH --job-name=gpubench
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --gpus=1
+set -euo pipefail
+: "${GPUBENCH_ROOT:?directory with src/ venv/ hf/ runs/}" "${GPU:?label for the results, e.g. a100}" "${RUN:?run name}"
+PLAN=${PLAN:-full}
+OUT=$GPUBENCH_ROOT/runs/$RUN/$GPU
+mkdir -p "$OUT"
+
+export HF_HOME=$GPUBENCH_ROOT/hf HF_HUB_OFFLINE=1          # models are downloaded beforehand (README.md)
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 HF_HUB_DISABLE_TELEMETRY=1 PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
+
+echo "== job ${SLURM_JOB_ID:-?} partition ${SLURM_JOB_PARTITION:-?} $(date -u +%FT%TZ)"
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+PY=$GPUBENCH_ROOT/venv/bin/python
+"$PY" -c "import torch, vllm, transformers; assert torch.cuda.is_available(); print('check ok:', torch.__version__, vllm.__version__, transformers.__version__, torch.cuda.get_device_name(0))"
+"$PY" -m pip freeze > "$OUT/pip_freeze.txt" 2>/dev/null || true
+
+cd "$GPUBENCH_ROOT/src"
+"$PY" -m gpubench.runner --plan "configs/plan_$PLAN.yaml" --gpu "$GPU" --out "$OUT" ${ONE_STAGE:+--one-stage}
+echo "== end $(date -u +%FT%TZ)"
