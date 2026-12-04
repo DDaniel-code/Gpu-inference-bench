@@ -32,6 +32,7 @@ for n in $(seq 1 "$MAX"); do
   [ -f "$OUT/COMPLETE" ] && { say "complete"; exit 0; }
   [ -f "$OUT.stop" ] && { say "stop file found"; exit 0; }
   [ "$quick" -ge 2 ] && { say "two jobs in a row ended within 3 minutes, giving up; see $LOGS"; exit 1; }
+  cd "$GPUBENCH_ROOT" || exit 1     # sbatch needs a working directory that still exists after a code update
   JOB=$(sbatch --parsable --partition="$PART" --time="$LIMIT" --requeue --output="$LOGS/$GPU-%j.out" \
         --export=ALL,GPU="$GPU",RUN="$RUN",PLAN="$PLAN" "$HERE/job.sbatch") || { say "sbatch failed, retry in 5 min"; sleep 300; continue; }
   JOB=${JOB%%;*}
