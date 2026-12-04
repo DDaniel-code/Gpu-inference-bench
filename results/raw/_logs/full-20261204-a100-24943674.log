@@ -1,0 +1,139 @@
+== job 24943674 partition gpuA100x8-interactive 2026-12-04T16:45:26Z
+NVIDIA A100-SXM4-40GB, 595.71.05, 40960 MiB
+check ok: 2.14.0+cu132 0.34.0 5.22.2 NVIDIA A100-SXM4-40GB
+[10:47:48] plan full on a100: 4 stages, 4 to run; GPU {'name': 'NVIDIA A100-SXM4-40GB', 'driver_version': '595.71.05', 'memory_total_mib': 40960.0, 'vbios_version': '92.00.45.00.04'}
+[10:47:48] stage qwen2.5-7b/vllm: downloading Qwen/Qwen2.5-7B-Instruct@a09a3545
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 89.80it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 89.34it/s]
+[10:47:48] download took 0s
+[10:52:37] server ready after 288s
+[10:52:51] qwen2.5-7b/vllm short c=1 rep 0: 8/8 ok, 12.7s, 80.501 tok/s, util 99.3%, vram 35845.0 MiB
+[10:53:04] qwen2.5-7b/vllm short c=1 rep 1: 8/8 ok, 12.7s, 80.568 tok/s, util 99.7%, vram 35845.0 MiB
+[10:53:17] qwen2.5-7b/vllm short c=1 rep 2: 8/8 ok, 12.7s, 80.55 tok/s, util 99.1%, vram 35845.0 MiB
+[10:53:25] qwen2.5-7b/vllm short c=4 rep 0: 16/16 ok, 6.4s, 319.245 tok/s, util 99.5%, vram 36075.0 MiB
+[10:53:31] qwen2.5-7b/vllm short c=4 rep 1: 16/16 ok, 6.4s, 319.319 tok/s, util 98.7%, vram 36075.0 MiB
+[10:53:38] qwen2.5-7b/vllm short c=4 rep 2: 16/16 ok, 6.4s, 319.372 tok/s, util 99.7%, vram 36075.0 MiB
+[10:53:43] qwen2.5-7b/vllm short c=16 rep 0: 32/32 ok, 3.7s, 1094.584 tok/s, util 97.7%, vram 36297.0 MiB
+[10:53:47] qwen2.5-7b/vllm short c=16 rep 1: 32/32 ok, 3.7s, 1094.689 tok/s, util 100.0%, vram 36297.0 MiB
+[10:53:51] qwen2.5-7b/vllm short c=16 rep 2: 32/32 ok, 3.7s, 1097.428 tok/s, util 98.4%, vram 36297.0 MiB
+[10:53:58] qwen2.5-7b/vllm short c=32 rep 0: 64/64 ok, 4.4s, 1854.2 tok/s, util 100.0%, vram 36297.0 MiB
+[10:54:02] qwen2.5-7b/vllm short c=32 rep 1: 64/64 ok, 4.4s, 1856.136 tok/s, util 97.4%, vram 36297.0 MiB
+[10:54:06] qwen2.5-7b/vllm short c=32 rep 2: 64/64 ok, 4.4s, 1861.157 tok/s, util 97.9%, vram 36297.0 MiB
+[10:54:15] qwen2.5-7b/vllm short c=64 rep 0: 128/128 ok, 5.8s, 2838.964 tok/s, util 100.0%, vram 36297.0 MiB
+[10:54:21] qwen2.5-7b/vllm short c=64 rep 1: 128/128 ok, 5.8s, 2837.471 tok/s, util 97.6%, vram 36297.0 MiB
+[10:54:27] qwen2.5-7b/vllm short c=64 rep 2: 128/128 ok, 5.8s, 2832.988 tok/s, util 97.0%, vram 36297.0 MiB
+[10:54:42] qwen2.5-7b/vllm medium c=1 rep 0: 8/8 ok, 13.8s, 74.421 tok/s, util 99.4%, vram 36297.0 MiB
+[10:54:57] qwen2.5-7b/vllm medium c=1 rep 1: 8/8 ok, 14.5s, 70.669 tok/s, util 95.6%, vram 36297.0 MiB
+[10:55:10] qwen2.5-7b/vllm medium c=1 rep 2: 8/8 ok, 13.8s, 74.46 tok/s, util 99.4%, vram 36297.0 MiB
+[10:55:21] qwen2.5-7b/vllm medium c=4 rep 0: 16/16 ok, 8.3s, 247.166 tok/s, util 100.0%, vram 36297.0 MiB
+[10:55:29] qwen2.5-7b/vllm medium c=4 rep 1: 16/16 ok, 8.3s, 247.138 tok/s, util 99.8%, vram 36297.0 MiB
+[10:55:37] qwen2.5-7b/vllm medium c=4 rep 2: 16/16 ok, 8.3s, 247.041 tok/s, util 100.0%, vram 36297.0 MiB
+[10:55:49] qwen2.5-7b/vllm medium c=16 rep 0: 32/32 ok, 7.5s, 542.832 tok/s, util 100.0%, vram 36297.0 MiB
+[10:55:56] qwen2.5-7b/vllm medium c=16 rep 1: 32/32 ok, 7.6s, 542.506 tok/s, util 100.0%, vram 36297.0 MiB
+[10:56:04] qwen2.5-7b/vllm medium c=16 rep 2: 32/32 ok, 7.5s, 542.667 tok/s, util 100.0%, vram 36297.0 MiB
+[10:56:22] qwen2.5-7b/vllm medium c=32 rep 0: 64/64 ok, 12.2s, 673.18 tok/s, util 99.3%, vram 36297.0 MiB
+[10:56:34] qwen2.5-7b/vllm medium c=32 rep 1: 64/64 ok, 12.2s, 673.139 tok/s, util 100.0%, vram 36297.0 MiB
+[10:56:47] qwen2.5-7b/vllm medium c=32 rep 2: 64/64 ok, 12.2s, 673.537 tok/s, util 100.0%, vram 36297.0 MiB
+[10:57:21] qwen2.5-7b/vllm medium c=64 rep 0: 128/128 ok, 23.1s, 709.517 tok/s, util 100.0%, vram 36297.0 MiB
+[10:57:45] qwen2.5-7b/vllm medium c=64 rep 1: 128/128 ok, 23.1s, 708.746 tok/s, util 100.0%, vram 36297.0 MiB
+[10:58:08] qwen2.5-7b/vllm medium c=64 rep 2: 128/128 ok, 23.2s, 707.421 tok/s, util 99.4%, vram 36297.0 MiB
+[10:58:26] qwen2.5-7b/vllm long c=1 rep 0: 8/8 ok, 16.3s, 62.655 tok/s, util 99.5%, vram 36297.0 MiB
+[10:58:42] qwen2.5-7b/vllm long c=1 rep 1: 8/8 ok, 16.3s, 62.798 tok/s, util 98.4%, vram 36297.0 MiB
+[10:58:59] qwen2.5-7b/vllm long c=1 rep 2: 8/8 ok, 16.3s, 62.867 tok/s, util 99.5%, vram 36297.0 MiB
+[10:59:15] qwen2.5-7b/vllm long c=4 rep 0: 16/16 ok, 13.1s, 156.116 tok/s, util 100.0%, vram 36297.0 MiB
+[10:59:28] qwen2.5-7b/vllm long c=4 rep 1: 16/16 ok, 13.1s, 156.159 tok/s, util 99.5%, vram 36297.0 MiB
+[10:59:41] qwen2.5-7b/vllm long c=4 rep 2: 16/16 ok, 13.1s, 156.138 tok/s, util 99.5%, vram 36297.0 MiB
+[11:00:08] qwen2.5-7b/vllm long c=16 rep 0: 32/32 ok, 17.7s, 231.059 tok/s, util 100.0%, vram 36297.0 MiB
+[11:00:26] qwen2.5-7b/vllm long c=16 rep 1: 32/32 ok, 18.3s, 224.005 tok/s, util 96.9%, vram 36297.0 MiB
+[11:00:44] qwen2.5-7b/vllm long c=16 rep 2: 32/32 ok, 17.8s, 230.408 tok/s, util 99.9%, vram 36297.0 MiB
+[11:01:36] qwen2.5-7b/vllm long c=32 rep 0: 64/64 ok, 34.5s, 237.162 tok/s, util 100.0%, vram 36297.0 MiB
+[11:02:11] qwen2.5-7b/vllm long c=32 rep 1: 64/64 ok, 34.6s, 236.465 tok/s, util 99.2%, vram 36297.0 MiB
+[11:02:45] qwen2.5-7b/vllm long c=32 rep 2: 64/64 ok, 34.7s, 236.346 tok/s, util 100.0%, vram 36297.0 MiB
+[11:02:49] quality qwen2.5-7b: 386/450 correct in 4.0s
+[11:03:05] stage qwen2.5-7b/hf: downloading Qwen/Qwen2.5-7B-Instruct@a09a3545
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 107.73it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 107.19it/s]
+[11:03:05] download took 0s
+[11:06:14] server ready after 189s
+[11:06:58] qwen2.5-7b/hf short c=1 rep 0: 8/8 ok, 23.4s, 43.686 tok/s, util 73.9%, vram 15137.0 MiB
+[11:07:22] qwen2.5-7b/hf short c=1 rep 1: 8/8 ok, 23.3s, 43.998 tok/s, util 74.0%, vram 15139.0 MiB
+[11:07:45] qwen2.5-7b/hf short c=1 rep 2: 8/8 ok, 23.2s, 44.052 tok/s, util 74.0%, vram 15143.0 MiB
+[11:08:03] qwen2.5-7b/hf short c=4 rep 0: 16/16 ok, 13.4s, 152.803 tok/s, util 76.8%, vram 15313.0 MiB
+[11:08:16] qwen2.5-7b/hf short c=4 rep 1: 16/16 ok, 13.4s, 152.839 tok/s, util 80.5%, vram 15313.0 MiB
+[11:08:30] qwen2.5-7b/hf short c=4 rep 2: 16/16 ok, 13.5s, 152.018 tok/s, util 79.3%, vram 15313.0 MiB
+[11:08:42] qwen2.5-7b/hf short c=16 rep 0: 32/32 ok, 7.9s, 520.034 tok/s, util 89.4%, vram 16159.0 MiB
+[11:08:50] qwen2.5-7b/hf short c=16 rep 1: 32/32 ok, 7.9s, 520.22 tok/s, util 90.6%, vram 16159.0 MiB
+[11:08:58] qwen2.5-7b/hf short c=16 rep 2: 32/32 ok, 7.9s, 518.997 tok/s, util 95.2%, vram 16159.0 MiB
+[11:09:13] qwen2.5-7b/hf short c=32 rep 0: 64/64 ok, 10.3s, 796.99 tok/s, util 90.7%, vram 17249.0 MiB
+[11:09:23] qwen2.5-7b/hf short c=32 rep 1: 64/64 ok, 10.1s, 814.588 tok/s, util 93.6%, vram 17249.0 MiB
+[11:09:33] qwen2.5-7b/hf short c=32 rep 2: 64/64 ok, 10.1s, 813.745 tok/s, util 94.8%, vram 17249.0 MiB
+[11:10:01] qwen2.5-7b/hf medium c=1 rep 0: 8/8 ok, 24.3s, 42.088 tok/s, util 71.1%, vram 15591.0 MiB
+[11:10:25] qwen2.5-7b/hf medium c=1 rep 1: 8/8 ok, 24.3s, 42.166 tok/s, util 77.6%, vram 15591.0 MiB
+[11:10:49] qwen2.5-7b/hf medium c=1 rep 2: 8/8 ok, 24.3s, 42.06 tok/s, util 72.4%, vram 15591.0 MiB
+[11:11:13] qwen2.5-7b/hf medium c=4 rep 0: 16/16 ok, 18.8s, 109.151 tok/s, util 94.1%, vram 16937.0 MiB
+[11:11:31] qwen2.5-7b/hf medium c=4 rep 1: 16/16 ok, 18.8s, 109.07 tok/s, util 95.2%, vram 16937.0 MiB
+[11:11:50] qwen2.5-7b/hf medium c=4 rep 2: 16/16 ok, 18.8s, 108.977 tok/s, util 93.3%, vram 16937.0 MiB
+[11:12:22] qwen2.5-7b/hf medium c=16 rep 0: 32/32 ok, 21.3s, 192.318 tok/s, util 96.6%, vram 23089.0 MiB
+[11:12:44] qwen2.5-7b/hf medium c=16 rep 1: 32/32 ok, 21.3s, 192.165 tok/s, util 96.8%, vram 23089.0 MiB
+[11:13:06] qwen2.5-7b/hf medium c=16 rep 2: 32/32 ok, 22.1s, 185.714 tok/s, util 92.6%, vram 23089.0 MiB
+[11:14:01] qwen2.5-7b/hf medium c=32 rep 0: 64/64 ok, 35.7s, 229.474 tok/s, util 98.0%, vram 30569.0 MiB
+[11:14:37] qwen2.5-7b/hf medium c=32 rep 1: 64/64 ok, 36.0s, 227.613 tok/s, util 96.9%, vram 30569.0 MiB
+[11:15:15] qwen2.5-7b/hf medium c=32 rep 2: 64/64 ok, 37.5s, 218.341 tok/s, util 92.3%, vram 30569.0 MiB
+[11:15:45] qwen2.5-7b/hf long c=1 rep 0: 8/8 ok, 26.8s, 38.204 tok/s, util 81.5%, vram 16591.0 MiB
+[11:16:12] qwen2.5-7b/hf long c=1 rep 1: 8/8 ok, 26.8s, 38.179 tok/s, util 81.8%, vram 16591.0 MiB
+[11:16:39] qwen2.5-7b/hf long c=1 rep 2: 8/8 ok, 26.8s, 38.16 tok/s, util 80.6%, vram 16591.0 MiB
+[11:17:25] qwen2.5-7b/hf long c=4 rep 0: 16/16 ok, 36.7s, 55.817 tok/s, util 97.6%, vram 21407.0 MiB
+[11:18:01] qwen2.5-7b/hf long c=4 rep 1: 16/16 ok, 36.7s, 55.856 tok/s, util 96.8%, vram 21407.0 MiB
+[11:18:38] qwen2.5-7b/hf long c=4 rep 2: 16/16 ok, 36.6s, 55.913 tok/s, util 97.1%, vram 21407.0 MiB
+[11:20:01] qwen2.5-7b/hf long c=16 rep 0: 32/32 ok, 55.3s, 74.07 tok/s, util 98.7%, vram 39183.0 MiB
+[11:20:56] qwen2.5-7b/hf long c=16 rep 1: 32/32 ok, 55.3s, 74.067 tok/s, util 99.3%, vram 39183.0 MiB
+[11:21:52] qwen2.5-7b/hf long c=16 rep 2: 32/32 ok, 55.3s, 74.111 tok/s, util 99.1%, vram 39183.0 MiB
+[11:21:54] qwen2.5-7b/hf long c=32: warm-up failed (32/32): out of memory: CUDA out of memory. Tried to allocate 7.24 GiB. GPU 0 has a total capacity of 39.49 GiB of which 6.93 GiB
+[11:21:55] stage hermes3-llama3.1-8b/vllm: downloading NousResearch/Hermes-3-Llama-3.1-8B@896ea440
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files:  70%|███████   | 7/10 [00:00<00:00, 14.05it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 16.15it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 15.64it/s]
+[11:21:56] download took 1s
+[11:28:16] server ready after 379s
+[11:28:31] hermes3-llama3.1-8b/vllm short c=1 rep 0: 8/8 ok, 13.3s, 77.039 tok/s, util 99.5%, vram 35893.0 MiB
+[11:28:44] hermes3-llama3.1-8b/vllm short c=1 rep 1: 8/8 ok, 13.3s, 77.029 tok/s, util 99.5%, vram 35893.0 MiB
+[11:28:58] hermes3-llama3.1-8b/vllm short c=1 rep 2: 8/8 ok, 13.3s, 77.045 tok/s, util 99.7%, vram 35893.0 MiB
+[11:29:07] hermes3-llama3.1-8b/vllm short c=4 rep 0: 16/16 ok, 7.0s, 294.071 tok/s, util 99.9%, vram 36093.0 MiB
+[11:29:13] hermes3-llama3.1-8b/vllm short c=4 rep 1: 16/16 ok, 7.0s, 294.119 tok/s, util 99.7%, vram 36093.0 MiB
+[11:29:20] hermes3-llama3.1-8b/vllm short c=4 rep 2: 16/16 ok, 7.0s, 294.056 tok/s, util 100.0%, vram 36093.0 MiB
+[11:29:27] hermes3-llama3.1-8b/vllm short c=16 rep 0: 32/32 ok, 4.1s, 1009.341 tok/s, util 100.0%, vram 36261.0 MiB
+[11:29:31] hermes3-llama3.1-8b/vllm short c=16 rep 1: 32/32 ok, 4.1s, 1009.294 tok/s, util 98.6%, vram 36261.0 MiB
+[11:29:35] hermes3-llama3.1-8b/vllm short c=16 rep 2: 32/32 ok, 4.1s, 1009.325 tok/s, util 100.0%, vram 36261.0 MiB
+[11:29:42] hermes3-llama3.1-8b/vllm short c=32 rep 0: 64/64 ok, 5.0s, 1637.34 tok/s, util 98.6%, vram 36261.0 MiB
+[11:29:47] hermes3-llama3.1-8b/vllm short c=32 rep 1: 64/64 ok, 5.0s, 1633.68 tok/s, util 98.2%, vram 36261.0 MiB
+[11:29:52] hermes3-llama3.1-8b/vllm short c=32 rep 2: 64/64 ok, 5.0s, 1634.217 tok/s, util 98.5%, vram 36261.0 MiB
+[11:30:02] hermes3-llama3.1-8b/vllm short c=64 rep 0: 128/128 ok, 6.7s, 2432.055 tok/s, util 98.2%, vram 36261.0 MiB
+[11:30:09] hermes3-llama3.1-8b/vllm short c=64 rep 1: 128/128 ok, 6.7s, 2431.429 tok/s, util 100.0%, vram 36261.0 MiB
+[11:30:16] hermes3-llama3.1-8b/vllm short c=64 rep 2: 128/128 ok, 6.8s, 2406.313 tok/s, util 95.7%, vram 36261.0 MiB
+[11:30:32] hermes3-llama3.1-8b/vllm medium c=1 rep 0: 8/8 ok, 14.4s, 70.998 tok/s, util 99.4%, vram 36261.0 MiB
+[11:30:47] hermes3-llama3.1-8b/vllm medium c=1 rep 1: 8/8 ok, 14.4s, 70.981 tok/s, util 99.3%, vram 36261.0 MiB
+[11:31:01] hermes3-llama3.1-8b/vllm medium c=1 rep 2: 8/8 ok, 14.4s, 70.991 tok/s, util 99.3%, vram 36261.0 MiB
+[11:31:13] hermes3-llama3.1-8b/vllm medium c=4 rep 0: 16/16 ok, 9.1s, 223.96 tok/s, util 100.0%, vram 36261.0 MiB
+[11:31:22] hermes3-llama3.1-8b/vllm medium c=4 rep 1: 16/16 ok, 9.1s, 223.987 tok/s, util 100.0%, vram 36261.0 MiB
+[11:31:31] hermes3-llama3.1-8b/vllm medium c=4 rep 2: 16/16 ok, 9.1s, 223.848 tok/s, util 100.0%, vram 36261.0 MiB
+[11:31:44] hermes3-llama3.1-8b/vllm medium c=16 rep 0: 32/32 ok, 8.5s, 482.431 tok/s, util 100.0%, vram 36261.0 MiB
+[11:31:52] hermes3-llama3.1-8b/vllm medium c=16 rep 1: 32/32 ok, 8.5s, 482.371 tok/s, util 100.0%, vram 36261.0 MiB
+[11:32:01] hermes3-llama3.1-8b/vllm medium c=16 rep 2: 32/32 ok, 8.5s, 482.292 tok/s, util 99.3%, vram 36261.0 MiB
+[11:32:22] hermes3-llama3.1-8b/vllm medium c=32 rep 0: 64/64 ok, 14.2s, 575.964 tok/s, util 99.5%, vram 36261.0 MiB
+[11:32:36] hermes3-llama3.1-8b/vllm medium c=32 rep 1: 64/64 ok, 14.2s, 576.123 tok/s, util 99.9%, vram 36261.0 MiB
+[11:32:51] hermes3-llama3.1-8b/vllm medium c=32 rep 2: 64/64 ok, 14.2s, 576.23 tok/s, util 99.4%, vram 36261.0 MiB
+[11:33:31] hermes3-llama3.1-8b/vllm medium c=64 rep 0: 128/128 ok, 26.5s, 617.836 tok/s, util 99.5%, vram 36261.0 MiB
+[11:33:57] hermes3-llama3.1-8b/vllm medium c=64 rep 1: 128/128 ok, 26.5s, 618.092 tok/s, util 100.0%, vram 36261.0 MiB
+[11:34:24] hermes3-llama3.1-8b/vllm medium c=64 rep 2: 128/128 ok, 26.5s, 618.416 tok/s, util 100.0%, vram 36261.0 MiB
+[11:34:43] hermes3-llama3.1-8b/vllm long c=1 rep 0: 8/8 ok, 17.3s, 59.142 tok/s, util 99.0%, vram 36261.0 MiB
+[11:35:00] hermes3-llama3.1-8b/vllm long c=1 rep 1: 8/8 ok, 17.3s, 59.146 tok/s, util 99.5%, vram 36261.0 MiB
+[11:35:21] hermes3-llama3.1-8b/vllm long c=1 rep 2: 8/8 ok, 20.5s, 49.979 tok/s, util 84.5%, vram 36261.0 MiB
+[11:35:40] hermes3-llama3.1-8b/vllm long c=4 rep 0: 16/16 ok, 14.8s, 138.475 tok/s, util 99.7%, vram 36261.0 MiB
+[11:35:55] hermes3-llama3.1-8b/vllm long c=4 rep 1: 16/16 ok, 14.8s, 138.032 tok/s, util 100.0%, vram 36261.0 MiB
+[11:36:09] hermes3-llama3.1-8b/vllm long c=4 rep 2: 16/16 ok, 14.8s, 138.416 tok/s, util 100.0%, vram 36261.0 MiB
+[11:36:40] hermes3-llama3.1-8b/vllm long c=16 rep 0: 32/32 ok, 20.4s, 201.095 tok/s, util 100.0%, vram 36261.0 MiB
+[11:37:01] hermes3-llama3.1-8b/vllm long c=16 rep 1: 32/32 ok, 20.3s, 201.457 tok/s, util 99.6%, vram 36261.0 MiB
+[11:37:21] hermes3-llama3.1-8b/vllm long c=16 rep 2: 32/32 ok, 20.4s, 201.213 tok/s, util 99.3%, vram 36261.0 MiB
+[11:38:22] hermes3-llama3.1-8b/vllm long c=32 rep 0: 64/64 ok, 40.2s, 203.805 tok/s, util 100.0%, vram 36261.0 MiB
+[11:39:02] hermes3-llama3.1-8b/vllm long c=32 rep 1: 64/64 ok, 40.1s, 204.284 tok/s, util 99.6%, vram 36261.0 MiB
+[11:39:42] hermes3-llama3.1-8b/vllm long c=32 rep 2: 64/64 ok, 40.1s, 204.253 tok/s, util 99.7%, vram 36261.0 MiB
+[11:39:46] quality hermes3-llama3.1-8b: 337/450 correct in 4.4s
+[11:39:53] 4 min left, not starting another stage
+[11:39:54] 1 stage(s) not finished: granite3.3-8b/vllm
+== end 2026-12-04T17:39:56Z

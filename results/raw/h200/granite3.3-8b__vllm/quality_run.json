@@ -1,0 +1,14 @@
+{
+ "gpu": "h200",
+ "model": "granite3.3-8b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 342,
+ "wall_s": 1.93,
+ "concurrency": 16,
+ "gpu_samples": 4,
+ "gpu_util_mean": 99.2,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 130769.0,
+ "power_mean_w": 677.4
+}

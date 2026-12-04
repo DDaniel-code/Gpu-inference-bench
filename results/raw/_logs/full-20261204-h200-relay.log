@@ -1,0 +1,8 @@
+2026-12-04T03:47:14Z h200: job 24918638 submitted (1 of at most 8)
+2026-12-04T07:27:16Z h200: waiting for job 24918638
+2026-12-04T14:28:31Z h200: job 24918638 ended: gpuH200x8+ COMPLETED 00:19:39
+2026-12-04T14:28:31Z h200: job 24976573 submitted (1 of at most 8)
+2026-12-04T17:43:05Z relay restarted from the updated source directory
+2026-12-04T17:43:06Z h200: waiting for job 24976573
+2026-12-04T21:18:25Z h200: job 24976573 ended: gpuH200x8+ COMPLETED 00:44:22
+2026-12-04T21:18:28Z h200: complete

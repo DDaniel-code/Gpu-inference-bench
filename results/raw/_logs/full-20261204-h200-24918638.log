@@ -1,0 +1,74 @@
+== job 24918638 partition gpuH200x8-interactive 2026-12-04T14:08:52Z
+NVIDIA H200, 595.71.05, 143771 MiB
+check ok: 2.14.0+cu132 0.34.0 5.22.2 NVIDIA H200
+W1204 08:11:08.537000 2553111 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1204 08:11:08.538000 2553111 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1204 08:11:08.539000 2553111 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+FlashInfer kernels are disabled: flashinfer-cubin is not installed and nvcc (CUDA_HOME, CUDA_PATH, PATH or /usr/local/cuda) or ninja (PATH) is missing. Set CUDA_HOME to a CUDA toolkit and put ninja on PATH, or run `vllm download-kernels`.
+=== Cubin Wheel Install ===
+FlashInfer version: 0.7.3
+Wheel index: https://flashinfer.ai/whl
+Requirement: flashinfer-cubin==0.7.3
+Command: <root>/venv/bin/python -m pip install --upgrade --no-deps --index-url https://flashinfer.ai/whl flashinfer-cubin==0.7.3
+Looking in indexes: https://flashinfer.ai/whl
+Collecting flashinfer-cubin==0.7.3
+  Downloading flashinfer_cubin-0.7.3-py3-none-any.whl (1764.9 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 GB 114.9 MB/s  0:00:05
+Installing collected packages: flashinfer-cubin
+Successfully installed flashinfer-cubin-0.7.3
+✅ flashinfer-cubin installed successfully.
+=== JIT Cache Wheel Install ===
+FlashInfer version: 0.7.3
+CUDA version: 13.2
+Wheel CUDA label: cu130
+Install mode: all
+Wheel index: https://flashinfer.ai/whl/cu130
+Requirement: flashinfer-jit-cache==0.7.3+cu130
+Command: <root>/venv/bin/python -m pip install --upgrade --index-url https://flashinfer.ai/whl/cu130 flashinfer-jit-cache==0.7.3+cu130
+Looking in indexes: https://flashinfer.ai/whl/cu130
+Collecting flashinfer-jit-cache==0.7.3+cu130
+  Downloading flashinfer_jit_cache-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (4.4 kB)
+Collecting flashinfer-jit-cache-sm100a==0.7.3+cu130 (from flashinfer-jit-cache==0.7.3+cu130)
+  Downloading flashinfer_jit_cache_sm100a-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (336.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 336.7/336.7 MB 276.8 MB/s  0:00:01
+Collecting flashinfer-jit-cache-sm103a==0.7.3+cu130 (from flashinfer-jit-cache==0.7.3+cu130)
+  Downloading flashinfer_jit_cache_sm103a-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (340.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 340.8/340.8 MB 248.3 MB/s  0:00:01
+Collecting flashinfer-jit-cache-sm120f==0.7.3+cu130 (from flashinfer-jit-cache==0.7.3+cu130)
+  Downloading flashinfer_jit_cache_sm120f-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (247.1 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 247.1/247.1 MB 315.5 MB/s  0:00:00
+Collecting flashinfer-jit-cache-sm80==0.7.3+cu130 (from flashinfer-jit-cache==0.7.3+cu130)
+  Downloading flashinfer_jit_cache_sm80-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (160.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 160.7/160.7 MB 324.3 MB/s  0:00:00
+Collecting flashinfer-jit-cache-sm89==0.7.3+cu130 (from flashinfer-jit-cache==0.7.3+cu130)
+  Downloading flashinfer_jit_cache_sm89-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (158.9 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 158.9/158.9 MB 342.4 MB/s  0:00:00
+Collecting flashinfer-jit-cache-sm90a==0.7.3+cu130 (from flashinfer-jit-cache==0.7.3+cu130)
+  Downloading flashinfer_jit_cache_sm90a-0.7.3%2Bcu130-cp39-abi3-manylinux_2_28_x86_64.whl (343.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 343.7/343.7 MB 268.0 MB/s  0:00:01
+Installing collected packages: flashinfer-jit-cache-sm90a, flashinfer-jit-cache-sm89, flashinfer-jit-cache-sm80, flashinfer-jit-cache-sm120f, flashinfer-jit-cache-sm103a, flashinfer-jit-cache-sm100a, flashinfer-jit-cache
+
+Successfully installed flashinfer-jit-cache-0.7.3+cu130 flashinfer-jit-cache-sm100a-0.7.3+cu130 flashinfer-jit-cache-sm103a-0.7.3+cu130 flashinfer-jit-cache-sm120f-0.7.3+cu130 flashinfer-jit-cache-sm80-0.7.3+cu130 flashinfer-jit-cache-sm89-0.7.3+cu130 flashinfer-jit-cache-sm90a-0.7.3+cu130
+✅ flashinfer-jit-cache installed successfully.
+[08:28:19] plan full on h200: 4 stages, 4 to run; GPU {'name': 'NVIDIA H200', 'driver_version': '595.71.05', 'memory_total_mib': 143771.0, 'vbios_version': '96.00.D0.00.0D'}
+[08:28:19] stage qwen2.5-7b/vllm: downloading Qwen/Qwen2.5-7B-Instruct@a09a3545
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 201.57it/s]
+[08:28:19] download took 0s
+[08:28:20] server ready after 0s
+[08:28:20] qwen2.5-7b/vllm short c=1: warm-up failed (1/1): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm short c=4: warm-up failed (4/4): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm short c=16: warm-up failed (16/16): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm short c=32: warm-up failed (32/32): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm short c=64: warm-up failed (64/64): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm medium c=1: warm-up failed (1/1): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm medium c=4: warm-up failed (4/4): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm medium c=16: warm-up failed (16/16): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm medium c=32: warm-up failed (32/32): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm medium c=64: warm-up failed (64/64): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm long c=1: warm-up failed (1/1): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm long c=4: warm-up failed (4/4): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm long c=16: warm-up failed (16/16): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] qwen2.5-7b/vllm long c=32: warm-up failed (32/32): HTTP 404: {"error":{"message":"The model `qwen2.5-7b` does not exist. Valid aliases: m.","type":"NotFoundError","param":
+[08:28:20] quality qwen2.5-7b: 0/450 correct in 0.2s
+[08:28:20] 3 stage(s) not finished: qwen2.5-7b/hf, hermes3-llama3.1-8b/vllm, granite3.3-8b/vllm
+== end 2026-12-04T14:28:21Z

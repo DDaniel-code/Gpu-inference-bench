@@ -1,0 +1,14 @@
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 1, "warmup_s": 0.77, "started_unix": 1796418144.4510953, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 4, "warmup_s": 0.69, "started_unix": 1796418166.0658438, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 16, "warmup_s": 0.78, "started_unix": 1796418175.58021, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 32, "warmup_s": 0.94, "started_unix": 1796418181.0147898, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 64, "warmup_s": 1.19, "started_unix": 1796418188.2877748, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 1, "warmup_s": 0.71, "started_unix": 1796418196.553954, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 4, "warmup_s": 0.87, "started_unix": 1796418228.428391, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 16, "warmup_s": 22.59, "started_unix": 1796418251.885585, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 32, "warmup_s": 2.49, "started_unix": 1796418298.1853797, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 64, "warmup_s": 20.01, "started_unix": 1796418318.7207644, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 1, "warmup_s": 2.13, "started_unix": 1796418378.3815858, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 4, "warmup_s": 1.36, "started_unix": 1796418406.1599288, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 16, "warmup_s": 3.72, "started_unix": 1796418429.941573, "status": "ok", "error": null}
+{"gpu": "h200", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 32, "warmup_s": 9.93, "started_unix": 1796418459.1347597, "status": "ok", "error": null}

@@ -1,0 +1,12 @@
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 1, "warmup_s": 20.45, "started_unix": 1796403974.8199143, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 4, "warmup_s": 4.34, "started_unix": 1796404065.7773314, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 16, "warmup_s": 3.96, "started_unix": 1796404110.4541, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 32, "warmup_s": 5.09, "started_unix": 1796404138.1104982, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 1, "warmup_s": 3.03, "started_unix": 1796404173.705871, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 4, "warmup_s": 4.62, "started_unix": 1796404249.765342, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 16, "warmup_s": 10.68, "started_unix": 1796404310.807938, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 32, "warmup_s": 19.47, "started_unix": 1796404386.295433, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 1, "warmup_s": 3.66, "started_unix": 1796404515.092416, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 4, "warmup_s": 9.14, "started_unix": 1796404599.2511122, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 16, "warmup_s": 27.54, "started_unix": 1796404718.56594, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 32, "warmup_s": 2.08, "started_unix": 1796404912.2362654, "status": "failed", "error": "out of memory: CUDA out of memory. Tried to allocate 7.24 GiB. GPU 0 has a total capacity of 39.49 GiB of which 6.93 GiB is free. Including non-PyTorch memory, this process has 32.56 GiB memory in use. Of the alloca"}

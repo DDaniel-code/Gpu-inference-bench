@@ -1,0 +1,14 @@
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 1, "warmup_s": 1.09, "started_unix": 1796418775.8950408, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 4, "warmup_s": 0.78, "started_unix": 1796418794.9194303, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 16, "warmup_s": 0.9, "started_unix": 1796418805.0050814, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 32, "warmup_s": 1.11, "started_unix": 1796418811.3601186, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 64, "warmup_s": 1.47, "started_unix": 1796418818.9949694, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 1, "warmup_s": 0.81, "started_unix": 1796418829.2747805, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 4, "warmup_s": 1.05, "started_unix": 1796418849.5276775, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 16, "warmup_s": 2.04, "started_unix": 1796418863.2012506, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 32, "warmup_s": 3.37, "started_unix": 1796418877.5991223, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 64, "warmup_s": 6.21, "started_unix": 1796418901.2842758, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 1, "warmup_s": 0.99, "started_unix": 1796418944.2486863, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 4, "warmup_s": 1.78, "started_unix": 1796418969.0311406, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 16, "warmup_s": 4.94, "started_unix": 1796418992.3418722, "status": "ok", "error": null}
+{"gpu": "h200", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 32, "warmup_s": 9.24, "started_unix": 1796419027.3714921, "status": "ok", "error": null}

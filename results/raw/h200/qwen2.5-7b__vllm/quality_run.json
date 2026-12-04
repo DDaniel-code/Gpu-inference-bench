@@ -1,0 +1,14 @@
+{
+ "gpu": "h200",
+ "model": "qwen2.5-7b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 387,
+ "wall_s": 1.42,
+ "concurrency": 16,
+ "gpu_samples": 4,
+ "gpu_util_mean": 74.0,
+ "gpu_util_max": 99.0,
+ "vram_peak_mib": 131747.0,
+ "power_mean_w": 639.5
+}

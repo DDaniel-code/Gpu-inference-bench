@@ -1,0 +1,12 @@
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 1, "warmup_s": 34.41, "started_unix": 1796417038.72294, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 4, "warmup_s": 9.09, "started_unix": 1796417112.9428358, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 16, "warmup_s": 6.65, "started_unix": 1796417145.3093967, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "short", "concurrency": 32, "warmup_s": 7.27, "started_unix": 1796417163.9089432, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 1, "warmup_s": 6.85, "started_unix": 1796417186.129327, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 4, "warmup_s": 6.92, "started_unix": 1796417238.8041697, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 16, "warmup_s": 9.78, "started_unix": 1796417275.2769005, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "medium", "concurrency": 32, "warmup_s": 13.16, "started_unix": 1796417314.5209007, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 1, "warmup_s": 7.8, "started_unix": 1796417382.0570073, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 4, "warmup_s": 9.0, "started_unix": 1796417437.6739464, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 16, "warmup_s": 16.94, "started_unix": 1796417499.290622, "status": "ok", "error": null}
+{"gpu": "h200", "model": "qwen2.5-7b", "engine": "hf", "prompt": "long", "concurrency": 32, "warmup_s": 27.57, "started_unix": 1796417589.0598004, "status": "ok", "error": null}
