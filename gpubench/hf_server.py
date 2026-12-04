@@ -165,6 +165,10 @@ def create_app(engine: Engine, name: str) -> FastAPI:
     async def health():
         return {"status": "ok"}
 
+    @app.get("/v1/models")
+    async def models():
+        return {"object": "list", "data": [{"id": name, "object": "model"}]}
+
     @app.get("/stats")
     async def stats():
         cuda = torch.cuda.is_available()

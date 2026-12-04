@@ -1,0 +1,66 @@
+# Running a plan on a Slurm cluster
+
+The same plan, package versions and job shape (one GPU, 4 CPUs, 32 GB of memory) as the cloud runs,
+on the GPUs of a shared cluster. Cluster cards have no hourly price, so their results carry
+throughput and latency but no cost.
+
+## Set-up (once, on a login node)
+
+```bash
+export GPUBENCH_ROOT=/path/on/shared/storage
+git clone <this repository> "$GPUBENCH_ROOT/src" && cd "$GPUBENCH_ROOT/src"
+cluster/slurm/setup.sh
+```
+
+`setup.sh` builds `$GPUBENCH_ROOT/venv` (a standalone Python 3.12 with exactly the package versions
+recorded on the cloud runs) and downloads the three models into `$GPUBENCH_ROOT/hf`. Results go to
+`$GPUBENCH_ROOT/runs/<run>/<gpu label>/`. `hf` and `runs` may be links to scratch storage: make
+them before running the script. Jobs run with `HF_HUB_OFFLINE=1` and never download a model.
+
+The first GPU job fetches vLLM's prebuilt attention kernels (about 1.8 GB, once), so compute nodes
+need outbound HTTPS for that one step. Without it vLLM tries to compile the kernels at start-up,
+which needs `nvcc` and `ninja` on the node.
+
+## One job for the whole plan
+
+```bash
+sbatch --account=<account> --partition=<gpu partition> --time=04:00:00 \
+       --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=full-YYYYMMDD,PLAN=full cluster/slurm/job.sbatch
+```
+
+`GPU` is the label of the results (`gpubench/gpus.py` lists the known ones). The full plan took
+between 1.4 hours (L40S) and 4.2 hours (L4) on the cloud GPUs.
+
+## A chain of short jobs
+
+Where long jobs wait too long, run the plan as a chain of short ones. Each job runs the stages that
+fit into its time limit; a stage that was cut off is run again from its start by the next job, so
+every stage in the results was measured in one piece.
+
+```bash
+export GPUBENCH_ROOT=/path/on/shared/storage RUN=full-YYYYMMDD SBATCH_ACCOUNT=<account>
+nohup cluster/slurm/relay.sh a100 <partition[,partition...]> 00:59:00 > relay-a100.log 2>&1 &
+```
+
+- Several partitions may be given if they offer the same GPU model: Slurm starts the job in
+  whichever is free first.
+- The chain ends when `runs/<run>/<gpu>/COMPLETE` exists, after 8 jobs (fourth argument), or when
+  two jobs in a row end within three minutes, which means the environment is broken.
+- `touch $GPUBENCH_ROOT/runs/$RUN/<gpu>.stop` ends it after the current job.
+- The time limit must be longer than the longest stage, or the chain never finishes it. On the cloud
+  GPUs the longest stage took 24 minutes (L40S), 69 minutes (A10G) and 101 minutes (L4).
+
+## What differs from the cloud runs
+
+- The node is shared. The job gets one whole GPU and 4 CPU cores, but other jobs use the same
+  machine's memory bandwidth, file system and remaining GPUs.
+- CPU model, driver version and storage differ from the cloud instances; `env.json` records them,
+  and lists every job that contributed (`calls`).
+- Model load times are dominated by the cluster's shared file system and say nothing about the GPU.
+
+## Bringing results back
+
+Copy `runs/<run>/<gpu label>/` to `results/raw/<gpu label>/` in a checkout and rebuild the tables
+and figures (`python -m gpubench.summarize && python -m gpubench.plots`). Server logs and job
+output contain user names, host names and file system paths of the cluster: remove them before
+publishing.

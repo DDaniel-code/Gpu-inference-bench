@@ -124,3 +124,10 @@ def test_non_streaming_reply(server):
     reply = post(f"{url}/v1/chat/completions", {"model": "tiny", "max_tokens": 5, "min_tokens": 5,
                                                 "messages": [{"role": "user", "content": "First Citizen speak"}]})
     assert reply["usage"]["completion_tokens"] == 5 and isinstance(reply["choices"][0]["message"]["content"], str)
+
+
+def test_lists_its_model_name(server):
+    """The runner uses this to tell its own server from another one on the same port."""
+    url, _ = server
+    listed = json.load(urllib.request.urlopen(f"{url}/v1/models", timeout=10))
+    assert [m["id"] for m in listed["data"]] == ["tiny"]

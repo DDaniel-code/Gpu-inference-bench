@@ -26,6 +26,7 @@ def create_app(
     ttft_per_char: float = 0.0,
     token_interval: float = 0.005,
     fail_over_chars: int | None = None,
+    name: str = "stub",
 ) -> FastAPI:
     app = FastAPI()
     app.state.active = 0
@@ -34,6 +35,10 @@ def create_app(
     @app.get("/health")
     async def health():
         return {"status": "ok"}
+
+    @app.get("/v1/models")
+    async def models():
+        return {"object": "list", "data": [{"id": name, "object": "model"}]}
 
     @app.get("/stats")
     async def stats():
@@ -98,12 +103,13 @@ def _sse(obj: dict) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8011)
+    ap.add_argument("--name", default="stub", help="model name listed at /v1/models")
     ap.add_argument("--ttft-base", type=float, default=0.05)
     ap.add_argument("--ttft-per-char", type=float, default=0.0)
     ap.add_argument("--token-interval", type=float, default=0.005)
     ap.add_argument("--fail-over-chars", type=int, default=None)
     args = ap.parse_args()
-    app = create_app(args.ttft_base, args.ttft_per_char, args.token_interval, args.fail_over_chars)
+    app = create_app(args.ttft_base, args.ttft_per_char, args.token_interval, args.fail_over_chars, args.name)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 
 

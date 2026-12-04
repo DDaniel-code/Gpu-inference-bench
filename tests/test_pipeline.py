@@ -117,3 +117,40 @@ def test_no_stage_started_shortly_before_the_job_ends(tmp_path):
     assert not (out / "stub-a__stub").exists() and not (out / "COMPLETE").exists()
     subprocess.run(cmd + ["--stop-before", str(time.time() + 3600)], cwd=ROOT, check=True, timeout=120)
     assert (out / "stub-a__stub" / "DONE").read_text().strip() == "ok" and (out / "COMPLETE").exists()
+
+
+def test_another_server_on_the_port_is_not_mistaken_for_ours(stub, tmp_path):
+    """On a shared machine somebody else's server may answer on the port: it must not be measured."""
+    from gpubench.servers import Server
+
+    foreign = stub("--name", "somebody-elses-model")
+    server = Server("stub", "stub-model", None, {}, tmp_path / "server.log", port=int(foreign.rsplit(":", 1)[1]))
+    with pytest.raises(RuntimeError, match="not the one started here|server exited"):
+        server.start(timeout_s=30)
+    assert server.proc is None or server.proc.poll() is not None      # nothing of ours is left running
+
+    own = Server("stub", "stub-model", None, {}, tmp_path / "server2.log")     # picks a free port itself
+    assert own.port != server.port
+    own.start(timeout_s=30)
+    try:
+        assert own.is_ours()
+    finally:
+        own.stop()
+
+
+def test_stage_without_a_single_measured_cell_is_failed(tmp_path):
+    """Such a stage is not 'ok': a later call of the runner repeats it."""
+    import yaml
+
+    plan = yaml.safe_load((ROOT / "configs" / "plan_stub.yaml").read_text())
+    plan.update({"prompt_lengths": ["short"], "requests_per_repeat": {1: 2}, "repeats": 1,
+                 "stub_args": ["--fail-over-chars=0"],
+                 "stages": [{"model": "stub-a", "engine": "stub", "concurrency": [1], "quality": True}]})
+    (tmp_path / "plan.yaml").write_text(yaml.safe_dump(plan))
+    out = tmp_path / "out"
+    subprocess.run([sys.executable, "-m", "gpubench.runner", "--plan", str(tmp_path / "plan.yaml"), "--gpu", "l4",
+                    "--out", str(out)], cwd=ROOT, timeout=120)
+    stage = json.loads((out / "stub-a__stub" / "stage.json").read_text())
+    assert stage["status"] == "failed" and "no cell could be measured" in stage["error"]
+    assert (out / "stub-a__stub" / "DONE").read_text().strip() == "failed"
+    assert not (out / "stub-a__stub" / "quality.jsonl").exists() and not (out / "COMPLETE").exists()

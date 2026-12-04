@@ -110,6 +110,10 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
                 run_cell(server, plan, {**base, "prompt": label, "concurrency": conc}, out_tokens, sdir, monitor)
                 if not server.alive():
                     raise RuntimeError(f"server died during {label}/c{conc}: {server.log_tail()}")
+        cells = [json.loads(line) for line in (sdir / "cells.jsonl").read_text().splitlines()] \
+            if (sdir / "cells.jsonl").exists() else []
+        if not any(c["status"] in ("ok", "partial") for c in cells):
+            raise RuntimeError(f"no cell could be measured; first error: {next((c.get('error') for c in cells), None)}")
         if stage.get("quality"):
             run_quality_stage(server, plan, base, sdir, monitor)
         meta["server_stats"] = server.stats()
