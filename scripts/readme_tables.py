@@ -158,15 +158,18 @@ def t_env(env: pd.DataFrame, stages: pd.DataFrame) -> str:
     rows = []
     for g in order(env["gpu"], GPU_NAME):
         e = env[env["gpu"] == g].iloc[0]
-        failed = int((stages[stages["gpu"] == g]["status"] != "ok").sum())
+        status = stages[stages["gpu"] == g]["status"]
+        done = f"{int((status == 'ok').sum())} of {int(e['stages_planned'])}"
+        if (status != "ok").any():
+            done += f" ({int((status != 'ok').sum())} failed)"
         cloud = pd.notna(e["instance_type"])
         where = f"`{e['instance_type']}`, {e['availability_zone']}" if cloud else text(e.get("site"))
         jobs = "1" if cloud else text(e.get("jobs") if pd.isna(e.get("jobs")) else int(e["jobs"]))
         rows.append([GPU_NAME[g], where, str(e["gpu_name"]), f"{int(e['gpu_memory_mib']):,} MiB",
                      str(e["driver"]), str(e["started_utc"])[:16].replace("T", " "),
-                     str(e["finished_utc"])[:16].replace("T", " "), jobs, str(failed)])
+                     str(e["finished_utc"])[:16].replace("T", " "), jobs, done])
     return table(["GPU", "Where", "Reported name", "Memory", "Driver", "Started (UTC)", "Finished (UTC)",
-                  "Jobs", "Failed stages"], rows, right=9)
+                  "Jobs", "Stages measured"], rows, right=9)
 
 
 def build(s: Path = ROOT / "results" / "summary") -> str:

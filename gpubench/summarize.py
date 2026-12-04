@@ -40,7 +40,8 @@ def read_jsonl(path: Path) -> list[dict]:
 
 def load_raw(raw: Path) -> dict[str, pd.DataFrame]:
     tables: dict[str, list[dict]] = {k: [] for k in ("requests", "repeats", "cells", "quality", "stages", "env")}
-    for gpu_dir in sorted(p for p in raw.iterdir() if p.is_dir()):
+    # directories that start with "_" hold logs and records that are kept but not summarised
+    for gpu_dir in sorted(p for p in raw.iterdir() if p.is_dir() and not p.name.startswith("_")):
         env_path = gpu_dir / "env.json"
         if env_path.exists():
             tables["env"].append(json.loads(env_path.read_text()))
@@ -130,6 +131,10 @@ def summarize_cells(t: dict[str, pd.DataFrame], prices: dict[str, dict]) -> pd.D
         rows.append(row)
     df = pd.DataFrame(rows)
     if len(df):
+        # these exist only for some cells; keep their place whichever cell comes first
+        tail = [c for c in ("usd_per_m_output_tokens", "usd_per_m_output_tokens_std", "output_tokens_per_joule",
+                            "torch_peak_allocated_mib") if c in df]
+        df = df[[c for c in df if c not in tail] + tail]
         df = df.sort_values(by=KEYS, key=lambda s: s.map(GPU_ORDER) if s.name == "gpu" else
                             (s.map(PROMPT_ORDER) if s.name == "prompt" else s)).reset_index(drop=True)
     return df
@@ -180,7 +185,8 @@ def summarize_env(env: pd.DataFrame) -> pd.DataFrame:
                      "harness_version": e.get("harness_version"), "started_utc": e.get("started_utc"),
                      "finished_utc": e.get("finished_utc"), "site": several("site"),
                      "slurm_partitions": several("slurm_partition"), "cpu_model": several("cpu_model"),
-                     "jobs": len(calls) or None})
+                     "jobs": len(calls) or None,
+                     "stages_planned": len((e.get("plan") or {}).get("stages") or []) or None})
     df = pd.DataFrame(rows)
     return df.sort_values("gpu", key=lambda s: s.map(GPU_ORDER)).reset_index(drop=True) if len(df) else df
 
@@ -202,6 +208,10 @@ def main() -> None:
     tables = {"cells": cells, "best": summarize_best(cells), "quality": summarize_quality(t["quality"]),
               "stages": stages, "env": summarize_env(t["env"])}
     for name, df in tables.items():
+        # five significant digits for measurements; counts and sizes (whole numbers) are written exactly
+        for col in df.select_dtypes("float").columns:
+            if df[col].notna().any() and (df[col].dropna() % 1 == 0).all():
+                df[col] = df[col].astype("Int64")
         df.to_csv(out / f"{name}.csv", index=False, float_format="%.5g")
         print(f"{name}.csv: {len(df)} rows")
 

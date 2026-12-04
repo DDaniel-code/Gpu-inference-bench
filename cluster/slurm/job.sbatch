@@ -24,6 +24,9 @@ mkdir -p "$OUT"
 export HF_HOME=$GPUBENCH_ROOT/hf HF_HUB_OFFLINE=1          # models are downloaded beforehand (README.md)
 export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 HF_HUB_DISABLE_TELEMETRY=1 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
+# the server's live log goes to node-local storage: a write to the shared file system can block for seconds
+export GPUBENCH_LIVE_LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gpubench.XXXXXX")
+trap 'rm -rf "$GPUBENCH_LIVE_LOG_DIR"' EXIT
 
 echo "== job ${SLURM_JOB_ID:-?} partition ${SLURM_JOB_PARTITION:-?} $(date -u +%FT%TZ)"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader

@@ -30,6 +30,7 @@ import argparse
 import asyncio
 import gzip
 import json
+import os
 import shutil
 import signal
 import sys
@@ -95,7 +96,10 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
         log(f"stage {name}/{engine}: downloading {models[name]['repo']}@{models[name]['revision'][:8]}")
         model_path, meta["download_s"] = download_model(models[name])
         log(f"download took {meta['download_s']:.0f}s")
-    server = Server(engine, name, model_path, plan, sdir / "server.log")
+    # The server writes its log while it is being measured. On a cluster the results directory is on a
+    # network file system, where a write can block for seconds: keep the live log on local storage.
+    live_log = Path(os.environ.get("GPUBENCH_LIVE_LOG_DIR") or sdir) / f"{name}__{engine}.server.log"
+    server = Server(engine, name, model_path, plan, live_log)
     meta["server_command"] = [c if c != str(model_path) else "<model snapshot>" for c in server.command()]
     base = {"gpu": gpu, "model": name, "engine": engine}
     out_tokens = plan["output_tokens"]
@@ -128,10 +132,10 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
         meta.setdefault("status", "interrupted")     # the job was ended from outside; the stage is run again
         meta["finished_unix"] = time.time()
         (sdir / "stage.json").write_text(json.dumps(meta, indent=1))
-        if (sdir / "server.log").exists():
-            with open(sdir / "server.log", "rb") as src, gzip.open(sdir / "server.log.gz", "wb") as dst:
+        if live_log.exists():
+            with open(live_log, "rb") as src, gzip.open(sdir / "server.log.gz", "wb") as dst:
                 shutil.copyfileobj(src, dst)
-            (sdir / "server.log").unlink()
+            live_log.unlink()
         (sdir / "DONE").write_text(meta["status"] + "\n")
 
 

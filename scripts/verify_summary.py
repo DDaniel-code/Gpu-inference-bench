@@ -40,11 +40,11 @@ def main() -> int:
               for v in yaml.safe_load((ROOT / "configs" / "pricing.yaml").read_text())["instances"].values()}
     requests: dict[tuple, dict[int, list[dict]]] = defaultdict(lambda: defaultdict(list))
     walls: dict[tuple, dict[int, float]] = defaultdict(dict)
-    for path in sorted(Path(args.raw).glob("*/*/requests.jsonl")):
+    for path in sorted(Path(args.raw).glob("[!_]*/*/requests.jsonl")):
         for line in path.read_text().splitlines():
             r = json.loads(line)
             requests[(r["gpu"], r["model"], r["engine"], r["prompt"], r["concurrency"])][r["repeat"]].append(r)
-    for path in sorted(Path(args.raw).glob("*/*/repeats.jsonl")):
+    for path in sorted(Path(args.raw).glob("[!_]*/*/repeats.jsonl")):
         for line in path.read_text().splitlines():
             r = json.loads(line)
             walls[(r["gpu"], r["model"], r["engine"], r["prompt"], r["concurrency"])][r["repeat"]] = r["wall_s"]
