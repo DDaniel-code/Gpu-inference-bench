@@ -34,6 +34,7 @@ import os
 import shutil
 import signal
 import sys
+import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -98,7 +99,8 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
         log(f"download took {meta['download_s']:.0f}s")
     # The server writes its log while it is being measured. On a cluster the results directory is on a
     # network file system, where a write can block for seconds: keep the live log on local storage.
-    live_log = Path(os.environ.get("GPUBENCH_LIVE_LOG_DIR") or sdir) / f"{name}__{engine}.server.log"
+    live_dir = Path(tempfile.mkdtemp(prefix="gpubench-", dir=os.environ.get("GPUBENCH_LIVE_LOG_DIR") or None))
+    live_log = live_dir / "server.log"
     server = Server(engine, name, model_path, plan, live_log)
     meta["server_command"] = [c if c != str(model_path) else "<model snapshot>" for c in server.command()]
     base = {"gpu": gpu, "model": name, "engine": engine}
@@ -135,7 +137,7 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
         if live_log.exists():
             with open(live_log, "rb") as src, gzip.open(sdir / "server.log.gz", "wb") as dst:
                 shutil.copyfileobj(src, dst)
-            live_log.unlink()
+        shutil.rmtree(live_dir, ignore_errors=True)
         (sdir / "DONE").write_text(meta["status"] + "\n")
 
 
