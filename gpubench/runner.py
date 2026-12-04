@@ -18,9 +18,11 @@ and <out>/env.json (hardware, driver, package versions, plan, prompt checksums) 
 <out>/gpu_samples_<time>.csv.gz (every nvidia-smi sample of the run).
 
 A stage that finished is never run again, so the same command can be repeated until the plan is
-complete. With --one-stage each call runs only the next unfinished stage, for machines where one job
-may not run long enough for the whole plan (a batch queue with a short time limit). When every stage
-has finished, <out>/COMPLETE is written.
+complete; that is how a plan is run on a batch queue whose time limit is shorter than the plan.
+--stop-before gives the time at which the job will be killed: no stage is started in the last
+--min-left-min minutes before it, and a stage that is cut off is run again from its start by the next
+call. --one-stage runs only the next unfinished stage. When every stage has finished, <out>/COMPLETE
+is written.
 """
 from __future__ import annotations
 
@@ -29,6 +31,8 @@ import asyncio
 import gzip
 import json
 import shutil
+import signal
+import sys
 import time
 import traceback
 from pathlib import Path
@@ -117,6 +121,7 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
         traceback.print_exc()
     finally:
         server.stop()
+        meta.setdefault("status", "interrupted")     # the job was ended from outside; the stage is run again
         meta["finished_unix"] = time.time()
         (sdir / "stage.json").write_text(json.dumps(meta, indent=1))
         if (sdir / "server.log").exists():
@@ -200,6 +205,10 @@ def main() -> None:
     ap.add_argument("--models", default=str(ROOT / "configs" / "models.yaml"))
     ap.add_argument("--one-stage", action="store_true",
                     help="run only the next unfinished stage, then exit; repeat the command to continue")
+    ap.add_argument("--stop-before", type=float, default=None, metavar="UNIX_TIME",
+                    help="when this job will be killed, e.g. $SLURM_JOB_END_TIME")
+    ap.add_argument("--min-left-min", type=float, default=10.0,
+                    help="with --stop-before: do not start a stage with less than this many minutes left")
     args = ap.parse_args()
 
     plan = yaml.safe_load(Path(args.plan).read_text())
@@ -211,14 +220,22 @@ def main() -> None:
     env = {"gpu_label": args.gpu, "plan": plan, "prompt_manifest": prompts.manifest(),
            "started_utc": earlier.get("started_utc", now),      # of the first call, when this one continues a run
            "invocations": earlier.get("invocations", 0) + 1, **envinfo.collect()}
+    # one entry per call: on a batch queue the calls of one run can land on different nodes
+    env["calls"] = earlier.get("calls", []) + [{"started_utc": now, "gpu": env.get("gpu"), "host": env.get("host")}]
     (out / "env.json").write_text(json.dumps(env, indent=1))
     todo = [s for s in plan["stages"] if not stage_done(s, out)]
     log(f"plan {plan['name']} on {args.gpu}: {len(plan['stages'])} stages, {len(todo)} to run; GPU {env.get('gpu')}")
 
+    # a batch system ends a job with SIGTERM: leave through the finally blocks, so that the server is
+    # stopped and the GPU samples collected so far are written
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     monitor = GpuMonitor().start()
     try:
         for stage in plan["stages"]:
             unfinished = stage in todo
+            if unfinished and args.stop_before and args.stop_before - time.time() < args.min_left_min * 60:
+                log(f"{(args.stop_before - time.time()) / 60:.0f} min left, not starting another stage")
+                break
             run_stage(stage, plan, models, args.gpu, out, monitor)
             if unfinished and args.one_stage:
                 break
@@ -226,6 +243,7 @@ def main() -> None:
         monitor.stop()
         monitor.dump(out / f"gpu_samples_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.csv.gz")
     env["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    env["calls"][-1]["finished_utc"] = env["finished_utc"]
     (out / "env.json").write_text(json.dumps(env, indent=1))
     left = [s for s in plan["stages"] if not stage_done(s, out)]
     if left:

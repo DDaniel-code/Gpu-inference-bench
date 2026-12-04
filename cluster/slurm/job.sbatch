@@ -6,7 +6,9 @@
 #   sbatch --account=<account> --partition=<gpu partition> --time=04:00:00 \
 #          --export=ALL,GPU=a100,RUN=full-YYYYMMDD,PLAN=full cluster/slurm/job.sbatch
 #
-# Add ONE_STAGE=1 where a job cannot run long enough for the whole plan; relay.sh resubmits until done.
+# A job that is too short for the whole plan runs the stages that fit (the runner is told when the job
+# ends and repeats a stage that was cut off); relay.sh resubmits until the plan is complete.
+# ONE_STAGE=1 limits a job to one stage.
 #SBATCH --job-name=gpubench
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -33,5 +35,6 @@ PY=$GPUBENCH_ROOT/venv/bin/python
 "$PY" -m pip freeze > "$OUT/pip_freeze.txt" 2>/dev/null || true
 
 cd "$GPUBENCH_ROOT/src"
-"$PY" -m gpubench.runner --plan "configs/plan_$PLAN.yaml" --gpu "$GPU" --out "$OUT" ${ONE_STAGE:+--one-stage}
+"$PY" -m gpubench.runner --plan "configs/plan_$PLAN.yaml" --gpu "$GPU" --out "$OUT" \
+  ${SLURM_JOB_END_TIME:+--stop-before "$SLURM_JOB_END_TIME"} ${ONE_STAGE:+--one-stage}
 echo "== end $(date -u +%FT%TZ)"
