@@ -111,11 +111,11 @@ All cells, with standard deviations and both percentiles, are in `results/summar
 
 **Runs.** One instance per GPU type ran the whole plan once.
 
-| GPU | Instance | Reported name | Memory | Driver | Zone | Started (UTC) | Finished (UTC) | Failed stages |
+| GPU | Where | Reported name | Memory | Driver | Started (UTC) | Finished (UTC) | Jobs | Failed stages |
 |---|---|---|---|---|---|---|---|---|
-| L4 | `g6.xlarge` | NVIDIA L4 | 23,034 MiB | 620.70.06 | us-east-1d | 2026-12-03 14:55 | 2026-12-03 19:09 | 0 |
-| A10G | `g5.xlarge` | NVIDIA A10G | 23,028 MiB | 620.70.06 | us-east-1f | 2026-12-03 14:58 | 2026-12-03 17:53 | 0 |
-| L40S | `g6e.xlarge` | NVIDIA L40S | 46,068 MiB | 620.70.06 | us-east-1b | 2026-12-03 23:22 | 2026-12-04 00:42 | 0 |
+| L4 | `g6.xlarge`, us-east-1d | NVIDIA L4 | 23,034 MiB | 620.70.06 | 2026-12-03 14:55 | 2026-12-03 19:09 | 1 | 0 |
+| A10G | `g5.xlarge`, us-east-1f | NVIDIA A10G | 23,028 MiB | 620.70.06 | 2026-12-03 14:58 | 2026-12-03 17:53 | 1 | 0 |
+| L40S | `g6e.xlarge`, us-east-1b | NVIDIA L40S | 46,068 MiB | 620.70.06 | 2026-12-03 23:22 | 2026-12-04 00:42 | 1 | 0 |
 
 **Table 1. Highest throughput per GPU and prompt length** (Qwen2.5-7B, vLLM). Cost is the on-demand price divided by this throughput.
 

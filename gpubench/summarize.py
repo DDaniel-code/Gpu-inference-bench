@@ -25,10 +25,11 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from .gpus import ORDER as GPU_ORDER
+
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = ["gpu", "model", "engine", "prompt", "concurrency"]
 PROMPT_ORDER = {"short": 0, "medium": 1, "long": 2}
-GPU_ORDER = {"l4": 0, "a10g": 1, "l40s": 2}
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -167,14 +168,21 @@ def summarize_env(env: pd.DataFrame) -> pd.DataFrame:
     for e in env.to_dict("records"):
         gpu = e.get("gpu") if isinstance(e.get("gpu"), dict) else {}
         pk = e.get("packages") or {}
+        # runs on a batch cluster: one entry per job, which can land in different partitions and on different CPUs
+        calls = e.get("calls") if isinstance(e.get("calls"), list) else []
+        hosts = [c.get("host") or {} for c in calls] or ([e["host"]] if isinstance(e.get("host"), dict) else [])
+        several = lambda key: "; ".join(sorted({str(h[key]) for h in hosts if h.get(key)})) or None  # noqa: E731
         rows.append({"gpu": e.get("gpu_label"), "instance_type": e.get("instance_type"), "ami_id": e.get("ami_id"),
                      "availability_zone": e.get("availability_zone"), "gpu_name": gpu.get("name"),
                      "driver": gpu.get("driver_version"), "gpu_memory_mib": gpu.get("memory_total_mib"),
                      "python": e.get("python"), "torch_cuda": e.get("torch_cuda"),
                      **{p: pk.get(p) for p in ("vllm", "torch", "transformers", "tokenizers", "accelerate")},
                      "harness_version": e.get("harness_version"), "started_utc": e.get("started_utc"),
-                     "finished_utc": e.get("finished_utc")})
-    return pd.DataFrame(rows)
+                     "finished_utc": e.get("finished_utc"), "site": several("site"),
+                     "slurm_partitions": several("slurm_partition"), "cpu_model": several("cpu_model"),
+                     "jobs": len(calls) or None})
+    df = pd.DataFrame(rows)
+    return df.sort_values("gpu", key=lambda s: s.map(GPU_ORDER)).reset_index(drop=True) if len(df) else df
 
 
 def main() -> None:

@@ -15,8 +15,10 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from gpubench.gpus import SHORT as GPU_NAME  # noqa: E402
+
 BEGIN, END = "<!-- tables:begin (scripts/readme_tables.py) -->", "<!-- tables:end -->"
-GPU_NAME = {"l4": "L4", "a10g": "A10G", "l40s": "L40S"}
 MODEL_NAME = {"qwen2.5-7b": "Qwen2.5-7B", "hermes3-llama3.1-8b": "Hermes-3 (Llama-3.1-8B)",
               "granite3.3-8b": "Granite-3.3-8B"}
 PROMPT_NAME = {"short": "256", "medium": "2k", "long": "6k"}
@@ -30,6 +32,15 @@ def num(x: float, digits: int = 3) -> str:
     if abs(x) >= 100:
         return f"{x:,.0f}"
     return f"{x:.{max(0, digits - 1 - int(f'{abs(x):e}'.split('e')[1]))}f}"
+
+
+def usd(x: float) -> str:
+    """A cost, or a dash for a GPU without an hourly price."""
+    return "–" if pd.isna(x) else "$" + num(x)
+
+
+def text(x) -> str:
+    return "–" if pd.isna(x) else str(x)
 
 
 def table(header: list[str], rows: list[list[str]], right: int = 1) -> str:
@@ -59,7 +70,7 @@ def t_best(cells: pd.DataFrame) -> str:
         for g in order(b["gpu"], GPU_NAME):
             r = b[(b["prompt"] == p) & (b["gpu"] == g)].iloc[0]
             rows.append([PROMPT_NAME[p], GPU_NAME[g], str(r["concurrency"]), num(r["agg_tok_s_mean"]),
-                         "$" + num(r["usd_per_m_output_tokens"]),
+                         usd(r["usd_per_m_output_tokens"]),
                          f"{num(r['ttft_p50_s'])} / {num(r['ttft_p95_s'])}",
                          f"{num(r['e2e_p50_s'])} / {num(r['e2e_p95_s'])}"])
     return table(["Prompt tokens", "GPU", "Best concurrency", "Output tokens/s", "USD per 1M output tokens",
@@ -79,7 +90,7 @@ def t_bounded(cells: pd.DataFrame, limit: float = 2.0) -> str:
                 continue
             r = r.iloc[0]
             rows.append([PROMPT_NAME[p], GPU_NAME[g], str(r["concurrency"]), num(r["agg_tok_s_mean"]),
-                         "$" + num(r["usd_per_m_output_tokens"]), num(r["ttft_p95_s"])])
+                         usd(r["usd_per_m_output_tokens"]), num(r["ttft_p95_s"])])
     return table(["Prompt tokens", "GPU", "Concurrency",
                   "Output tokens/s", "USD per 1M output tokens", "TTFT p95 (s)"], rows, right=2)
 
@@ -118,7 +129,8 @@ def t_models(cells: pd.DataFrame, quality: pd.DataFrame, stages: pd.DataFrame) -
             s = stages[(stages["model"] == m) & (stages["gpu"] == g) & (stages["engine"] == "vllm")]
             kv = s["kv_cache_tokens"].iloc[0] if len(s) and "kv_cache_tokens" in s else float("nan")
             rows.append([MODEL_NAME[m], GPU_NAME[g]]
-                        + [f"{num(r.loc[p, 'agg_tok_s_mean'])} (${num(r.loc[p, 'usd_per_m_output_tokens'])})"
+                        + [(f"{num(r.loc[p, 'agg_tok_s_mean'])} ({usd(r.loc[p, 'usd_per_m_output_tokens'])})"
+                            if pd.notna(r.loc[p, "usd_per_m_output_tokens"]) else num(r.loc[p, "agg_tok_s_mean"]))
                            if p in r.index else "–" for p in PROMPT_NAME]
                         + ["–" if pd.isna(kv) else f"{int(kv):,}",
                            f"{q['accuracy'].iloc[0] * 100:.1f} %" if len(q) else "–"])
@@ -147,21 +159,26 @@ def t_env(env: pd.DataFrame, stages: pd.DataFrame) -> str:
     for g in order(env["gpu"], GPU_NAME):
         e = env[env["gpu"] == g].iloc[0]
         failed = int((stages[stages["gpu"] == g]["status"] != "ok").sum())
-        rows.append([GPU_NAME[g], f"`{e['instance_type']}`", str(e["gpu_name"]), f"{int(e['gpu_memory_mib']):,} MiB",
-                     str(e["driver"]), str(e["availability_zone"]), str(e["started_utc"])[:16].replace("T", " "),
-                     str(e["finished_utc"])[:16].replace("T", " "), str(failed)])
-    return table(["GPU", "Instance", "Reported name", "Memory", "Driver", "Zone", "Started (UTC)", "Finished (UTC)",
-                  "Failed stages"], rows, right=9)
+        cloud = pd.notna(e["instance_type"])
+        where = f"`{e['instance_type']}`, {e['availability_zone']}" if cloud else text(e.get("site"))
+        jobs = "1" if cloud else text(e.get("jobs") if pd.isna(e.get("jobs")) else int(e["jobs"]))
+        rows.append([GPU_NAME[g], where, str(e["gpu_name"]), f"{int(e['gpu_memory_mib']):,} MiB",
+                     str(e["driver"]), str(e["started_utc"])[:16].replace("T", " "),
+                     str(e["finished_utc"])[:16].replace("T", " "), jobs, str(failed)])
+    return table(["GPU", "Where", "Reported name", "Memory", "Driver", "Started (UTC)", "Finished (UTC)",
+                  "Jobs", "Failed stages"], rows, right=9)
 
 
-def build() -> str:
-    s = ROOT / "results" / "summary"
+def build(s: Path = ROOT / "results" / "summary") -> str:
     cells, quality = pd.read_csv(s / "cells.csv"), pd.read_csv(s / "quality.csv")
     stages, env = pd.read_csv(s / "stages.csv"), pd.read_csv(s / "env.csv")
     parts = [
-        "**Runs.** One instance per GPU type ran the whole plan once.", t_env(env, stages),
+        "**Runs.** One instance per GPU type ran the whole plan once."
+        + (" The cluster cards ran the same plan as one or more batch jobs, each continuing where the last stopped."
+           if env["instance_type"].isna().any() else ""), t_env(env, stages),
         f"**Table 1. Highest throughput per GPU and prompt length** ({MODEL_NAME[PRIMARY]}, vLLM). "
-        "Cost is the on-demand price divided by this throughput.", t_best(cells),
+        "Cost is the on-demand price divided by this throughput"
+        + ("; cluster cards have no price." if cells["usd_per_hour"].isna().any() else "."), t_best(cells),
         f"**Table 2. The same with a latency limit** ({MODEL_NAME[PRIMARY]}, vLLM): the highest-throughput "
         "cell whose 95th-percentile time to first token stays under 2 s. Concurrency was tested at "
         "1, 4, 16, 32 and 64 only.", t_bounded(cells),

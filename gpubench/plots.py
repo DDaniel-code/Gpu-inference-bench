@@ -3,8 +3,11 @@
     python -m gpubench.summarize && python -m gpubench.plots
 
 Reads results/summary/{cells,best,quality}.csv and writes figures/*.png. Colour always means the GPU
-(blue L4, orange A10G, green L40S); line style means the engine or the percentile; marker shape means
-the model. Identity is never carried by colour alone.
+(gpubench/gpus.py); line style means the engine or the percentile; marker shape means the model.
+Identity is never carried by colour alone.
+
+The cost analysis needs an hourly price, so every figure except the last shows the GPUs that have one
+(configs/pricing.yaml). `speed_all_gpus.png` puts all measured GPUs side by side, priced or not.
 """
 from __future__ import annotations
 
@@ -20,12 +23,11 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator  # noqa: E402
 
+from . import gpus as gpu_table  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 PRIMARY = "qwen2.5-7b"
-GPUS = ["l4", "a10g", "l40s"]
-GPU_NAME = {"l4": "L4 24 GB (g6.xlarge)", "a10g": "A10G 24 GB (g5.xlarge)", "l40s": "L40S 48 GB (g6e.xlarge)"}
-GPU_SHORT = {"l4": "L4", "a10g": "A10G", "l40s": "L40S"}
-GPU_COLOR = {"l4": "#2a78d6", "a10g": "#eb6834", "l40s": "#1baf7a"}   # validated colour-blind-safe trio
+GPUS, GPU_NAME, GPU_SHORT, GPU_COLOR = list(gpu_table.GPUS), gpu_table.NAME, gpu_table.SHORT, gpu_table.COLOR
 MODELS = ["qwen2.5-7b", "hermes3-llama3.1-8b", "granite3.3-8b"]
 MODEL_NAME = {"qwen2.5-7b": "Qwen2.5-7B", "hermes3-llama3.1-8b": "Hermes-3 (Llama-3.1-8B)",
               "granite3.3-8b": "Granite-3.3-8B"}
@@ -349,6 +351,46 @@ def fig_quality(quality: pd.DataFrame, best: pd.DataFrame, out: Path, prompt: st
            "differences smaller than the bars are not established.", handles, ncol=3)
 
 
+def fig_all_gpus(cells: pd.DataFrame, priced: set[str], out: Path) -> None:
+    """Every measured GPU side by side: throughput and 95th-percentile time to first token (vLLM)."""
+    gpus = [g for g in GPUS if g in set(cells["gpu"])]
+    marker = {g: "o" if g in priced else "D" for g in gpus}
+    fig, axes = plt.subplots(2, 3, figsize=(13.4, 8.0), sharex="col")
+    labels: dict = {}
+    for col, prompt in enumerate(PROMPTS):
+        top, low = axes[0, col], axes[1, col]
+        for g in gpus:
+            d = sel(cells, gpu=g, model=PRIMARY, engine="vllm", prompt=prompt)
+            d = d[d["agg_tok_s_mean"].notna()]
+            if not len(d):
+                continue
+            top.plot(d["concurrency"], d["agg_tok_s_mean"], color=GPU_COLOR[g], marker=marker[g])
+            low.plot(d["concurrency"], d["ttft_p95_s"], color=GPU_COLOR[g], marker=marker[g])
+            last = d.iloc[-1]
+            labels.setdefault(top, []).append((last["concurrency"], last["agg_tok_s_mean"],
+                                               f"{GPU_SHORT[g]} {last['agg_tok_s_mean']:,.0f}"))
+        levels = sorted(set(sel(cells, model=PRIMARY, engine="vllm", prompt=prompt)["concurrency"])) or [1]
+        conc_axis(top, levels)
+        conc_axis(low, levels)
+        top.set_ylim(bottom=0)
+        top.set_xlim(levels[0] / 1.3, levels[-1] * 3.4)       # room on the right for the line labels
+        top.set_title(PROMPT_NAME[prompt])
+        seconds_axis(low)
+        low.axhline(2, color=INK2, lw=1, ls=(0, (4, 3)))
+        low.set_xlabel("concurrent requests")
+    axes[0, 0].set_ylabel("output tokens / s (all requests together)")
+    axes[1, 0].set_ylabel("time to first token, 95th percentile (s)")
+    axes[1, 0].annotate("2 s", (1, 2), xytext=(2, 3), textcoords="offset points", fontsize=8, color=INK2)
+    handles = [Line2D([], [], color=GPU_COLOR[g], marker=marker[g], label=GPU_NAME[g]) for g in gpus]
+    fig.tight_layout(rect=(0, 0.07, 1, 0.92))
+    for ax, items in labels.items():
+        place_labels(ax, items)
+    finish(fig, out / "speed_all_gpus.png", "All measured GPUs: throughput and time to first token (vLLM)",
+           f"{MODEL_NAME[PRIMARY]}, 128 output tokens per request. Circles: rented cloud instances. Diamonds: cards "
+           "of a shared cluster, measured in batch jobs on shared nodes, without a price.", handles,
+           ncol=min(len(gpus), 6))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--summary", default=str(ROOT / "results" / "summary"))
@@ -359,6 +401,13 @@ def main() -> None:
     cells = pd.read_csv(summary / "cells.csv")
     best = pd.read_csv(summary / "best.csv")
     quality = pd.read_csv(summary / "quality.csv") if (summary / "quality.csv").stat().st_size > 5 else pd.DataFrame()
+    priced = gpu_table.priced()
+    every = cells
+    if set(cells["gpu"]) - priced:
+        fig_all_gpus(every, priced, out)
+    cells, best = cells[cells["gpu"].isin(priced)], best[best["gpu"].isin(priced)]
+    if len(quality):
+        quality = quality[quality["gpu"].isin(priced)]
     fig_throughput(cells, out)
     fig_latency(cells, out)
     fig_prompt_length(cells, out)

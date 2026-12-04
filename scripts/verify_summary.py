@@ -36,7 +36,7 @@ def main() -> int:
     ap.add_argument("--summary", default=str(ROOT / "results" / "summary"))
     args = ap.parse_args()
 
-    prices = {v["gpu_label"]: v["usd_per_hour"]
+    prices = {v["gpu_label"]: v.get("usd_per_hour")
               for v in yaml.safe_load((ROOT / "configs" / "pricing.yaml").read_text())["instances"].values()}
     requests: dict[tuple, dict[int, list[dict]]] = defaultdict(lambda: defaultdict(list))
     walls: dict[tuple, dict[int, float]] = defaultdict(dict)
@@ -65,8 +65,12 @@ def main() -> int:
             if full:
                 rates = [sum(r["completion_tokens"] for r in reps[rep]) / walls[key][rep] for rep in full]
                 expect["agg_tok_s_mean"] = sum(rates) / len(rates)
-                costs = [prices[key[0]] / (x * 3600) * 1e6 for x in rates]
-                expect["usd_per_m_output_tokens"] = sum(costs) / len(costs)
+                if prices.get(key[0]):
+                    costs = [prices[key[0]] / (x * 3600) * 1e6 for x in rates]
+                    expect["usd_per_m_output_tokens"] = sum(costs) / len(costs)
+                elif row.get("usd_per_m_output_tokens"):       # a GPU without an hourly price has no cost
+                    bad += 1
+                    print(f"UNEXPECTED {key}: summary has a cost, configs/pricing.yaml has no price")
             for name, value in expect.items():
                 checked += 1
                 got = float(row[name]) if row.get(name) else float("nan")
