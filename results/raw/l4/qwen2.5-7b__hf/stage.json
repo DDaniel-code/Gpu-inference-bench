@@ -1,0 +1,45 @@
+{
+ "gpu": "l4",
+ "model": "qwen2.5-7b",
+ "engine": "hf",
+ "started_unix": 1796312793.8756468,
+ "repo": "Qwen/Qwen2.5-7B-Instruct",
+ "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+ "license": "Apache-2.0",
+ "download_s": 0.004905223846435547,
+ "server_command": [
+  "/opt/gpubench/venv/bin/python",
+  "-m",
+  "gpubench.hf_server",
+  "--model",
+  "<model snapshot>",
+  "--name",
+  "qwen2.5-7b",
+  "--port",
+  "8000",
+  "--dtype",
+  "bfloat16",
+  "--max-wait-ms",
+  "100"
+ ],
+ "startup_s": 44.0,
+ "server_stats": {
+  "engine": "hf",
+  "load_seconds": 38.8,
+  "max_batch_size": 32,
+  "max_wait_ms": 100.0,
+  "batches": 6,
+  "batch_sizes": [
+   4,
+   4,
+   4,
+   4,
+   16,
+   32
+  ],
+  "torch_peak_allocated_mib": 20120,
+  "torch_peak_reserved_mib": 21560
+ },
+ "status": "ok",
+ "finished_unix": 1796314603.2839096
+}

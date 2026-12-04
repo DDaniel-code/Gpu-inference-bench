@@ -1,0 +1,14 @@
+{
+ "gpu": "l40s",
+ "model": "granite3.3-8b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 340,
+ "wall_s": 6.79,
+ "concurrency": 16,
+ "gpu_samples": 14,
+ "gpu_util_mean": 98.1,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 41383.0,
+ "power_mean_w": 328.0
+}

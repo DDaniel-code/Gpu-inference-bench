@@ -1,0 +1,14 @@
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 1, "warmup_s": 4.36, "started_unix": 1796313531.1178296, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 4, "warmup_s": 4.79, "started_unix": 1796313639.14466, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 16, "warmup_s": 5.78, "started_unix": 1796313701.2719717, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 32, "warmup_s": 6.95, "started_unix": 1796313741.826776, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "short", "concurrency": 64, "warmup_s": 10.47, "started_unix": 1796313790.1985927, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 1, "warmup_s": 4.78, "started_unix": 1796313861.4122002, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 4, "warmup_s": 6.66, "started_unix": 1796313981.7004168, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 16, "warmup_s": 18.46, "started_unix": 1796314069.0758705, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 32, "warmup_s": 32.73, "started_unix": 1796314184.395802, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "medium", "concurrency": 64, "warmup_s": 65.37, "started_unix": 1796314410.072937, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 1, "warmup_s": 6.08, "started_unix": 1796314862.3966465, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 4, "warmup_s": 11.67, "started_unix": 1796315014.816526, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 16, "warmup_s": 50.6, "started_unix": 1796315193.3366408, "status": "ok", "error": null}
+{"gpu": "a10g", "model": "hermes3-llama3.1-8b", "engine": "vllm", "prompt": "long", "concurrency": 32, "warmup_s": 98.0, "started_unix": 1796315557.62483, "status": "ok", "error": null}

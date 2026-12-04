@@ -1,0 +1,14 @@
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 1, "warmup_s": 8.48, "started_unix": 1796319115.7862659, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 4, "warmup_s": 9.08, "started_unix": 1796319325.066286, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 16, "warmup_s": 10.79, "started_unix": 1796319443.3507783, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 32, "warmup_s": 13.63, "started_unix": 1796319519.105776, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "short", "concurrency": 64, "warmup_s": 27.64, "started_unix": 1796319614.7342875, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 1, "warmup_s": 9.29, "started_unix": 1796319787.0446823, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 4, "warmup_s": 12.68, "started_unix": 1796320019.8087068, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 16, "warmup_s": 34.15, "started_unix": 1796320184.9534626, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 32, "warmup_s": 68.14, "started_unix": 1796320420.9740152, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "medium", "concurrency": 64, "warmup_s": 135.94, "started_unix": 1796320891.1760056, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 1, "warmup_s": 11.56, "started_unix": 1796321838.1851826, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 4, "warmup_s": 32.53, "started_unix": 1796322128.2309616, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 16, "warmup_s": 110.71, "started_unix": 1796322517.5648263, "status": "ok", "error": null}
+{"gpu": "l4", "model": "granite3.3-8b", "engine": "vllm", "prompt": "long", "concurrency": 32, "warmup_s": 230.0, "started_unix": 1796323329.9644809, "status": "ok", "error": null}

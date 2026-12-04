@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIMARY = "qwen2.5-7b"
@@ -51,6 +52,40 @@ def conc_axis(ax, values) -> None:
     ax.minorticks_off()
 
 
+def place_labels(ax, labels, side: bool = True, gap: float = 10.5) -> None:
+    """Write value labels at their points so that labels sharing an x position never overlap.
+
+    labels: (x, y, text). side=True puts them to the right of the points, pushed apart vertically;
+    side=False puts them above the points, except the lowest of a group, which goes below.
+    Call after the axis limits and the layout are final."""
+    groups: dict[float, list] = {}
+    for x, y, text in labels:
+        px = ax.transData.transform((x, y))
+        groups.setdefault(round(px[0] / 4), []).append((px[1], x, y, text))
+    to_points = 72 / ax.figure.dpi
+    for group in groups.values():
+        group.sort()
+        last = None
+        for i, (py, x, y, text) in enumerate(group):
+            if not side and i == 0 and len(group) > 1:
+                ax.annotate(text, (x, y), xytext=(0, -7), textcoords="offset points", ha="center", va="top",
+                            fontsize=8.5, color=INK)
+                continue
+            target = py if last is None else max(py, last + gap / to_points)
+            last = target
+            shift = (target - py) * to_points
+            ax.annotate(text, (x, y), xytext=(6, shift) if side else (0, 6 + shift), textcoords="offset points",
+                        ha="left" if side else "center", va="center" if side else "bottom", fontsize=8.5, color=INK)
+
+
+def seconds_axis(ax) -> None:
+    """Log axis for durations with plain 1-2-5 tick labels instead of powers of ten."""
+    ax.set_yscale("log")
+    ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5), numticks=12))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_minor_locator(NullLocator())
+
+
 def gpu_handles(gpus) -> list[Line2D]:
     return [Line2D([], [], color=GPU_COLOR[g], marker="o", label=GPU_NAME[g]) for g in gpus]
 
@@ -76,6 +111,7 @@ def fig_throughput(cells: pd.DataFrame, out: Path) -> None:
     """Aggregate output tokens/s against concurrency: one panel per prompt length, vLLM and the baseline."""
     gpus = [g for g in GPUS if g in set(cells["gpu"])]
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.9), sharey=False)
+    labels: dict = {}
     for ax, prompt in zip(axes, PROMPTS):
         for g in gpus:
             for engine, ls, mk in (("vllm", "-", "o"), ("hf", "--", "s")):
@@ -88,8 +124,8 @@ def fig_throughput(cells: pd.DataFrame, out: Path) -> None:
                             capsize=2.5, elinewidth=1)
                 if engine == "vllm":
                     last = d.iloc[-1]
-                    ax.annotate(f"{last['agg_tok_s_mean']:,.0f}", (last["concurrency"], last["agg_tok_s_mean"]),
-                                xytext=(6, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
+                    labels.setdefault(ax, []).append((last["concurrency"], last["agg_tok_s_mean"],
+                                                      f"{last['agg_tok_s_mean']:,.0f}"))
         conc_axis(ax, sorted(set(sel(cells, model=PRIMARY, prompt=prompt)["concurrency"])))
         ax.set_title(PROMPT_NAME[prompt])
         ax.set_xlabel("concurrent requests")
@@ -99,6 +135,8 @@ def fig_throughput(cells: pd.DataFrame, out: Path) -> None:
     handles = gpu_handles(gpus) + [Line2D([], [], color=INK2, ls="-", marker="o", label="vLLM"),
                                    Line2D([], [], color=INK2, ls="--", marker="s", label="Transformers baseline")]
     fig.tight_layout(rect=(0, 0.07, 1, 0.9))
+    for ax, items in labels.items():
+        place_labels(ax, items)
     finish(fig, out / "throughput_vs_concurrency.png", "Throughput against concurrency",
            f"{MODEL_NAME[PRIMARY]}, 128 output tokens per request. Points are the mean of three repeats, bars the "
            "range. A missing baseline point means that cell ran out of GPU memory.", handles, ncol=5)
@@ -118,7 +156,7 @@ def fig_latency(cells: pd.DataFrame, out: Path) -> None:
                     continue
                 ax.plot(d["concurrency"], d[f"{metric}_p50_s"], color=GPU_COLOR[g], marker="o")
                 ax.plot(d["concurrency"], d[f"{metric}_p95_s"], color=GPU_COLOR[g], marker="v", ls=":")
-            ax.set_yscale("log")
+            seconds_axis(ax)
             conc_axis(ax, sorted(set(sel(cells, model=PRIMARY, engine="vllm", prompt=prompt)["concurrency"])))
             if row == 0:
                 ax.set_title(PROMPT_NAME[prompt])
@@ -139,28 +177,32 @@ def fig_prompt_length(cells: pd.DataFrame, out: Path) -> None:
     gpus = [g for g in GPUS if g in set(cells["gpu"])]
     levels = [c for c in (1, 16) if c in set(cells["concurrency"])]
     fig, axes = plt.subplots(1, len(levels), figsize=(5.2 * len(levels), 4.8), squeeze=False)
+    labels: dict = {}
     for ax, conc in zip(axes[0], levels):
+        top = 0.0
         for g in gpus:
             d = cells[(cells["gpu"] == g) & (cells["model"] == PRIMARY) & (cells["engine"] == "vllm")
                       & (cells["concurrency"] == conc) & cells["agg_tok_s_mean"].notna()].sort_values("prompt_tokens_mean")
             if not len(d):
                 continue
             ax.plot(d["prompt_tokens_mean"], d["agg_tok_s_mean"], color=GPU_COLOR[g], marker="o")
-            for r in d.itertuples():
-                ax.annotate(f"{r.agg_tok_s_mean:,.0f}", (r.prompt_tokens_mean, r.agg_tok_s_mean), xytext=(0, 7),
-                            textcoords="offset points", ha="center", fontsize=8.5, color=INK)
+            top = max(top, d["agg_tok_s_mean"].max())
+            labels.setdefault(ax, []).extend((r.prompt_tokens_mean, r.agg_tok_s_mean, f"{r.agg_tok_s_mean:,.0f}")
+                                             for r in d.itertuples())
         ax.set_xscale("log")
         ticks = sorted(cells[(cells["model"] == PRIMARY) & (cells["engine"] == "vllm")]
                        .groupby("prompt")["prompt_tokens_mean"].mean().dropna())
         ax.set_xticks(ticks)
         ax.set_xticklabels([f"{t:,.0f}" for t in ticks])
         ax.minorticks_off()
-        ax.set_ylim(bottom=0)
-        ax.margins(x=0.1, y=0.15)
+        ax.margins(x=0.1)
+        ax.set_ylim(0, top * 1.18 if top else 1)
         ax.set_title(f"{conc} concurrent request{'s' if conc > 1 else ''}")
         ax.set_xlabel("prompt tokens (measured mean)")
     axes[0][0].set_ylabel("output tokens / s")
     fig.tight_layout(rect=(0, 0.08, 1, 0.88))
+    for ax, items in labels.items():
+        place_labels(ax, items, side=False)
     finish(fig, out / "throughput_vs_prompt_length.png", "Throughput against prompt length (vLLM)",
            f"{MODEL_NAME[PRIMARY]}, 128 output tokens per request. Longer prompts spend more of each request on "
            "reading the prompt.", gpu_handles(gpus))
@@ -203,19 +245,20 @@ def fig_engines(cells: pd.DataFrame, out: Path) -> None:
     """How many times faster vLLM is than the Transformers baseline, per cell."""
     gpus = [g for g in GPUS if g in set(cells["gpu"])]
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.7), sharey=True)
+    labels: dict = {}
     for ax, prompt in zip(axes, PROMPTS):
-        for g in gpus:
+        for i, g in enumerate(gpus):
             v = sel(cells, gpu=g, model=PRIMARY, engine="vllm", prompt=prompt).set_index("concurrency")
             h = sel(cells, gpu=g, model=PRIMARY, engine="hf", prompt=prompt).set_index("concurrency")
             both = v[["agg_tok_s_mean"]].merge(h[["agg_tok_s_mean"]], left_index=True, right_index=True, suffixes=("_v", "_h"))
             ratio = (both["agg_tok_s_mean_v"] / both["agg_tok_s_mean_h"]).dropna()
             if len(ratio):
                 ax.plot(ratio.index, ratio.values, color=GPU_COLOR[g], marker="o")
-                ax.annotate(f"{ratio.iloc[-1]:.1f}x", (ratio.index[-1], ratio.iloc[-1]), xytext=(6, 0),
-                            textcoords="offset points", va="center", fontsize=8.5, color=INK)
+                labels.setdefault(ax, []).append((ratio.index[-1], ratio.iloc[-1], f"{ratio.iloc[-1]:.1f}x"))
+            # Cells where the baseline has no result: one row of crosses per GPU along the bottom edge.
             failed = both[both["agg_tok_s_mean_h"].isna()].index
-            ax.plot(failed, [1.0] * len(failed), color=GPU_COLOR[g], marker="x", ls="none", markersize=9,
-                    markeredgecolor=GPU_COLOR[g], markeredgewidth=2)
+            ax.plot(failed, [0.05 + 0.07 * i] * len(failed), color=GPU_COLOR[g], marker="x", ls="none", markersize=8,
+                    markeredgecolor=GPU_COLOR[g], markeredgewidth=2, transform=ax.get_xaxis_transform())
         ax.axhline(1, color=INK2, lw=1)
         conc_axis(ax, sorted(set(sel(cells, model=PRIMARY, engine="hf", prompt=prompt)["concurrency"])) or [1])
         ax.set_title(PROMPT_NAME[prompt])
@@ -225,13 +268,15 @@ def fig_engines(cells: pd.DataFrame, out: Path) -> None:
     handles = gpu_handles(gpus) + [Line2D([], [], color=INK2, marker="x", ls="none", markeredgecolor=INK2,
                                           markeredgewidth=2, label="baseline ran out of memory")]
     fig.tight_layout(rect=(0, 0.07, 1, 0.9))
+    for ax, items in labels.items():
+        place_labels(ax, items)
     finish(fig, out / "vllm_vs_transformers.png", "vLLM against the Transformers baseline",
            f"{MODEL_NAME[PRIMARY]}. Ratio of aggregate output tokens/s in the same cell; the baseline batches all "
            "concurrent requests into one generate() call.", handles, ncol=4)
 
 
 def fig_models(cells: pd.DataFrame, out: Path) -> None:
-    """Throughput against concurrency for the three models (vLLM), one panel per GPU, medium prompts."""
+    """Throughput against concurrency for every model (vLLM), one panel per prompt length."""
     gpus = [g for g in GPUS if g in set(cells["gpu"])]
     models = [m for m in MODELS if m in set(cells["model"])]
     fig, axes = plt.subplots(1, len(PROMPTS), figsize=(13, 4.9))
@@ -252,8 +297,11 @@ def fig_models(cells: pd.DataFrame, out: Path) -> None:
     handles = gpu_handles(gpus) + [Line2D([], [], color=INK2, ls=styles[m], marker=MODEL_MARKER[m],
                                           label=MODEL_NAME[m]) for m in models]
     fig.tight_layout(rect=(0, 0.1, 1, 0.9))
-    finish(fig, out / "models_throughput.png", "Three models on three GPUs (vLLM)",
-           "Same prompts for every model. Granite's tokenizer turns the same text into about 25 % more tokens, and "
+    words = {1: "One", 2: "Two", 3: "Three"}
+    title = (f"{words.get(len(models), len(models))} model{'s' if len(models) != 1 else ''} on "
+             f"{words.get(len(gpus), len(gpus)).lower()} GPU{'s' if len(gpus) != 1 else ''} (vLLM)")
+    finish(fig, out / "models_throughput.png", title,
+           "Same prompts for every model. Granite's tokenizer turns the same text into about 23 % more tokens, and "
            "models with a larger key/value cache per token fit fewer long prompts into 24 GB.", handles, ncol=3)
 
 

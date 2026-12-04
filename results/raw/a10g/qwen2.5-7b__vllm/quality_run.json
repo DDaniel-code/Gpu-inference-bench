@@ -1,0 +1,14 @@
+{
+ "gpu": "a10g",
+ "model": "qwen2.5-7b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 388,
+ "wall_s": 14.11,
+ "concurrency": 16,
+ "gpu_samples": 28,
+ "gpu_util_mean": 100.0,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 20065.0,
+ "power_mean_w": 236.8
+}

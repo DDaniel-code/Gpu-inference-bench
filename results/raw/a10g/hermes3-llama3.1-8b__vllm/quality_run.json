@@ -1,0 +1,14 @@
+{
+ "gpu": "a10g",
+ "model": "hermes3-llama3.1-8b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 335,
+ "wall_s": 15.22,
+ "concurrency": 16,
+ "gpu_samples": 30,
+ "gpu_util_mean": 100.0,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 19981.0,
+ "power_mean_w": 236.8
+}

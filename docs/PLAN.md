@@ -50,5 +50,6 @@ stays under the budget, with about $12 left for one repeated stage. The running 
 Every instance powers itself off (and thereby terminates) when the plan finishes, when a step fails,
 and after its hard time limit, which is set as the very first command. Instances have no key pair, no
 inbound access and no credentials; they can only read and write one private S3 bucket through an
-instance profile. `aws/launch.sh` refuses to start anything while other tagged work is running or when
-the benchmark would exceed 12 vCPUs.
+instance profile. `aws/launch.sh` refuses to start anything when the account's GPU vCPU quota has no
+room left or when the benchmark would exceed 12 vCPUs. (Changed on 2026-12-03: the first version
+refused to start while other tagged work was running in the account.)

@@ -7,8 +7,200 @@ the best speed and the lowest cost per token, how much does the serving engine m
 plain Hugging Face Transformers), and do the answers change with the model, the concurrency and the
 prompt length?
 
-> **Status: the harness is finished and tested; the GPU runs have not been done yet.** This file
-> describes the method. Results, figures and findings are added after the runs (see `docs/PLAN.md`).
+Everything below was measured on 2026-12-03 (the last card finished at 00:42 UTC on 2026-12-04).
+Raw per-request records, the per-cell summary and the script that draws every figure are in this
+repository; nothing is quoted from elsewhere.
+
+**Contents:** [Findings](#findings) · [Result tables](#result-tables) · [Method](#what-is-measured) ·
+[Limitations](#limitations) · [Reproduce](#reproduce)
+
+## Findings
+
+**Measured:** NVIDIA L4 (`g6.xlarge`), A10G (`g5.xlarge`) and L40S (`g6e.xlarge`), one on-demand
+instance each in AWS us-east-1, all within ten hours and with the same image, driver, package
+versions and harness commit. No other GPU was measured. Unless a line says otherwise, numbers are
+for Qwen2.5-7B-Instruct on vLLM with 128 output tokens per request, and *cost* is USD per million
+output tokens at the on-demand price ($0.8048, $1.006 and $1.861 per hour).
+
+**Short answer.** Use vLLM. For short prompts the A10G and the L40S cost the same per token within
+4 %, and the L4 costs 25 % more than the A10G. For 2k and 6k-token prompts under load the L40S is
+33 to 38 % cheaper than either 24 GB card and is the only one that keeps time to first token in
+seconds. The L4 has the lowest hourly price but was not the cheapest per token in any cell.
+
+1. **Speed: L40S, then A10G, then L4, in all 42 vLLM cells.** For Qwen2.5 the L40S delivers 2.7 to
+   3.8 times the L4's throughput and 1.6 to 2.8 times the A10G's; the A10G delivers 1.3 to 1.7 times
+   the L4's. (Over all three models the L40S reaches up to 6.0 and 4.1 times, in cells where the
+   24 GB cards run out of cache memory; see finding 7.) One request at a time decodes at
+   17.7 / 30.6 / 49.3 tokens/s (L4 / A10G / L40S). With 64 concurrent 256-token requests the totals
+   are 623 / 976 / 1,732 output tokens/s.
+
+2. **Cost per token: it depends on prompt length.**
+
+   | Best cell per GPU | L4 | A10G | L40S |
+   |---|---:|---:|---:|
+   | 256-token prompts | $0.359 | **$0.286** | $0.298 |
+   | 2k-token prompts | $1.49 | $1.38 | **$0.926** |
+   | 6k-token prompts | $4.41 | $4.23 | **$2.78** |
+
+   Over all three models, the A10G is the cheapest card in 20 of the 42 vLLM cells: every cell with
+   one request at a time, 13 of the 15 short-prompt cells, and Qwen2.5 with four 2k prompts (1.4 %
+   ahead of the L40S). The L40S is the cheapest in the other 22: all remaining 2k and 6k cells with
+   4 or more concurrent requests, and 64 short requests for Hermes 3 and Granite. The A10G is 4 to
+   29 % cheaper than the L4 in every cell, the L40S 16 to 61 % cheaper than the L4 in every cell.
+
+3. **Concurrency matters more than the card.** One short request at a time costs $9.29 to $12.72;
+   64 at a time cost $0.29 to $0.36, a factor of 32 to 36 on each card. Throughput for short prompts
+   was still rising at the highest level tested (48 to 60 % more at 64 than at 32) on all three
+   cards, so the short-prompt maxima are lower bounds and the A10G / L40S order for short prompts is
+   not settled by this run.
+
+4. **For long prompts, memory decides.** After loading 15 GB of weights, vLLM has 4.4 GiB left for
+   key/value caches on the 24 GB cards (71,680 tokens for Qwen2.5: about 33 prompts of 2k tokens or
+   11 of 6k) and 24.5 GiB on the L40S (447,490 tokens). On the 24 GB cards throughput stops rising
+   once that is full (2k prompts: 150 and 203 tokens/s at 32, 149 and 200 at 64) and the remaining
+   requests wait: with 32 concurrent 6k prompts the median time to first token is 55 s (L4) and 42 s
+   (A10G) against 1.3 s on the L40S, which serves 2.8 times the A10G's throughput for 1.85 times
+   the price.
+
+5. **With a latency limit** (95th-percentile time to first token under 2 s, Table 2) the L40S holds
+   all 64 short requests ($0.298), the A10G 32 ($0.424), the L4 16 ($0.955). For 6k prompts the
+   24 GB cards can take one request at a time ($12.6 and $16.0), the L40S four ($4.94). For 2k
+   prompts the A10G and the L40S both stop at 4 ($3.38 and $3.43); concurrency 8 was not tested.
+
+6. **Engine: vLLM is 1.1 to 3.0 times faster than the Transformers baseline, and the gap grows
+   with load.** One request at a time: 1.06 to 1.22 times. 32 short requests: 1.65 to 1.71 times.
+   Long prompts: 1.9 to 2.2 times at 4 concurrent 6k prompts, 2.8 times (32 at 2k) and 3.0 times
+   (16 at 6k) on the L40S. The baseline, which batches without continuous batching, ran out of memory
+   on the 24 GB cards with 16 or more 2k or 6k prompts and on the L40S with 32 6k prompts; vLLM
+   completed every cell. Best cell against best cell, vLLM is 2.5 to 2.7 times cheaper for short
+   prompts, 3.2 to 4.5 times for 2k and 2.6 to 3.2 times for 6k. The engine matters as much as the
+   card: vLLM on the L4 ($0.359 / $1.49 / $4.41) costs about half of Transformers on the L40S
+   ($0.817 / $2.99 / $8.78).
+
+7. **Models: same order of cards for all three; Qwen2.5-7B is the fastest and scored highest.**
+   Accuracy on the 450 questions is 86 % for Qwen2.5 against 74 to 76 % for Hermes 3 and Granite 3.3
+   (the difference between those two is inside the interval). With short prompts Hermes 3 reaches
+   83 to 98 % of Qwen2.5's throughput and Granite 52 to 90 %. At the two highest concurrency levels
+   with 2k and 6k prompts on the 24 GB cards they fall to 55 to 64 % and 35 to 45 %: their
+   key/value caches need about 2.3 and 2.9 times the memory per token (25,600 and 23,040 tokens fit
+   instead of 71,680), and Granite's tokenizer makes 23 % more tokens from the same text. In the
+   same cells on the L40S they reach 84 to 90 % and 56 to 65 %, so the larger card helps the heavier
+   models most: Granite with 6k prompts goes from 26.3 tokens/s and $10.6 on the A10G to
+   105 tokens/s and $4.93.
+
+8. **The card does not change the answers.** Per model, the number of correct answers differs by at
+   most 2 of 450 between the three cards (387 / 388 / 388, 336 / 335 / 337, 342 / 341 / 340); greedy
+   decoding is not bit-identical across GPU types.
+
+9. **Spread and power.** The three repeats of a cell agree closely: standard deviation over mean has
+   a median of 0.02 % and a maximum of 2.1 %. This is timing jitter only (see Limitations). The L4
+   runs at its 72 W limit throughout; at 64 short requests it produces 8.7 output tokens per joule
+   against 6.4 (L40S) and 4.1 (A10G). Power is not billed on AWS and is not in the cost.
+
+The instance types are sold as 24 GB (L4, A10G) and 48 GB (L40S); the driver reports 23,034, 23,028
+and 46,068 MiB. The whole plan took 4 h 13 min on the L4, 2 h 54 min on the A10G and 1 h 19 min on
+the L40S.
+
+## Result tables
+
+Generated from `results/summary/*.csv` by `scripts/readme_tables.py`. A *cell* is one combination of
+GPU, model, engine, prompt length and concurrency; every cell is the mean of three timed repeats.
+All cells, with standard deviations and both percentiles, are in `results/summary/cells.csv`.
+
+<!-- tables:begin (scripts/readme_tables.py) -->
+
+**Runs.** One instance per GPU type ran the whole plan once.
+
+| GPU | Instance | Reported name | Memory | Driver | Zone | Started (UTC) | Finished (UTC) | Failed stages |
+|---|---|---|---|---|---|---|---|---|
+| L4 | `g6.xlarge` | NVIDIA L4 | 23,034 MiB | 620.70.06 | us-east-1d | 2026-12-03 14:55 | 2026-12-03 19:09 | 0 |
+| A10G | `g5.xlarge` | NVIDIA A10G | 23,028 MiB | 620.70.06 | us-east-1f | 2026-12-03 14:58 | 2026-12-03 17:53 | 0 |
+| L40S | `g6e.xlarge` | NVIDIA L40S | 46,068 MiB | 620.70.06 | us-east-1b | 2026-12-03 23:22 | 2026-12-04 00:42 | 0 |
+
+**Table 1. Highest throughput per GPU and prompt length** (Qwen2.5-7B, vLLM). Cost is the on-demand price divided by this throughput.
+
+| Prompt tokens | GPU | Best concurrency | Output tokens/s | USD per 1M output tokens | TTFT p50 / p95 (s) | End-to-end p50 / p95 (s) |
+|---|---|---:|---:|---:|---:|---:|
+| 256 | L4 | 64 | 623 | $0.359 | 1.61 / 4.38 | 13.0 / 15.6 |
+| 256 | A10G | 64 | 976 | $0.286 | 1.35 / 3.70 | 8.28 / 10.6 |
+| 256 | L40S | 64 | 1,732 | $0.298 | 0.478 / 1.30 | 4.65 / 5.39 |
+| 2k | L4 | 32 | 150 | $1.49 | 2.34 / 16.8 | 26.3 / 41.5 |
+| 2k | A10G | 32 | 203 | $1.38 | 1.97 / 14.1 | 19.6 / 32.4 |
+| 2k | L40S | 64 | 558 | $0.926 | 0.907 / 9.92 | 13.8 / 23.3 |
+| 6k | L4 | 32 | 50.7 | $4.41 | 55.0 / 68.0 | 73.9 / 92.2 |
+| 6k | A10G | 32 | 66.1 | $4.23 | 42.4 / 53.4 | 57.3 / 71.8 |
+| 6k | L40S | 32 | 186 | $2.78 | 1.28 / 16.5 | 20.7 / 37.1 |
+
+**Table 2. The same with a latency limit** (Qwen2.5-7B, vLLM): the highest-throughput cell whose 95th-percentile time to first token stays under 2 s. Concurrency was tested at 1, 4, 16, 32 and 64 only.
+
+| Prompt tokens | GPU | Concurrency | Output tokens/s | USD per 1M output tokens | TTFT p95 (s) |
+|---|---|---:|---:|---:|---:|
+| 256 | L4 | 16 | 234 | $0.955 | 1.16 |
+| 256 | A10G | 32 | 659 | $0.424 | 1.88 |
+| 256 | L40S | 64 | 1,732 | $0.298 | 1.30 |
+| 2k | L4 | 1 | 16.3 | $13.7 | 0.621 |
+| 2k | A10G | 4 | 82.7 | $3.38 | 1.89 |
+| 2k | L40S | 4 | 151 | $3.43 | 0.638 |
+| 6k | L4 | 1 | 14.0 | $16.0 | 1.80 |
+| 6k | A10G | 1 | 22.1 | $12.6 | 1.56 |
+| 6k | L40S | 4 | 105 | $4.94 | 1.94 |
+
+**Table 3. vLLM against the Transformers baseline** (Qwen2.5-7B), output tokens/s.
+
+| Prompt tokens | Concurrency | L4: Transformers / vLLM / ratio | A10G: Transformers / vLLM / ratio | L40S: Transformers / vLLM / ratio |
+|---|---|---:|---:|---:|
+| 256 | 1 | 16.5 / 17.6 / 1.06x | 27.2 / 30.1 / 1.11x | 40.1 / 49.0 / 1.22x |
+| 256 | 4 | 56.1 / 66.4 / 1.18x | 92.5 / 114 / 1.23x | 135 / 184 / 1.36x |
+| 256 | 16 | 167 / 234 / 1.40x | 269 / 384 / 1.43x | 432 / 672 / 1.55x |
+| 256 | 32 | 238 / 394 / 1.65x | 391 / 659 / 1.68x | 633 / 1,082 / 1.71x |
+| 2k | 1 | 15.3 / 16.3 / 1.07x | 24.7 / 27.4 / 1.11x | 38.1 / 46.1 / 1.21x |
+| 2k | 4 | 33.4 / 52.3 / 1.57x | 53.4 / 82.7 / 1.55x | 92.8 / 151 / 1.63x |
+| 2k | 16 | out of memory / 119 / – | out of memory / 168 / – | 150 / 374 / 2.49x |
+| 2k | 32 | out of memory / 150 / – | out of memory / 203 / – | 173 / 480 / 2.77x |
+| 6k | 1 | 12.9 / 14.0 / 1.09x | 19.7 / 22.1 / 1.12x | 33.1 / 40.4 / 1.22x |
+| 6k | 4 | 16.5 / 34.6 / 2.10x | 25.3 / 49.0 / 1.93x | 47.2 / 105 / 2.22x |
+| 6k | 16 | out of memory / 49.7 / – | out of memory / 64.9 / – | 58.9 / 174 / 2.95x |
+| 6k | 32 | out of memory / 50.7 / – | out of memory / 66.1 / – | out of memory / 186 / – |
+
+**Table 4. Models** (vLLM): highest throughput and its cost per prompt length, the number of tokens vLLM could keep in its key/value cache after loading the weights, and accuracy on the 450 questions.
+
+| Model | GPU | 256-token prompts: tokens/s (USD per 1M) | 2k-token prompts: tokens/s (USD per 1M) | 6k-token prompts: tokens/s (USD per 1M) | Key/value cache (tokens) | Accuracy |
+|---|---|---:|---:|---:|---:|---:|
+| Qwen2.5-7B | L4 | 623 ($0.359) | 150 ($1.49) | 50.7 ($4.41) | 71,680 | 86.0 % |
+| Qwen2.5-7B | A10G | 976 ($0.286) | 203 ($1.38) | 66.1 ($4.23) | 71,680 | 86.2 % |
+| Qwen2.5-7B | L40S | 1,732 ($0.298) | 558 ($0.926) | 186 ($2.78) | 447,490 | 86.2 % |
+| Hermes-3 (Llama-3.1-8B) | L4 | 522 ($0.428) | 87.2 ($2.57) | 29.2 ($7.66) | 25,600 | 74.7 % |
+| Hermes-3 (Llama-3.1-8B) | A10G | 809 ($0.345) | 127 ($2.19) | 42.2 ($6.63) | 25,600 | 74.4 % |
+| Hermes-3 (Llama-3.1-8B) | L40S | 1,649 ($0.313) | 486 ($1.06) | 157 ($3.30) | 190,460 | 74.9 % |
+| Granite-3.3-8B | L4 | 340 ($0.658) | 61.1 ($3.66) | 17.9 ($12.5) | 23,040 | 76.0 % |
+| Granite-3.3-8B | A10G | 505 ($0.554) | 90.7 ($3.08) | 26.3 ($10.6) | 23,040 | 75.8 % |
+| Granite-3.3-8B | L40S | 1,408 ($0.367) | 327 ($1.58) | 105 ($4.93) | 154,620 | 75.6 % |
+
+**Table 5. Quality check**, 450 questions, greedy decoding.
+
+| Model | GPU | Correct | Accuracy | 95 % interval | Easy (ARC-Easy) | Medium (ARC-Challenge) | Hard (MMLU) | Unparsable answers |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-7B | L4 | 387 / 450 | 86.0 % | 82.5 – 88.9 % | 95.3 % | 87.3 % | 75.3 % | 0 |
+| Qwen2.5-7B | A10G | 388 / 450 | 86.2 % | 82.7 – 89.1 % | 95.3 % | 88.0 % | 75.3 % | 0 |
+| Qwen2.5-7B | L40S | 388 / 450 | 86.2 % | 82.7 – 89.1 % | 95.3 % | 88.0 % | 75.3 % | 0 |
+| Hermes-3 (Llama-3.1-8B) | L4 | 336 / 450 | 74.7 % | 70.5 – 78.5 % | 88.7 % | 71.3 % | 64.0 % | 0 |
+| Hermes-3 (Llama-3.1-8B) | A10G | 335 / 450 | 74.4 % | 70.2 – 78.3 % | 88.7 % | 71.3 % | 63.3 % | 0 |
+| Hermes-3 (Llama-3.1-8B) | L40S | 337 / 450 | 74.9 % | 70.7 – 78.7 % | 88.7 % | 71.3 % | 64.7 % | 0 |
+| Granite-3.3-8B | L4 | 342 / 450 | 76.0 % | 71.8 – 79.7 % | 86.7 % | 80.7 % | 60.7 % | 0 |
+| Granite-3.3-8B | A10G | 341 / 450 | 75.8 % | 71.6 – 79.5 % | 86.7 % | 80.7 % | 60.0 % | 0 |
+| Granite-3.3-8B | L40S | 340 / 450 | 75.6 % | 71.4 – 79.3 % | 86.7 % | 80.0 % | 60.0 % | 0 |
+
+<!-- tables:end -->
+
+### Figures
+
+| | |
+|---|---|
+| ![Throughput against concurrency](figures/throughput_vs_concurrency.png) | ![Latency against concurrency](figures/latency_vs_concurrency.png) |
+| ![Cost per million output tokens](figures/cost_per_million_tokens.png) | ![vLLM against Transformers](figures/vllm_vs_transformers.png) |
+| ![Throughput against prompt length](figures/throughput_vs_prompt_length.png) | ![Models](figures/models_throughput.png) |
+
+![Accuracy against cost and speed](figures/accuracy_vs_cost.png)
 
 ## What is measured
 
@@ -46,7 +238,7 @@ model revision, server command line and checksums of the prompts (`env.json`, `s
 
 - **Same inputs everywhere.** Prompts are fixed slices of one public-domain text
   (`gpubench/prompts.py`); prompt *i* is the same bytes for every model, engine and GPU. Tokenizers
-  differ: the same text is about 256 / 2,048 / 6,144 tokens for Qwen2.5 and Hermes 3 and about 25 %
+  differ: the same text is about 256 / 2,048 / 6,144 tokens for Qwen2.5 and Hermes 3 and about 23 %
   more for Granite. Results report the token counts each server measured.
 - **Fixed output length.** `min_tokens = max_tokens = 128`, so every request does the same amount of
   decoding and models that like short answers are not flattered.
@@ -70,6 +262,30 @@ with a much worse one. 450 four-option questions, 150 per step: ARC-Easy (easy),
 (medium), MMLU (hard). The model must answer with one letter, greedy decoding, scored against the
 answer key the same way for every model (`gpubench/quality.py`, `data/quality/README.md`).
 
+## Limitations
+
+- **One run per instance type.** Each GPU was measured on one instance on one day. The three repeats
+  of a cell reuse the same prompts with greedy decoding, so their spread (see `agg_tok_s_std`) shows
+  timing jitter inside one run only. It says nothing about differences between instances, days or zones.
+- **Prices on the day, one region.** Cost uses the on-demand Linux price in us-east-1 looked up on
+  2026-12-02 (`configs/pricing.yaml`). Spot, savings plans and other regions change the cost ranking;
+  the throughput numbers do not depend on price.
+- **Cost counts the GPU instance at full load.** It assumes the server is kept busy at the stated
+  concurrency all the time. Idle time, storage, data transfer and the time to start a server are not in it.
+- **Cost is per output token with 128 output tokens per request.** A request with a 6k-token prompt
+  mostly pays for reading the prompt. Other output lengths give other costs per output token;
+  `total_tok_s_mean` in `cells.csv` counts prompt and output tokens together.
+- **Closed-loop load on the same machine.** The client keeps a fixed number of requests in flight and
+  runs on the instance's four vCPUs next to the server. Real traffic arrives at random times and over
+  a network; time to first token under an arrival-rate load is not measured here.
+- **Concurrency stops at 64** (32 for 6k prompts and for the baseline). Where throughput was still
+  rising at the last level, the true maximum is higher and the true cost lower than reported.
+- **Engines at their defaults.** vLLM ran with its default scheduler settings and 90 % of GPU memory;
+  the baseline is one reasonable way to batch `generate()`, not the only one. Neither was tuned per GPU.
+  No quantisation, no compilation, bf16 weights only.
+- **Three models, one size class, one text.** All prompts are slices of one English public-domain
+  text. The quality check is 450 multiple-choice questions; it is a sanity check, not a full evaluation.
+
 ## Repository layout
 
 ```
@@ -78,8 +294,10 @@ gpubench/        client.py (load generator), hf_server.py (Transformers baseline
 configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
-results/         raw/ per-request JSONL, summary/ per-cell CSV      (added after the runs)
-figures/         regenerated by `python -m gpubench.plots`          (added after the runs)
+results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV
+figures/         regenerated by `python -m gpubench.plots`
+scripts/         verify_summary.py (independent recomputation), readme_tables.py (tables of this file)
+notes/SPEND.md   what the runs cost
 tests/           harness tests that need no GPU
 docs/PLAN.md     plan and cost estimate written before the runs
 ```
@@ -113,10 +331,12 @@ aws/launch.sh fetch full-YYYYMMDD results/raw
 
 Each instance terminates itself when it is done, when a step fails, and after a hard time limit.
 
-Rebuild the tables and figures from the raw records:
+Rebuild the tables and figures from the raw records, and check them:
 
 ```bash
 python -m gpubench.summarize && python -m gpubench.plots
+python scripts/verify_summary.py        # recomputes throughput, percentiles and cost without gpubench/summarize.py
+python scripts/readme_tables.py --check # the tables in this file are the ones the summary gives
 ```
 
 ## Licences

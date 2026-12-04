@@ -5,7 +5,7 @@
   cells.csv    one row per (gpu, model, engine, prompt length, concurrency)
   best.csv     for each (gpu, model, engine, prompt length): the concurrency with the highest throughput
   quality.csv  one row per (gpu, model): accuracy overall and per difficulty tier
-  stages.csv   one row per (gpu, model, engine): download and start-up time, status
+  stages.csv   one row per (gpu, model, engine): download and start-up time, status, vLLM's key/value cache size
   env.csv      one row per gpu: instance type, GPU, driver, package versions
 
 Percentiles pool the requests of all repeats of a cell. Throughput and cost are computed per repeat
@@ -15,8 +15,10 @@ Cost per million output tokens = hourly instance price / (aggregate output token
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -45,8 +47,24 @@ def load_raw(raw: Path) -> dict[str, pd.DataFrame]:
             for name in ("requests", "repeats", "cells", "quality"):
                 tables[name] += read_jsonl(sdir / f"{name}.jsonl")
             if (sdir / "stage.json").exists():
-                tables["stages"].append(json.loads((sdir / "stage.json").read_text()))
+                tables["stages"].append({**json.loads((sdir / "stage.json").read_text()), **kv_cache(sdir)})
     return {k: pd.DataFrame(v) for k, v in tables.items()}
+
+
+def kv_cache(sdir: Path) -> dict:
+    """What vLLM says in its log about the room left for key/value caches after loading the weights."""
+    log = sdir / "server.log.gz"
+    if not log.exists():
+        return {}
+    text = gzip.open(log, "rt", errors="replace").read()
+    out = {}
+    m = re.search(r"GPU KV cache size: ([\d,]+) tokens", text)
+    if m:
+        out["kv_cache_tokens"] = int(m.group(1).replace(",", ""))
+    m = re.search(r"Available KV cache memory: ([\d.]+) GiB", text)
+    if m:
+        out["kv_cache_gib"] = float(m.group(1))
+    return out
 
 
 def price_table() -> dict[str, dict]:
@@ -170,7 +188,8 @@ def main() -> None:
     cells = summarize_cells(t, price_table())
     stages = t["stages"]
     if len(stages):
-        keep = ["gpu", "model", "engine", "status", "repo", "revision", "license", "download_s", "startup_s", "error"]
+        keep = ["gpu", "model", "engine", "status", "repo", "revision", "license", "download_s", "startup_s",
+                "kv_cache_tokens", "kv_cache_gib", "error"]
         stages = stages[[c for c in keep if c in stages]]
     tables = {"cells": cells, "best": summarize_best(cells), "quality": summarize_quality(t["quality"]),
               "stages": stages, "env": summarize_env(t["env"])}

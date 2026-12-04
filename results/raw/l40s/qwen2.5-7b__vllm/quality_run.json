@@ -1,0 +1,14 @@
+{
+ "gpu": "l40s",
+ "model": "qwen2.5-7b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 388,
+ "wall_s": 5.39,
+ "concurrency": 16,
+ "gpu_samples": 11,
+ "gpu_util_mean": 100.0,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 40865.0,
+ "power_mean_w": 318.8
+}

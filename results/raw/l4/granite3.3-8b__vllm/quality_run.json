@@ -1,0 +1,14 @@
+{
+ "gpu": "l4",
+ "model": "granite3.3-8b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 342,
+ "wall_s": 24.67,
+ "concurrency": 16,
+ "gpu_samples": 49,
+ "gpu_util_mean": 100.0,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 20458.0,
+ "power_mean_w": 72.0
+}

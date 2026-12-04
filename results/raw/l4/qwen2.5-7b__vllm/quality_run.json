@@ -1,0 +1,14 @@
+{
+ "gpu": "l4",
+ "model": "qwen2.5-7b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 387,
+ "wall_s": 18.37,
+ "concurrency": 16,
+ "gpu_samples": 37,
+ "gpu_util_mean": 100.0,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 19970.0,
+ "power_mean_w": 71.8
+}

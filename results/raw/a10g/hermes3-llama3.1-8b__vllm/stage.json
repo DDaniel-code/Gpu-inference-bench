@@ -1,0 +1,31 @@
+{
+ "gpu": "a10g",
+ "model": "hermes3-llama3.1-8b",
+ "engine": "vllm",
+ "started_unix": 1796313288.4555178,
+ "repo": "NousResearch/Hermes-3-Llama-3.1-8B",
+ "revision": "896ea440e5a9e6070e3d8a2774daf2b481ab425b",
+ "license": "Llama 3 Community License",
+ "download_s": 100.59806752204895,
+ "server_command": [
+  "/opt/gpubench/venv/bin/vllm",
+  "serve",
+  "<model snapshot>",
+  "--served-model-name",
+  "hermes3-llama3.1-8b",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "8000",
+  "--max-model-len=10240",
+  "--dtype=bfloat16",
+  "--gpu-memory-utilization=0.90",
+  "--no-enable-prefix-caching",
+  "--generation-config=vllm",
+  "--seed=0"
+ ],
+ "startup_s": 142.1,
+ "server_stats": null,
+ "status": "ok",
+ "finished_unix": 1796316257.9694135
+}
