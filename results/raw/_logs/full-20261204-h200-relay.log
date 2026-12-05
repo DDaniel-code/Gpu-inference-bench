@@ -6,3 +6,7 @@
 2026-12-04T17:43:06Z h200: waiting for job 24976573
 2026-12-04T21:18:25Z h200: job 24976573 ended: gpuH200x8+ COMPLETED 00:44:22
 2026-12-04T21:18:28Z h200: complete
+2026-12-04T21:26:22Z h200: two stages set aside (server stalls during the repeats), relay started again to repeat them
+2026-12-04T21:26:24Z h200: job 24991785 submitted (1 of at most 4)
+2026-12-05T18:33:36Z h200: job 24991785 ended: gpuH200x8+ COMPLETED 00:26:21
+2026-12-05T18:33:36Z h200: complete

@@ -1,0 +1,14 @@
+{
+ "gpu": "a100",
+ "model": "granite3.3-8b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 343,
+ "wall_s": 5.56,
+ "concurrency": 16,
+ "gpu_samples": 11,
+ "gpu_util_mean": 91.7,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 36785.0,
+ "power_mean_w": 369.1
+}

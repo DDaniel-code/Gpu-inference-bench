@@ -4,3 +4,5 @@ sbatch: error: getcwd failed: No such file or directory
 2026-12-04T17:40:39Z a100: sbatch failed, retry in 5 min
 2026-12-04T17:43:05Z relay restarted from the updated source directory
 2026-12-04T17:43:07Z a100: job 24981812 submitted (1 of at most 6)
+2026-12-05T08:42:33Z a100: job 24981812 ended: gpuA100x4+ COMPLETED 00:23:03
+2026-12-05T08:42:34Z a100: complete

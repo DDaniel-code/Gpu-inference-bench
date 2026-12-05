@@ -1,0 +1,14 @@
+{
+ "gpu": "h200",
+ "model": "hermes3-llama3.1-8b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 338,
+ "wall_s": 1.54,
+ "concurrency": 16,
+ "gpu_samples": 3,
+ "gpu_util_mean": 86.3,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 129479.0,
+ "power_mean_w": 671.8
+}

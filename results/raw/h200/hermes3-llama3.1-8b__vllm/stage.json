@@ -1,0 +1,31 @@
+{
+ "gpu": "h200",
+ "model": "hermes3-llama3.1-8b",
+ "engine": "vllm",
+ "started_unix": 1796494997.0086172,
+ "repo": "NousResearch/Hermes-3-Llama-3.1-8B",
+ "revision": "896ea440e5a9e6070e3d8a2774daf2b481ab425b",
+ "license": "Llama 3 Community License",
+ "download_s": 0.2656853199005127,
+ "server_command": [
+  "<root>/venv/bin/vllm",
+  "serve",
+  "<model snapshot>",
+  "--served-model-name",
+  "hermes3-llama3.1-8b",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "53673",
+  "--max-model-len=10240",
+  "--dtype=bfloat16",
+  "--gpu-memory-utilization=0.90",
+  "--no-enable-prefix-caching",
+  "--generation-config=vllm",
+  "--seed=0"
+ ],
+ "startup_s": 307.1,
+ "server_stats": null,
+ "status": "ok",
+ "finished_unix": 1796495559.5358024
+}

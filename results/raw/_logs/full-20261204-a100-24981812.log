@@ -1,0 +1,56 @@
+== job 24981812 partition gpuA100x4-interactive 2026-12-05T08:19:16Z
+NVIDIA A100-SXM4-40GB, 595.71.05, 40960 MiB
+check ok: 2.14.0+cu132 0.34.0 5.22.2 NVIDIA A100-SXM4-40GB
+[02:22:05] plan full on a100: 4 stages, 1 to run; GPU {'name': 'NVIDIA A100-SXM4-40GB', 'driver_version': '595.71.05', 'memory_total_mib': 40960.0, 'vbios_version': '92.00.36.00.05'}
+[02:22:05] stage qwen2.5-7b/vllm: already done, skipping
+[02:22:05] stage qwen2.5-7b/hf: already done, skipping
+[02:22:05] stage hermes3-llama3.1-8b/vllm: already done, skipping
+[02:22:05] stage granite3.3-8b/vllm: downloading ibm-granite/granite-3.3-8b-instruct@51dd4bc2
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 142.93it/s]
+[02:22:05] download took 0s
+[02:26:19] server ready after 253s
+[02:26:36] granite3.3-8b/vllm short c=1 rep 0: 8/8 ok, 14.8s, 69.085 tok/s, util 99.7%, vram 36475.0 MiB
+[02:26:51] granite3.3-8b/vllm short c=1 rep 1: 8/8 ok, 14.8s, 69.171 tok/s, util 99.8%, vram 36475.0 MiB
+[02:27:05] granite3.3-8b/vllm short c=1 rep 2: 8/8 ok, 14.8s, 69.172 tok/s, util 99.7%, vram 36475.0 MiB
+[02:27:15] granite3.3-8b/vllm short c=4 rep 0: 16/16 ok, 7.7s, 266.564 tok/s, util 99.8%, vram 36683.0 MiB
+[02:27:23] granite3.3-8b/vllm short c=4 rep 1: 16/16 ok, 7.7s, 266.545 tok/s, util 100.0%, vram 36683.0 MiB
+[02:27:30] granite3.3-8b/vllm short c=4 rep 2: 16/16 ok, 7.7s, 266.56 tok/s, util 99.7%, vram 36683.0 MiB
+[02:27:37] granite3.3-8b/vllm short c=16 rep 0: 32/32 ok, 4.6s, 887.883 tok/s, util 100.0%, vram 36783.0 MiB
+[02:27:42] granite3.3-8b/vllm short c=16 rep 1: 32/32 ok, 4.6s, 888.178 tok/s, util 100.0%, vram 36783.0 MiB
+[02:27:47] granite3.3-8b/vllm short c=16 rep 2: 32/32 ok, 4.6s, 888.103 tok/s, util 100.0%, vram 36783.0 MiB
+[02:27:55] granite3.3-8b/vllm short c=32 rep 0: 64/64 ok, 5.6s, 1456.772 tok/s, util 100.0%, vram 36785.0 MiB
+[02:28:01] granite3.3-8b/vllm short c=32 rep 1: 64/64 ok, 5.6s, 1457.059 tok/s, util 98.5%, vram 36785.0 MiB
+[02:28:06] granite3.3-8b/vllm short c=32 rep 2: 64/64 ok, 5.6s, 1456.909 tok/s, util 100.0%, vram 36785.0 MiB
+[02:28:18] granite3.3-8b/vllm short c=64 rep 0: 128/128 ok, 7.5s, 2175.53 tok/s, util 99.1%, vram 36785.0 MiB
+[02:28:25] granite3.3-8b/vllm short c=64 rep 1: 128/128 ok, 7.5s, 2176.067 tok/s, util 98.1%, vram 36785.0 MiB
+[02:28:33] granite3.3-8b/vllm short c=64 rep 2: 128/128 ok, 7.5s, 2175.255 tok/s, util 100.0%, vram 36785.0 MiB
+[02:28:51] granite3.3-8b/vllm medium c=1 rep 0: 8/8 ok, 16.4s, 62.42 tok/s, util 99.5%, vram 36785.0 MiB
+[02:29:08] granite3.3-8b/vllm medium c=1 rep 1: 8/8 ok, 16.4s, 62.425 tok/s, util 100.0%, vram 36785.0 MiB
+[02:29:24] granite3.3-8b/vllm medium c=1 rep 2: 8/8 ok, 16.4s, 62.426 tok/s, util 98.9%, vram 36785.0 MiB
+[02:29:38] granite3.3-8b/vllm medium c=4 rep 0: 16/16 ok, 10.9s, 188.506 tok/s, util 100.0%, vram 36785.0 MiB
+[02:29:48] granite3.3-8b/vllm medium c=4 rep 1: 16/16 ok, 10.9s, 188.555 tok/s, util 100.0%, vram 36785.0 MiB
+[02:29:59] granite3.3-8b/vllm medium c=4 rep 2: 16/16 ok, 10.9s, 188.609 tok/s, util 100.0%, vram 36785.0 MiB
+[02:30:16] granite3.3-8b/vllm medium c=16 rep 0: 32/32 ok, 11.1s, 369.422 tok/s, util 100.0%, vram 36785.0 MiB
+[02:30:27] granite3.3-8b/vllm medium c=16 rep 1: 32/32 ok, 11.1s, 369.48 tok/s, util 99.4%, vram 36785.0 MiB
+[02:30:38] granite3.3-8b/vllm medium c=16 rep 2: 32/32 ok, 11.1s, 369.408 tok/s, util 99.5%, vram 36785.0 MiB
+[02:31:07] granite3.3-8b/vllm medium c=32 rep 0: 64/64 ok, 19.5s, 420.027 tok/s, util 100.0%, vram 36785.0 MiB
+[02:31:27] granite3.3-8b/vllm medium c=32 rep 1: 64/64 ok, 19.5s, 419.975 tok/s, util 100.0%, vram 36785.0 MiB
+[02:31:46] granite3.3-8b/vllm medium c=32 rep 2: 64/64 ok, 19.5s, 420.041 tok/s, util 100.0%, vram 36785.0 MiB
+[02:32:45] granite3.3-8b/vllm medium c=64 rep 0: 128/128 ok, 38.7s, 423.426 tok/s, util 100.0%, vram 36785.0 MiB
+[02:33:24] granite3.3-8b/vllm medium c=64 rep 1: 128/128 ok, 38.7s, 423.902 tok/s, util 99.4%, vram 36785.0 MiB
+[02:34:04] granite3.3-8b/vllm medium c=64 rep 2: 128/128 ok, 40.6s, 403.826 tok/s, util 94.7%, vram 36785.0 MiB
+[02:34:28] granite3.3-8b/vllm long c=1 rep 0: 8/8 ok, 21.0s, 48.84 tok/s, util 99.1%, vram 36785.0 MiB
+[02:34:49] granite3.3-8b/vllm long c=1 rep 1: 8/8 ok, 21.4s, 47.936 tok/s, util 96.2%, vram 36785.0 MiB
+[02:35:10] granite3.3-8b/vllm long c=1 rep 2: 8/8 ok, 20.8s, 49.265 tok/s, util 99.1%, vram 36785.0 MiB
+[02:35:35] granite3.3-8b/vllm long c=4 rep 0: 16/16 ok, 19.5s, 105.032 tok/s, util 98.8%, vram 36785.0 MiB
+[02:35:57] granite3.3-8b/vllm long c=4 rep 1: 16/16 ok, 22.6s, 90.758 tok/s, util 85.5%, vram 36785.0 MiB
+[02:36:16] granite3.3-8b/vllm long c=4 rep 2: 16/16 ok, 19.2s, 106.495 tok/s, util 100.0%, vram 36785.0 MiB
+[02:37:00] granite3.3-8b/vllm long c=16 rep 0: 32/32 ok, 29.3s, 139.662 tok/s, util 99.7%, vram 36785.0 MiB
+[02:37:29] granite3.3-8b/vllm long c=16 rep 1: 32/32 ok, 29.3s, 139.8 tok/s, util 100.0%, vram 36785.0 MiB
+[02:37:59] granite3.3-8b/vllm long c=16 rep 2: 32/32 ok, 29.3s, 139.932 tok/s, util 99.7%, vram 36785.0 MiB
+[02:39:27] granite3.3-8b/vllm long c=32 rep 0: 64/64 ok, 59.2s, 138.441 tok/s, util 99.8%, vram 36785.0 MiB
+[02:40:26] granite3.3-8b/vllm long c=32 rep 1: 64/64 ok, 59.2s, 138.434 tok/s, util 100.0%, vram 36785.0 MiB
+[02:41:25] granite3.3-8b/vllm long c=32 rep 2: 64/64 ok, 59.1s, 138.521 tok/s, util 100.0%, vram 36785.0 MiB
+[02:41:31] quality granite3.3-8b: 343/450 correct in 5.6s
+[02:42:07] all stages finished
+== end 2026-12-05T08:42:10Z
