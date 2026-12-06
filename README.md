@@ -1,7 +1,7 @@
 # gpu-inference-bench
 
-A small, reproducible benchmark of self-hosted 7B-8B instruct models on three AWS GPUs, with two
-larger GPUs of a shared research cluster measured the same way for comparison.
+A small, reproducible benchmark of self-hosted 7B-8B instruct models on three AWS GPUs, with three
+GPUs of a shared research cluster measured the same way for comparison.
 
 **Question.** If you serve a 7B-8B instruct model yourself, which of NVIDIA L4, A10G and L40S gives
 the best speed and the lowest cost per token, how much does the serving engine matter (vLLM against
@@ -9,7 +9,7 @@ plain Hugging Face Transformers), and do the answers change with the model, the 
 prompt length?
 
 The AWS cards were measured on 2026-12-03 (the last one finished at 00:42 UTC on 2026-12-04), the
-cluster cards on 2026-12-04 and 2026-12-05.
+cluster cards from 2026-12-04 to 2026-12-06.
 Raw per-request records, the per-cell summary and the script that draws every figure are in this
 repository; nothing is quoted from elsewhere.
 
@@ -20,9 +20,9 @@ repository; nothing is quoted from elsewhere.
 
 **Measured:** NVIDIA L4 (`g6.xlarge`), A10G (`g5.xlarge`) and L40S (`g6e.xlarge`), one on-demand
 instance each in AWS us-east-1, all within ten hours and with the same image, driver, package
-versions and harness commit. Findings 1 to 9 are about these three cards. Two larger cards of a
-shared cluster, an A100 40 GB and an H200 141 GB, were measured afterwards without a price; they are
-in finding 10 and in the tables. Unless a line says otherwise, numbers are
+versions and harness commit. Findings 1 to 9 are about these three cards. Three cards of a
+shared cluster, an A40 48 GB, an A100 40 GB and an H200 141 GB, were measured afterwards without a
+price; they are in finding 10 and in the tables. Unless a line says otherwise, numbers are
 for Qwen2.5-7B-Instruct on vLLM with 128 output tokens per request, and *cost* is USD per million
 output tokens at the on-demand price ($0.8048, $1.006 and $1.861 per hour).
 
@@ -101,36 +101,42 @@ seconds. The L4 has the lowest hourly price but was not the cheapest per token i
    runs at its 72 W limit throughout; at 64 short requests it produces 8.7 output tokens per joule
    against 6.4 (L40S) and 4.1 (A10G). Power is not billed on AWS and is not in the cost.
 
-10. **Larger cards: A100 40 GB and H200 141 GB (shared cluster, no price, so no cost).** Same plan,
+10. **Cluster cards: A40 48 GB, A100 40 GB and H200 141 GB (no price, so no cost).** Same plan,
     models, package versions and job shape (one GPU, 4 CPU cores), run as batch jobs on NCSA Delta;
     Limitations lists what differs from the AWS runs.
-    - *Speed.* The order is L40S, A100, H200 in all 42 vLLM cells. The A100 delivers 1.3 to 1.7 times
-      the L40S's throughput, the H200 3.8 to 4.8 times (2.5 to 3.2 times the A100's). For Qwen2.5 one
-      request at a time decodes at 80.5 and 220 tokens/s; 64 concurrent short requests total 2,836
-      and 7,992 tokens/s, 53 and 55 % more than 32, so these maxima are lower bounds as well.
+    - *Speed.* The order is L4, A10G, A40, L40S, A100, H200 in all 42 vLLM cells. Against the L40S
+      the A40 delivers 0.54 to 0.78 times the throughput, the A100 1.3 to 1.7 times and the H200
+      3.8 to 4.8 times; the A40 is 1.2 to 2.3 times as fast as the A10G. For Qwen2.5 one request at
+      a time decodes at 35.4, 80.5 and 220 tokens/s (A40, A100, H200); 64 concurrent short requests
+      total 1,313, 2,836 and 7,992 tokens/s, 53 to 55 % more than 32, so these maxima are lower
+      bounds as well.
     - *Latency.* With time to first token under 2 s at the 95th percentile the H200 holds 32
       concurrent 2k-token prompts (1,931 tokens/s); every other card holds 4 or fewer.
-    - *Memory is not the whole story.* The A100 has less memory than the L40S (20.0 GiB of
-      key/value cache for Qwen2.5, 364,544 tokens, against 24.5 GiB) and is faster in every cell.
-      The H200 keeps 108.7 GiB (2,022,400 tokens).
+    - *Memory is not the whole story.* The A40 has exactly the L40S's key/value cache (447,488
+      tokens for Qwen2.5) and 54 to 78 % of its speed, so it keeps long prompts moving where the
+      24 GB cards queue (32 concurrent 6k prompts: median time to first token 2.4 s, against 42 s on
+      the A10G) but not as fast. The A100 has less memory than the L40S (20.0 GiB of cache, 364,544
+      tokens, against 24.5 GiB) and is faster in every cell. The H200 keeps 108.7 GiB (2,022,400
+      tokens).
     - *Models.* Same picture as on the L40S: on the H200 Hermes 3 reaches 86 to 92 % of Qwen2.5's
       throughput and Granite 58 to 79 %.
     - *Engine.* The Transformers baseline gains much less from a faster card than vLLM. With one
       request at a time it is 10 to 15 % faster on the A100 than on the L40S and 2.0 to 2.1 times
       faster on the H200, where vLLM is 55 to 64 % and 4.3 to 4.5 times faster; its GPU utilisation
-      falls from 91 % (L40S) to 74 % and 61 %. vLLM's lead is therefore 1.6 to 3.1 times on the A100
-      and 2.5 to 4.3 times on the H200. The baseline runs out of memory with 32 6k prompts on the
-      A100, as on the L40S; the H200 is the only card on which it completed every cell.
+      falls from 91 % (L40S) to 74 % and 61 %. vLLM's lead is 1.1 to 2.4 times on the A40, 1.6 to
+      3.1 times on the A100 and 2.5 to 4.3 times on the H200. The
+      baseline runs out of memory with 32 6k prompts on the A40 and the A100, as on the L40S; the
+      H200 is the only card on which it completed every cell.
     - *The baseline on the H200 is slower the first time it sees a prompt.* In every cell the first
       timed repeat was 11 to 41 % slower than the other two (median 16 %), which agree within 3 %.
       Both runs of this stage, a day apart, show it. The table values are the mean of the three
       repeats as everywhere else, which is 5 % (median, at most 14 %) below the later two;
       `cells.csv` has the minimum and maximum. On no other card, and in no vLLM cell, is the first
       repeat more than 3 % slower than the fastest; the cause was not investigated.
-    - *Answers.* Per model, the number of correct answers stays within 3 of 450 over all five cards
+    - *Answers.* Per model, the number of correct answers stays within 3 of 450 over all six cards
       (Qwen2.5 386 to 388, Hermes 3 335 to 338, Granite 340 to 343).
-    - *Power.* At 64 short requests the A100 draws 360 W for 7.9 output tokens per joule, the H200
-      663 W for 12.1.
+    - *Power.* At 64 short requests the A40 draws 299 W for 4.4 output tokens per joule, the A100
+      360 W for 7.9 and the H200 663 W for 12.1.
 
 The instance types are sold as 24 GB (L4, A10G) and 48 GB (L40S); the driver reports 23,034, 23,028
 and 46,068 MiB. The whole plan took 4 h 13 min on the L4, 2 h 54 min on the A10G and 1 h 19 min on
@@ -151,6 +157,7 @@ All cells, with standard deviations and both percentiles, are in `results/summar
 | L4 | `g6.xlarge`, us-east-1d | NVIDIA L4 | 23,034 MiB | 620.70.06 | 2026-12-03 14:55 | 2026-12-03 19:09 | 1 | 4 of 4 |
 | A10G | `g5.xlarge`, us-east-1f | NVIDIA A10G | 23,028 MiB | 620.70.06 | 2026-12-03 14:58 | 2026-12-03 17:53 | 1 | 4 of 4 |
 | L40S | `g6e.xlarge`, us-east-1b | NVIDIA L40S | 46,068 MiB | 620.70.06 | 2026-12-03 23:22 | 2026-12-04 00:42 | 1 | 4 of 4 |
+| A40 | NCSA Delta | NVIDIA A40 | 46,068 MiB | 595.71.05 | 2026-12-06 10:04 | 2026-12-06 12:11 | 1 | 4 of 4 |
 | A100 | NCSA Delta | NVIDIA A100-SXM4-40GB | 40,960 MiB | 595.71.05 | 2026-12-04 16:47 | 2026-12-05 08:42 | 2 | 4 of 4 |
 | H200 | NCSA Delta | NVIDIA H200 | 143,771 MiB | 595.71.05 | 2026-12-04 14:27 | 2026-12-05 18:32 | 3 | 4 of 4 |
 
@@ -161,16 +168,19 @@ All cells, with standard deviations and both percentiles, are in `results/summar
 | 256 | L4 | 64 | 623 | $0.359 | 1.61 / 4.38 | 13.0 / 15.6 |
 | 256 | A10G | 64 | 976 | $0.286 | 1.35 / 3.70 | 8.28 / 10.6 |
 | 256 | L40S | 64 | 1,732 | $0.298 | 0.478 / 1.30 | 4.65 / 5.39 |
+| 256 | A40 | 64 | 1,313 | – | 0.834 / 2.27 | 6.14 / 7.55 |
 | 256 | A100 | 64 | 2,836 | – | 0.420 / 1.03 | 2.84 / 3.42 |
 | 256 | H200 | 64 | 7,992 | – | 0.228 / 0.373 | 1.02 / 1.04 |
 | 2k | L4 | 32 | 150 | $1.49 | 2.34 / 16.8 | 26.3 / 41.5 |
 | 2k | A10G | 32 | 203 | $1.38 | 1.97 / 14.1 | 19.6 / 32.4 |
 | 2k | L40S | 64 | 558 | $0.926 | 0.907 / 9.92 | 13.8 / 23.3 |
+| 2k | A40 | 64 | 313 | – | 1.79 / 18.9 | 25.2 / 43.7 |
 | 2k | A100 | 64 | 709 | – | 0.781 / 8.29 | 11.1 / 19.2 |
 | 2k | H200 | 64 | 2,209 | – | 0.736 / 2.72 | 3.67 / 5.61 |
 | 6k | L4 | 32 | 50.7 | $4.41 | 55.0 / 68.0 | 73.9 / 92.2 |
 | 6k | A10G | 32 | 66.1 | $4.23 | 42.4 / 53.4 | 57.3 / 71.8 |
 | 6k | L40S | 32 | 186 | $2.78 | 1.28 / 16.5 | 20.7 / 37.1 |
+| 6k | A40 | 32 | 103 | – | 2.44 / 30.7 | 38.4 / 69.2 |
 | 6k | A100 | 32 | 237 | – | 1.22 / 13.5 | 16.6 / 30.0 |
 | 6k | H200 | 32 | 755 | – | 0.773 / 4.34 | 5.35 / 8.96 |
 
@@ -181,35 +191,38 @@ All cells, with standard deviations and both percentiles, are in `results/summar
 | 256 | L4 | 16 | 234 | $0.955 | 1.16 |
 | 256 | A10G | 32 | 659 | $0.424 | 1.88 |
 | 256 | L40S | 64 | 1,732 | $0.298 | 1.30 |
+| 256 | A40 | 32 | 848 | – | 1.14 |
 | 256 | A100 | 64 | 2,836 | – | 1.03 |
 | 256 | H200 | 64 | 7,992 | – | 0.373 |
 | 2k | L4 | 1 | 16.3 | $13.7 | 0.621 |
 | 2k | A10G | 4 | 82.7 | $3.38 | 1.89 |
 | 2k | L40S | 4 | 151 | $3.43 | 0.638 |
+| 2k | A40 | 4 | 105 | – | 1.16 |
 | 2k | A100 | 4 | 247 | – | 0.518 |
 | 2k | H200 | 32 | 1,931 | – | 1.44 |
 | 6k | L4 | 1 | 14.0 | $16.0 | 1.80 |
 | 6k | A10G | 1 | 22.1 | $12.6 | 1.56 |
 | 6k | L40S | 4 | 105 | $4.94 | 1.94 |
+| 6k | A40 | 1 | 27.8 | – | 0.966 |
 | 6k | A100 | 4 | 156 | – | 1.58 |
 | 6k | H200 | 4 | 431 | – | 0.579 |
 
 **Table 3. vLLM against the Transformers baseline** (Qwen2.5-7B), output tokens/s.
 
-| Prompt tokens | Concurrency | L4: Transformers / vLLM / ratio | A10G: Transformers / vLLM / ratio | L40S: Transformers / vLLM / ratio | A100: Transformers / vLLM / ratio | H200: Transformers / vLLM / ratio |
-|---|---|---:|---:|---:|---:|---:|
-| 256 | 1 | 16.5 / 17.6 / 1.06x | 27.2 / 30.1 / 1.11x | 40.1 / 49.0 / 1.22x | 43.9 / 80.5 / 1.83x | 84.8 / 220 / 2.59x |
-| 256 | 4 | 56.1 / 66.4 / 1.18x | 92.5 / 114 / 1.23x | 135 / 184 / 1.36x | 153 / 319 / 2.09x | 296 / 846 / 2.86x |
-| 256 | 16 | 167 / 234 / 1.40x | 269 / 384 / 1.43x | 432 / 672 / 1.55x | 520 / 1,096 / 2.11x | 1,062 / 2,950 / 2.78x |
-| 256 | 32 | 238 / 394 / 1.65x | 391 / 659 / 1.68x | 633 / 1,082 / 1.71x | 808 / 1,857 / 2.30x | 1,648 / 5,170 / 3.14x |
-| 2k | 1 | 15.3 / 16.3 / 1.07x | 24.7 / 27.4 / 1.11x | 38.1 / 46.1 / 1.21x | 42.1 / 73.2 / 1.74x | 74.5 / 205 / 2.76x |
-| 2k | 4 | 33.4 / 52.3 / 1.57x | 53.4 / 82.7 / 1.55x | 92.8 / 151 / 1.63x | 109 / 247 / 2.27x | 217 / 666 / 3.06x |
-| 2k | 16 | out of memory / 119 / – | out of memory / 168 / – | 150 / 374 / 2.49x | 190 / 543 / 2.86x | 424 / 1,509 / 3.56x |
-| 2k | 32 | out of memory / 150 / – | out of memory / 203 / – | 173 / 480 / 2.77x | 225 / 673 / 2.99x | 463 / 1,931 / 4.17x |
-| 6k | 1 | 12.9 / 14.0 / 1.09x | 19.7 / 22.1 / 1.12x | 33.1 / 40.4 / 1.22x | 38.2 / 62.8 / 1.64x | 69.0 / 176 / 2.54x |
-| 6k | 4 | 16.5 / 34.6 / 2.10x | 25.3 / 49.0 / 1.93x | 47.2 / 105 / 2.22x | 55.9 / 156 / 2.80x | 119 / 431 / 3.61x |
-| 6k | 16 | out of memory / 49.7 / – | out of memory / 64.9 / – | 58.9 / 174 / 2.95x | 74.1 / 228 / 3.08x | 163 / 672 / 4.12x |
-| 6k | 32 | out of memory / 50.7 / – | out of memory / 66.1 / – | out of memory / 186 / – | out of memory / 237 / – | 176 / 755 / 4.28x |
+| Prompt tokens | Concurrency | L4: Transformers / vLLM / ratio | A10G: Transformers / vLLM / ratio | L40S: Transformers / vLLM / ratio | A40: Transformers / vLLM / ratio | A100: Transformers / vLLM / ratio | H200: Transformers / vLLM / ratio |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 256 | 1 | 16.5 / 17.6 / 1.06x | 27.2 / 30.1 / 1.11x | 40.1 / 49.0 / 1.22x | 31.7 / 35.4 / 1.12x | 43.9 / 80.5 / 1.83x | 84.8 / 220 / 2.59x |
+| 256 | 4 | 56.1 / 66.4 / 1.18x | 92.5 / 114 / 1.23x | 135 / 184 / 1.36x | 109 / 135 / 1.24x | 153 / 319 / 2.09x | 296 / 846 / 2.86x |
+| 256 | 16 | 167 / 234 / 1.40x | 269 / 384 / 1.43x | 432 / 672 / 1.55x | 324 / 471 / 1.45x | 520 / 1,096 / 2.11x | 1,062 / 2,950 / 2.78x |
+| 256 | 32 | 238 / 394 / 1.65x | 391 / 659 / 1.68x | 633 / 1,082 / 1.71x | 490 / 848 / 1.73x | 808 / 1,857 / 2.30x | 1,648 / 5,170 / 3.14x |
+| 2k | 1 | 15.3 / 16.3 / 1.07x | 24.7 / 27.4 / 1.11x | 38.1 / 46.1 / 1.21x | 29.4 / 32.9 / 1.12x | 42.1 / 73.2 / 1.74x | 74.5 / 205 / 2.76x |
+| 2k | 4 | 33.4 / 52.3 / 1.57x | 53.4 / 82.7 / 1.55x | 92.8 / 151 / 1.63x | 66.0 / 105 / 1.59x | 109 / 247 / 2.27x | 217 / 666 / 3.06x |
+| 2k | 16 | out of memory / 119 / – | out of memory / 168 / – | 150 / 374 / 2.49x | 110 / 229 / 2.08x | 190 / 543 / 2.86x | 424 / 1,509 / 3.56x |
+| 2k | 32 | out of memory / 150 / – | out of memory / 203 / – | 173 / 480 / 2.77x | 131 / 292 / 2.22x | 225 / 673 / 2.99x | 463 / 1,931 / 4.17x |
+| 6k | 1 | 12.9 / 14.0 / 1.09x | 19.7 / 22.1 / 1.12x | 33.1 / 40.4 / 1.22x | 24.5 / 27.8 / 1.14x | 38.2 / 62.8 / 1.64x | 69.0 / 176 / 2.54x |
+| 6k | 4 | 16.5 / 34.6 / 2.10x | 25.3 / 49.0 / 1.93x | 47.2 / 105 / 2.22x | 32.1 / 67.7 / 2.11x | 55.9 / 156 / 2.80x | 119 / 431 / 3.61x |
+| 6k | 16 | out of memory / 49.7 / – | out of memory / 64.9 / – | 58.9 / 174 / 2.95x | 41.9 / 102 / 2.44x | 74.1 / 228 / 3.08x | 163 / 672 / 4.12x |
+| 6k | 32 | out of memory / 50.7 / – | out of memory / 66.1 / – | out of memory / 186 / – | out of memory / 103 / – | out of memory / 237 / – | 176 / 755 / 4.28x |
 
 **Table 4. Models** (vLLM): highest throughput and its cost per prompt length, the number of tokens vLLM could keep in its key/value cache after loading the weights, and accuracy on the 450 questions.
 
@@ -218,16 +231,19 @@ All cells, with standard deviations and both percentiles, are in `results/summar
 | Qwen2.5-7B | L4 | 623 ($0.359) | 150 ($1.49) | 50.7 ($4.41) | 71,680 | 86.0 % |
 | Qwen2.5-7B | A10G | 976 ($0.286) | 203 ($1.38) | 66.1 ($4.23) | 71,680 | 86.2 % |
 | Qwen2.5-7B | L40S | 1,732 ($0.298) | 558 ($0.926) | 186 ($2.78) | 447,488 | 86.2 % |
+| Qwen2.5-7B | A40 | 1,313 | 313 | 103 | 447,488 | 86.0 % |
 | Qwen2.5-7B | A100 | 2,836 | 709 | 237 | 364,544 | 85.8 % |
 | Qwen2.5-7B | H200 | 7,992 | 2,209 | 755 | 2,022,400 | 86.0 % |
 | Hermes-3 (Llama-3.1-8B) | L4 | 522 ($0.428) | 87.2 ($2.57) | 29.2 ($7.66) | 25,600 | 74.7 % |
 | Hermes-3 (Llama-3.1-8B) | A10G | 809 ($0.345) | 127 ($2.19) | 42.2 ($6.63) | 25,600 | 74.4 % |
 | Hermes-3 (Llama-3.1-8B) | L40S | 1,649 ($0.313) | 486 ($1.06) | 157 ($3.30) | 190,464 | 74.9 % |
+| Hermes-3 (Llama-3.1-8B) | A40 | 1,140 | 266 | 86.3 | 190,464 | 74.9 % |
 | Hermes-3 (Llama-3.1-8B) | A100 | 2,423 | 618 | 204 | 154,112 | 74.9 % |
 | Hermes-3 (Llama-3.1-8B) | H200 | 6,928 | 1,905 | 648 | 881,664 | 75.1 % |
 | Granite-3.3-8B | L4 | 340 ($0.658) | 61.1 ($3.66) | 17.9 ($12.5) | 23,040 | 76.0 % |
 | Granite-3.3-8B | A10G | 505 ($0.554) | 90.7 ($3.08) | 26.3 ($10.6) | 23,040 | 75.8 % |
 | Granite-3.3-8B | L40S | 1,408 ($0.367) | 327 ($1.58) | 105 ($4.93) | 154,624 | 75.6 % |
+| Granite-3.3-8B | A40 | 914 | 182 | 60.0 | 154,624 | 75.8 % |
 | Granite-3.3-8B | A100 | 2,176 | 420 | 140 | 125,440 | 76.2 % |
 | Granite-3.3-8B | H200 | 5,595 | 1,338 | 441 | 711,680 | 76.0 % |
 
@@ -238,16 +254,19 @@ All cells, with standard deviations and both percentiles, are in `results/summar
 | Qwen2.5-7B | L4 | 387 / 450 | 86.0 % | 82.5 – 88.9 % | 95.3 % | 87.3 % | 75.3 % | 0 |
 | Qwen2.5-7B | A10G | 388 / 450 | 86.2 % | 82.7 – 89.1 % | 95.3 % | 88.0 % | 75.3 % | 0 |
 | Qwen2.5-7B | L40S | 388 / 450 | 86.2 % | 82.7 – 89.1 % | 95.3 % | 88.0 % | 75.3 % | 0 |
+| Qwen2.5-7B | A40 | 387 / 450 | 86.0 % | 82.5 – 88.9 % | 95.3 % | 88.0 % | 74.7 % | 0 |
 | Qwen2.5-7B | A100 | 386 / 450 | 85.8 % | 82.2 – 88.7 % | 95.3 % | 87.3 % | 74.7 % | 0 |
 | Qwen2.5-7B | H200 | 387 / 450 | 86.0 % | 82.5 – 88.9 % | 95.3 % | 87.3 % | 75.3 % | 0 |
 | Hermes-3 (Llama-3.1-8B) | L4 | 336 / 450 | 74.7 % | 70.5 – 78.5 % | 88.7 % | 71.3 % | 64.0 % | 0 |
 | Hermes-3 (Llama-3.1-8B) | A10G | 335 / 450 | 74.4 % | 70.2 – 78.3 % | 88.7 % | 71.3 % | 63.3 % | 0 |
 | Hermes-3 (Llama-3.1-8B) | L40S | 337 / 450 | 74.9 % | 70.7 – 78.7 % | 88.7 % | 71.3 % | 64.7 % | 0 |
+| Hermes-3 (Llama-3.1-8B) | A40 | 337 / 450 | 74.9 % | 70.7 – 78.7 % | 88.7 % | 71.3 % | 64.7 % | 0 |
 | Hermes-3 (Llama-3.1-8B) | A100 | 337 / 450 | 74.9 % | 70.7 – 78.7 % | 88.7 % | 71.3 % | 64.7 % | 0 |
 | Hermes-3 (Llama-3.1-8B) | H200 | 338 / 450 | 75.1 % | 70.9 – 78.9 % | 88.7 % | 72.0 % | 64.7 % | 0 |
 | Granite-3.3-8B | L4 | 342 / 450 | 76.0 % | 71.8 – 79.7 % | 86.7 % | 80.7 % | 60.7 % | 0 |
 | Granite-3.3-8B | A10G | 341 / 450 | 75.8 % | 71.6 – 79.5 % | 86.7 % | 80.7 % | 60.0 % | 0 |
 | Granite-3.3-8B | L40S | 340 / 450 | 75.6 % | 71.4 – 79.3 % | 86.7 % | 80.0 % | 60.0 % | 0 |
+| Granite-3.3-8B | A40 | 341 / 450 | 75.8 % | 71.6 – 79.5 % | 86.7 % | 80.7 % | 60.0 % | 0 |
 | Granite-3.3-8B | A100 | 343 / 450 | 76.2 % | 72.1 – 79.9 % | 86.7 % | 81.3 % | 60.7 % | 0 |
 | Granite-3.3-8B | H200 | 342 / 450 | 76.0 % | 71.8 – 79.7 % | 86.7 % | 80.7 % | 60.7 % | 0 |
 
@@ -271,7 +290,7 @@ The figures below show the three AWS cards, which have a price.
 
 | | |
 |---|---|
-| GPUs | L4 24 GB (`g6.xlarge`), A10G 24 GB (`g5.xlarge`), L40S 48 GB (`g6e.xlarge`); one GPU, 4 vCPUs each; AWS us-east-1, on-demand. For comparison, without a price: A100 40 GB and H200 141 GB in batch jobs on a shared cluster (NCSA Delta), one GPU and 4 CPU cores per job |
+| GPUs | L4 24 GB (`g6.xlarge`), A10G 24 GB (`g5.xlarge`), L40S 48 GB (`g6e.xlarge`); one GPU, 4 vCPUs each; AWS us-east-1, on-demand. For comparison, without a price: A40 48 GB, A100 40 GB and H200 141 GB in batch jobs on a shared cluster (NCSA Delta), one GPU and 4 CPU cores per job |
 | Models | [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) (primary), [Hermes-3-Llama-3.1-8B](https://huggingface.co/NousResearch/Hermes-3-Llama-3.1-8B), [Granite-3.3-8B-Instruct](https://huggingface.co/ibm-granite/granite-3.3-8b-instruct); pinned revisions in `configs/models.yaml`; bf16, no quantisation |
 | Engines | vLLM 0.34.0 OpenAI-compatible server with streaming (all models); Transformers 5.22.2 `generate()` baseline (primary model) |
 | Load | closed loop with 1, 4, 16, 32, 64 concurrent requests |
@@ -332,17 +351,17 @@ answer key the same way for every model (`gpubench/quality.py`, `data/quality/RE
 - **One run per instance type.** Each GPU was measured on one instance on one day. The three repeats
   of a cell reuse the same prompts with greedy decoding, so their spread (see `agg_tok_s_std`) shows
   timing jitter inside one run only. It says nothing about differences between instances, days or zones.
-- **The cluster cards are not like-for-like with the AWS cards.** The A100 and the H200 were
-  measured in batch jobs on shared nodes: the job has one whole GPU and 4 CPU cores, but other jobs
-  use the machine's other GPUs, cores, memory bandwidth and file systems at the same time. The plan
-  was spread over two (A100) and three (H200) jobs, and the last A100 stage ran on another node
-  than the first three. The driver (595.71.05 against 620.70.06), the Python patch release (3.12.14
-  against 3.12.3), the CPUs and the harness commit differ; between the commits the load generator,
-  the prompts, the plan and the server settings are unchanged. Repeats agree less well than on AWS,
-  where the largest spread is 2.1 %: on the A100 it is above 2 % in 5 of 53 cells (largest 9.4 %,
-  one slower repeat each). On the H200 the vLLM cells stay within 0.7 %; the baseline cells do not
-  (finding 10). One H200 stage (Hermes 3) was measured twice: in the first attempt the server
-  stalled for up to 14 s with an idle GPU, so that attempt was set aside instead of averaged
+- **The cluster cards are not like-for-like with the AWS cards.** The A40, the A100 and the H200
+  were measured in batch jobs on shared nodes: the job has one whole GPU and 4 CPU cores, but other
+  jobs use the machine's other GPUs, cores, memory bandwidth and file systems at the same time. The
+  plan ran in one job on the A40 and was spread over two (A100) and three (H200) jobs; the last
+  A100 stage ran on another node than the first three. The driver (595.71.05 against 620.70.06),
+  the Python patch release (3.12.14 against 3.12.3), the CPUs and the harness commit differ; between
+  the commits the load generator, the prompts, the plan and the server settings are unchanged.
+  Repeats agree less well than on AWS, where the largest spread is 2.1 %: it is above 2 % in 7 of 53
+  cells on the A40 (largest 11.1 %) and in 5 of 53 on the A100 (largest 9.4 %). On the H200 the vLLM cells stay within 0.7 %; the baseline cells do not (finding 10). One
+  H200 stage (Hermes 3) was measured twice: in the first attempt the server stalled for up to 14 s
+  with an idle GPU, so that attempt was set aside instead of averaged
   ([results/raw/_disturbed/README.md](results/raw/_disturbed/README.md)). The very first H200 job
   measured nothing at all: another user's server already listened on the port, which the harness
   now detects. Model loading times on the cluster are those of a network file system and say

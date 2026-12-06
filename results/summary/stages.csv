@@ -7,6 +7,10 @@ a10g,granite3.3-8b,vllm,ok,ibm-granite/granite-3.3-8b-instruct,51dd4bc2ade4059a6
 a10g,hermes3-llama3.1-8b,vllm,ok,NousResearch/Hermes-3-Llama-3.1-8B,896ea440e5a9e6070e3d8a2774daf2b481ab425b,Llama 3 Community License,100.6,142.1,25600,3.71
 a10g,qwen2.5-7b,hf,ok,Qwen/Qwen2.5-7B-Instruct,a09a35458c702b33eeacc393d103063234e8bc28,Apache-2.0,0.0056796,49,,
 a10g,qwen2.5-7b,vllm,ok,Qwen/Qwen2.5-7B-Instruct,a09a35458c702b33eeacc393d103063234e8bc28,Apache-2.0,94.315,122.1,71680,4.35
+a40,granite3.3-8b,vllm,ok,ibm-granite/granite-3.3-8b-instruct,51dd4bc2ade4059a6bd87649d68aa11e4fb2529b,Apache-2.0,0.55431,317.1,154624,24.23
+a40,hermes3-llama3.1-8b,vllm,ok,NousResearch/Hermes-3-Llama-3.1-8B,896ea440e5a9e6070e3d8a2774daf2b481ab425b,Llama 3 Community License,0.64075,260.1,190464,23.82
+a40,qwen2.5-7b,hf,ok,Qwen/Qwen2.5-7B-Instruct,a09a35458c702b33eeacc393d103063234e8bc28,Apache-2.0,0.1788,118.1,,
+a40,qwen2.5-7b,vllm,ok,Qwen/Qwen2.5-7B-Instruct,a09a35458c702b33eeacc393d103063234e8bc28,Apache-2.0,0.55958,238.1,447488,24.46
 h200,granite3.3-8b,vllm,ok,ibm-granite/granite-3.3-8b-instruct,51dd4bc2ade4059a6bd87649d68aa11e4fb2529b,Apache-2.0,1.4706,221.1,711680,109.48
 h200,hermes3-llama3.1-8b,vllm,ok,NousResearch/Hermes-3-Llama-3.1-8B,896ea440e5a9e6070e3d8a2774daf2b481ab425b,Llama 3 Community License,0.26569,307.1,881664,108.42
 h200,qwen2.5-7b,hf,ok,Qwen/Qwen2.5-7B-Instruct,a09a35458c702b33eeacc393d103063234e8bc28,Apache-2.0,0.33704,108.1,,
