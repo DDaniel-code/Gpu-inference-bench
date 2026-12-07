@@ -64,3 +64,17 @@ Copy `runs/<run>/<gpu label>/` to `results/raw/<gpu label>/` in a checkout and r
 and figures (`python -m gpubench.summarize && python -m gpubench.plots`). Server logs and job
 output contain user names, host names and file system paths of the cluster: remove them before
 publishing.
+
+## Fine-tuning measurement
+
+The fine-tuning module (`docs/PLAN_FINETUNE.md`) has its own environment and job script and does
+not change the serving setup:
+
+```bash
+cd $GPUBENCH_ROOT/src && cluster/slurm/setup_finetune.sh     # once, on a login node, after setup.sh
+sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
+       --export=ALL,GPU=a100,RUN=finetune-YYYYMMDD cluster/slurm/job_finetune.sbatch
+```
+
+One job runs the whole plan (three methods, 18 cells). A method that finished is not run again, so a
+job that was cut off is simply submitted again with the same `RUN`.

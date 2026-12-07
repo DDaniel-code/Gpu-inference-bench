@@ -1,0 +1,30 @@
+# Fine-tuning plan: what one training step of the 7B model costs on each card, for three ways of
+# fine-tuning. Run with `python -m gpubench.finetune` (see cluster/slurm/job_finetune.sbatch).
+name: finetune
+model: qwen2.5-7b          # the primary model of the serving benchmark, same pinned revision
+dtype: bfloat16            # weights, and for `full` also the optimizer state, in 16 bits
+seed: 0
+warmup_steps: 3            # untimed
+timed_steps: 20
+
+optimizer: {name: adamw, lr: 1.0e-4, weight_decay: 0.0}
+
+# lora and qlora train small added matrices on the four attention projections of every layer.
+lora: {r: 16, alpha: 32, dropout: 0.0, target_modules: [q_proj, k_proj, v_proj, o_proj]}
+# qlora: the same, with the model's own weights stored in 4 bits.
+qlora: {quant_type: nf4, double_quant: true}
+
+stages:
+  - {method: lora}
+  - {method: qlora}
+  - {method: full}         # every weight is trained; expected to fit only on the largest card
+
+# Batch size x sequence length in tokens, the same cells for every method. 2048 tokens is about the
+# medium prompt of the serving benchmark, 512 about twice the short one.
+cells:
+  - {batch: 1, seq_len: 512}
+  - {batch: 4, seq_len: 512}
+  - {batch: 16, seq_len: 512}
+  - {batch: 1, seq_len: 2048}
+  - {batch: 4, seq_len: 2048}
+  - {batch: 16, seq_len: 2048}
