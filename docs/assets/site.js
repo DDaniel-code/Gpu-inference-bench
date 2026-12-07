@@ -8,7 +8,7 @@
   var root = doc.documentElement;
 
   // ?theme=light|dark overrides the system setting, ?embed=1 drops header and footer,
-  // ?show=race|share|map keeps one part (for an iframe on another site).
+  // ?show=race|share|memory|picker|map|words keeps one part (for an iframe on another site).
   var theme = params.get("theme");
   if (theme === "light" || theme === "dark") root.dataset.theme = theme;
   if (params.get("embed") === "1") root.classList.add("embed");
@@ -35,7 +35,7 @@
   function rate(x) { return x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1); }
   function whole(x) { return Math.round(x).toLocaleString("en-US"); }
   function usd(x) { return "$" + x.toFixed(2); }
-  function secs(x) { return (x < 1 ? x.toFixed(2) : x.toFixed(1)) + " s"; }
+  function secs(x) { return (x < 1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : x.toFixed(0)) + " s"; }
   function times(x) { return x >= 20 ? x.toFixed(0) : x.toFixed(1); }
 
   var cellIndex = {};
@@ -342,7 +342,249 @@
       D.sources.roadmap + " and " + D.sources.cells + ".";
   }
 
+  /* ---------- shared pieces for the parts below ---------- */
+  var PROMPTS = [];
+  D.cells.forEach(function (c) { if (PROMPTS.indexOf(c.prompt) < 0) PROMPTS.push(c.prompt); });
+  var USERS = [];
+  D.cells.forEach(function (c) { if (USERS.indexOf(c.concurrency) < 0) USERS.push(c.concurrency); });
+  USERS.sort(function (a, b) { return a - b; });
+  var PROMPT_WORD = { short: "Short", medium: "Medium", long: "Long" };
+  var PROMPT_TEXT = { short: "short", medium: "medium-length", long: "long" };
+  function cellAt(gpu, prompt, users) { return cellIndex[gpu + "|" + prompt + "|" + users] || null; }
+  function gpuById(id) { return D.gpus.filter(function (g) { return g.id === id; })[0]; }
+  function roundTokens(x) { var p = Math.pow(10, Math.floor(Math.log10(x)) - 1); return whole(Math.round(x / p) * p); }
+  function gb(x) { return (x >= 100 ? x.toFixed(0) : x.toFixed(1)) + " GB"; }
+  function listNames(names) {
+    if (names.length < 2) return names.join("");
+    return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
+  function promptLabel(p) {
+    var c = cellAt(lanes[0].id, p, USERS[0]);
+    return (PROMPT_WORD[p] || p) + " · about " + roundTokens(c.prompt_tokens) + " tokens";
+  }
+  function segmented(box, options, current, onChange) {
+    options.forEach(function (o) {
+      var b = el("button", null, o.label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(o.value === current));
+      b.addEventListener("click", function () {
+        box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        onChange(o.value);
+      });
+      box.appendChild(b);
+    });
+  }
+  function headRow(labels) {
+    var tr = el("tr");
+    labels.forEach(function (h) { var th = el("th", null, h); th.scope = "col"; tr.appendChild(th); });
+    return add(el("thead"), tr);
+  }
+
+  /* ---------- 3 · memory ---------- */
+  var mem = { prompt: "long", users: 32, rows: [] };
+
+  function buildMemory() {
+    if (PROMPTS.indexOf(mem.prompt) < 0) mem.prompt = PROMPTS[PROMPTS.length - 1];
+    if (USERS.indexOf(mem.users) < 0) mem.users = USERS[USERS.length - 1];
+    var weights = D.model.weights_gb;
+    var widest = Math.max.apply(null, D.gpus.map(function (g) { return g.memory_gb; }));
+
+    // Where the memory goes: one stacked bar per card, all on the same scale.
+    var legend = $("mem-legend");
+    [["w", "The model itself (" + gb(weights) + ", the same on every card)"], ["c", "Working memory for requests"],
+      ["r", "Software and a safety margin"]].forEach(function (x) {
+      add(legend, add(el("span", "key"), el("i", "sw sw-" + x[0]), x[1]));
+    });
+    var bars = $("mem-bars");
+    lanes.forEach(function (g) {
+      var rest = g.memory_gb - weights - g.cache_gb;
+      var row = el("div", "mem-row");
+      row.tabIndex = 0;
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", g.short + ": " + gb(g.memory_gb) + " in total, " + gb(weights) + " model, " + gb(g.cache_gb) +
+        " working memory, " + gb(rest) + " software and safety margin");
+      var stack = el("div", "stack");
+      [["w", weights], ["c", g.cache_gb], ["r", rest]].forEach(function (x) {
+        var s = el("i", "sw-" + x[0]);
+        s.style.width = (100 * x[1] / widest).toFixed(2) + "%";
+        stack.appendChild(s);
+      });
+      var val = el("div", "mem-val");
+      add(val, el("b", null, gb(g.cache_gb)), " working memory");
+      add(row, add(el("div", "lane-name"), el("b", null, g.short), el("span", null, gb(g.memory_gb) + " in total")), stack, val);
+      bars.appendChild(row);
+      attachTip(row, function () {
+        return [g.short + ": " + gb(g.memory_gb) + " in total",
+          "The model: " + gb(weights),
+          "Working memory: " + gb(g.cache_gb) + ", room for " + whole(g.cache_tokens) + " tokens",
+          "Software and safety margin: " + gb(rest),
+          "Measured " + dates(g) + " · " + g.source];
+      });
+    });
+
+    // Try it: how full is the working memory for a chosen load?
+    segmented($("mem-prompts"), PROMPTS.map(function (p) { return { value: p, label: promptLabel(p) }; }), mem.prompt,
+      function (v) { mem.prompt = v; drawMemory(); });
+    segmented($("mem-users"), USERS.map(function (u) { return { value: u, label: u === 1 ? "1 user" : u + " users" }; }), mem.users,
+      function (v) { mem.users = v; drawMemory(); });
+    var gauges = $("mem-gauges");
+    lanes.forEach(function (g) {
+      var row = el("div", "gauge-row");
+      var track = el("div", "track"), bar = el("div", "bar");
+      track.appendChild(bar);
+      var state = el("div", "gauge-state"), wait = el("div", "gauge-wait");
+      add(row, add(el("div", "lane-name"), el("b", null, g.short), el("span", null, "room for " + whole(g.cache_tokens) + " tokens")), track, state, wait);
+      gauges.appendChild(row);
+      mem.rows.push({ g: g, row: row, bar: bar, state: state, wait: wait });
+    });
+    $("mem-caption").textContent = "Measured: the working memory is the size of the key/value cache that vLLM reports when it starts with " + modelName +
+      " (in tokens and in bytes); total memory is what the driver reports; waits are the median and the 95th percentile of the time to the first token, over " +
+      "three runs. Calculated, not measured: the size of the model (" + D.model.params_b + " billion numbers of two bytes each) and how much a load needs " +
+      "(tokens per request times users, with " + answerTokens + " tokens for the answer). Memory is in GB of 10^9 bytes, so the totals differ a little from the round " +
+      "numbers in the cards' names. Sources: " + D.sources.stages + ", " + D.sources.env + ", " + D.sources.cells + ".";
+    drawMemory();
+  }
+
+  function drawMemory() {
+    var full = [], fits = [], measured = false;
+    mem.rows.forEach(function (r) {
+      var c = cellAt(r.g.id, mem.prompt, mem.users);
+      r.state.textContent = "";
+      r.wait.textContent = "";
+      if (!c || c.status !== "ok") {
+        r.bar.style.width = "0";
+        r.row.dataset.state = "none";
+        r.state.textContent = "not measured";
+        return;
+      }
+      measured = true;
+      var perRequest = c.prompt_tokens + c.output_tokens;
+      var need = perRequest * mem.users;
+      var share = need / r.g.cache_tokens;
+      r.bar.style.width = Math.min(100, 100 * share).toFixed(2) + "%";
+      if (share > 1) {
+        r.row.dataset.state = "full";
+        add(r.state, el("b", null, "Full"), ": about " + Math.floor(r.g.cache_tokens / perRequest) + " of " + mem.users + " fit, the rest wait");
+        full.push({ g: r.g, c: c });
+      } else {
+        r.row.dataset.state = "ok";
+        r.state.textContent = (share < 0.01 ? "under 1" : Math.round(100 * share)) + " % full: all " + (mem.users === 1 ? "of it fits" : mem.users + " fit");
+        fits.push({ g: r.g, c: c });
+      }
+      add(r.wait, "first word after ", el("b", null, secs(c.ttft_p50_s)), " (slowest 5 %: " + secs(c.ttft_p95_s) + ")");
+    });
+    var f = $("mem-finding");
+    var load = (mem.users === 1 ? "one user" : mem.users + " users") + " sending " + PROMPT_TEXT[mem.prompt] + " texts";
+    if (!measured) {
+      f.textContent = "This combination was not measured, so nothing is shown for it.";
+    } else if (!full.length) {
+      f.textContent = "With " + load + ", every card has working memory to spare. Nobody waits for memory; the differences in the wait come from the speed of the cards.";
+    } else {
+      var worst = full[0], ref = fits[0];
+      var text = "With " + load + ", the " + listNames(full.map(function (x) { return x.g.short; })) + (full.length > 1 ? " run" : " runs") +
+        " out of working memory and requests wait in line: the first word typically takes " + secs(worst.c.ttft_p50_s) + " on the " + worst.g.short + ".";
+      if (ref) text += " On the " + ref.g.short + ", where everything fits, it takes " + secs(ref.c.ttft_p50_s) + ".";
+      f.textContent = text;
+    }
+  }
+
+  /* ---------- 4 · choosing a card ---------- */
+  var pick = { prompt: "medium", users: 16, limit: 5 };
+  var LIMITS = [1, 2, 5, 10, 30, null];        // seconds; choices offered to the reader, not measurements
+
+  function buildPicker() {
+    if (PROMPTS.indexOf(pick.prompt) < 0) pick.prompt = PROMPTS[0];
+    if (USERS.indexOf(pick.users) < 0) pick.users = USERS[0];
+    segmented($("pick-prompts"), PROMPTS.map(function (p) { return { value: p, label: promptLabel(p) }; }), pick.prompt,
+      function (v) { pick.prompt = v; drawPicker(); });
+    segmented($("pick-users"), USERS.map(function (u) { return { value: u, label: u === 1 ? "1 user" : u + " users" }; }), pick.users,
+      function (v) { pick.users = v; drawPicker(); });
+    segmented($("pick-limits"), LIMITS.map(function (s) { return { value: s, label: s == null ? "any wait" : s + " s" }; }), pick.limit,
+      function (v) { pick.limit = v; drawPicker(); });
+    $("pick-caption").textContent = "Measured: " + modelName + " on vLLM, answers of " + answerTokens + " tokens, three runs per combination. " +
+      "The wait is the time to the first token that 95 % of the requests stayed under. Cost is the hourly on-demand price (AWS " + D.pricing.region + ", " +
+      D.pricing.checked + ") divided by the tokens written per hour at this load; the cluster cards have no price. Only combinations that were run appear; " +
+      "nothing is interpolated. Source: " + D.sources.cells + ".";
+    drawPicker();
+  }
+
+  function drawPicker() {
+    var table = $("pick-table");
+    table.textContent = "";
+    var load = (pick.users === 1 ? "1 user" : pick.users + " users at once") + ", " + PROMPT_TEXT[pick.prompt] + " texts";
+    add(table, el("caption", null, "Every card at this load: " + load + ". \"First word within\" is the wait that 19 of 20 requests stayed under."));
+    table.appendChild(headRow(["Card", "First word within", pick.limit == null ? "Limit" : "Limit of " + pick.limit + " s",
+      "Tokens per second", "Per million tokens"]));
+    var body = el("tbody"), ok = [], measured = false;
+    lanes.forEach(function (g) {
+      var c = cellAt(g.id, pick.prompt, pick.users), tr = el("tr");
+      var th = el("th", null, g.short + " · " + g.vram_gb + " GB"); th.scope = "row";
+      tr.appendChild(th);
+      if (!c || c.status !== "ok") {
+        ["not measured", "–", "–", "–"].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+      } else {
+        measured = true;
+        var pass = pick.limit == null || c.ttft_p95_s <= pick.limit;
+        if (pass) ok.push({ g: g, c: c, tr: tr });
+        [secs(c.ttft_p95_s), pick.limit == null ? "none set" : pass ? "✓ in time" : "✕ too slow", rate(c.tok_s),
+          c.usd_per_m_tokens != null ? usd(c.usd_per_m_tokens) : "no price"].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+        if (!pass) tr.className = "fail";
+      }
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+
+    var f = $("pick-finding");
+    var rented = ok.filter(function (x) { return x.c.usd_per_m_tokens != null; });
+    rented.sort(function (a, b) { return a.c.usd_per_m_tokens - b.c.usd_per_m_tokens; });
+    var free = ok.filter(function (x) { return x.c.usd_per_m_tokens == null; });
+    var want = pick.limit == null ? "" : " and keeps the wait for the first word under " + pick.limit + " s";
+    if (!measured) {
+      f.textContent = "This combination was not measured, so there is no recommendation for it.";
+    } else if (rented.length) {
+      var best = rented[0];
+      best.tr.className = "best";
+      best.tr.firstChild.appendChild(el("span", "chip-best", "cheapest that fits"));
+      f.textContent = "For " + load + ": the cheapest rented card that handles this" + want + " is the " + best.g.short + ", at " +
+        usd(best.c.usd_per_m_tokens) + " per million tokens." +
+        (pick.limit != null && free.length ? " Of the cluster cards, which have no price, the " + listNames(free.map(function (x) { return x.g.short; })) +
+          (free.length > 1 ? " also stay" : " also stays") + " within the limit." : "");
+    } else if (free.length) {
+      f.textContent = "For " + load + ": none of the rented cards stayed under " + pick.limit + " s. Of the cluster cards, which have no price, the " +
+        listNames(free.map(function (x) { return x.g.short; })) + (free.length > 1 ? " did." : " did.");
+    } else {
+      f.textContent = "For " + load + ": no card stayed under " + pick.limit + " s in the measurements. A longer wait, fewer users per card or a second card would be needed.";
+    }
+  }
+
+  /* ---------- words ---------- */
+  function buildWords() {
+    var slow = lanes[0], fast = lanes[lanes.length - 1];
+    var a = cell(slow.id, ALONE), s = cell(slow.id, SHARED), fa = cell(fast.id, ALONE);
+    var items = [
+      ["Token", "The small piece of text a model reads and writes: a short word, or a part of a longer one.",
+        "The answer typed in the race is " + D.sample.tokens + " tokens, which is " + D.sample.words + " words."],
+      ["Tokens per second", "How fast the text comes out, for the card as a whole or for one user's answer.",
+        "One user gets " + rate(a.tok_s) + " tokens per second from the " + slow.short + " and " + rate(fa.tok_s) + " from the " + fast.short + "."],
+      ["Time to first token", "The wait between sending a question and seeing the first word of the answer.",
+        slow.short + ", short text, one user: " + secs(a.ttft_p50_s) + ". With " + SHARED + " users: " + secs(s.ttft_p50_s) + "."],
+      ["GPU memory", "The card's own storage. The whole model has to fit in it, plus working memory for every request in progress.",
+        "With this model loaded, the " + slow.short + " has " + gb(slow.cache_gb) + " of working memory left and the " + fast.short + " has " + gb(fast.cache_gb) + "."],
+      ["Batching", "Answering many requests at the same moment instead of one after another. It is the reason a shared card is cheap.",
+        slow.short + ": " + rate(a.tok_s) + " tokens per second with one user, " + rate(s.tok_s) + " with " + SHARED + "."]
+    ];
+    var box = $("words-list");
+    items.forEach(function (it) {
+      var d = el("div", "word");
+      add(d, el("dt", null, it[0]), el("dd", null, it[1]), add(el("dd", "word-fact"), el("span", null, "Measured here"), it[2]));
+      box.appendChild(d);
+    });
+  }
+
   buildRace();
   buildShare();
+  buildMemory();
+  buildPicker();
   buildMap();
+  buildWords();
 })();

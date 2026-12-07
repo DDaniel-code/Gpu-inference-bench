@@ -58,3 +58,15 @@ def test_a_step_is_measured_only_with_results(published):
     roadmap = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
     assert {s["status"] for s in roadmap["stages"]} <= {"measured", "next", "planned"}
 
+
+
+def test_memory_matches_the_summary_tables(published):
+    env = pd.read_csv(ROOT / "results" / "summary" / "env.csv").set_index("gpu")
+    stages = pd.read_csv(ROOT / "results" / "summary" / "stages.csv")
+    stages = stages[(stages.model == published["model"]["id"]) & (stages.engine == published["engine"])].set_index("gpu")
+    for g in published["gpus"]:
+        assert g["cache_tokens"] == int(stages.loc[g["id"], "kv_cache_tokens"])
+        assert g["cache_gb"] == pytest.approx(stages.loc[g["id"], "kv_cache_gib"] * 2**30 / 1e9, rel=1e-3)
+        assert g["memory_gb"] == pytest.approx(env.loc[g["id"], "gpu_memory_mib"] * 2**20 / 1e9, rel=1e-3)
+        # the model and its working memory have to fit in the card
+        assert published["model"]["weights_gb"] + g["cache_gb"] < g["memory_gb"]

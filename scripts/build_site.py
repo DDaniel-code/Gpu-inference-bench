@@ -51,6 +51,8 @@ def build() -> dict:
     price = {v["gpu_label"]: v["usd_per_hour"] for v in pricing["instances"].values()}
     roadmap = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
 
+    stages_csv = pd.read_csv(SUMMARY / "stages.csv")
+    stage = stages_csv[(stages_csv.model == MODEL) & (stages_csv.engine == ENGINE)].set_index("gpu")
     gpus = []
     for label, g in GPUS.items():
         e = env.loc[label]
@@ -61,6 +63,10 @@ def build() -> dict:
             "site": g["site"],
             "instance_type": None if pd.isna(e["instance_type"]) else e["instance_type"],
             "usd_per_hour": price.get(label),
+            # Memory in GB (10^9 bytes), as in the cards' names. The driver reports MiB, vLLM GiB.
+            "memory_gb": num(e["gpu_memory_mib"] * 2**20 / 1e9, 4),
+            "cache_gb": num(stage.loc[label, "kv_cache_gib"] * 2**30 / 1e9, 4),
+            "cache_tokens": int(stage.loc[label, "kv_cache_tokens"]),
             "measured_from": e["started_utc"][:10],
             "measured_to": e["finished_utc"][:10],
             "source": f"results/raw/{label}/",
@@ -122,7 +128,9 @@ def build() -> dict:
         stages.append(st)
 
     return {
-        "model": {"id": MODEL, "repo": models[MODEL]["repo"], "params_b": models[MODEL]["params_b"]},
+        "model": {"id": MODEL, "repo": models[MODEL]["repo"], "params_b": models[MODEL]["params_b"],
+                  # 16-bit weights (bfloat16, configs/plan_full.yaml): two bytes per parameter
+                  "weights_gb": num(models[MODEL]["params_b"] * 2, 4)},
         "engine": ENGINE,
         "pricing": {"region": pricing["region"], "checked": pricing["checked"]},
         "gpus": gpus,
@@ -132,7 +140,8 @@ def build() -> dict:
         "words_per_token": num(words / tokens, 3),
         "roadmap": {"stages": stages, "also_planned": roadmap["also_planned"]},
         "sources": {"cells": "results/summary/cells.csv", "env": "results/summary/env.csv",
-                    "pricing": "configs/pricing.yaml", "roadmap": "configs/roadmap.yaml"},
+                    "stages": "results/summary/stages.csv", "pricing": "configs/pricing.yaml",
+                    "roadmap": "configs/roadmap.yaml", "models": "configs/models.yaml"},
     }
 
 

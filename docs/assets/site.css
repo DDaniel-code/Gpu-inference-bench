@@ -231,3 +231,73 @@ thead th { color: var(--ink2); font-weight: 600; vertical-align: bottom; white-s
 @media (prefers-reduced-motion: reduce) {
   .share-row .bar { transition: none; }
 }
+
+/* ---------- second batch: memory, choosing, words ---------- */
+h3 { margin: 26px 0 10px; font-size: 17px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 13.5px; color: var(--ink2); }
+.key { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.sw-w { background: var(--ink2); }
+.sw-c { background: var(--accent); }
+.sw-r { background: var(--base); }
+.mem-row, .gauge-row {
+  display: grid; align-items: center; column-gap: 16px; row-gap: 4px; padding: 9px 8px; border-radius: 8px;
+}
+.mem-row > *, .gauge-row > * { grid-area: auto; }
+.mem-row { grid-template-columns: 104px minmax(0, 1fr) 190px; }
+.mem-row + .mem-row, .gauge-row + .gauge-row { border-top: 1px solid var(--grid); border-top-left-radius: 0; border-top-right-radius: 0; }
+.mem-row:hover { background: var(--accent-wash); }
+.mem-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stack { display: flex; gap: 2px; height: 16px; }
+.stack i { display: block; height: 100%; min-width: 2px; }
+.stack i:last-child { border-radius: 0 4px 4px 0; }
+.mem-val { font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mem-val b { font-size: 17px; color: var(--ink); }
+.gauge-row { grid-template-columns: 170px minmax(0, 1fr) 240px 240px; }
+.gauge-row .lane-name span { white-space: nowrap; }
+.gauge-row .bar { transition: width 0.4s ease; }
+.gauge-row[data-state="full"] .bar {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 6px, var(--accent-ink) 6px 12px);
+}
+.gauge-state, .gauge-wait { font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.gauge-state b, .gauge-wait b { color: var(--ink); }
+.gauge-row[data-state="none"] .gauge-state { font-style: italic; }
+
+.controls.stacked { flex-direction: column; align-items: flex-start; gap: 12px; }
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.field-label { font-size: 14px; color: var(--ink2); min-width: 190px; }
+table.pick { min-width: 560px; }
+table.pick td, table.pick th { padding: 10px; }
+table.pick tr.best { background: var(--accent-wash); }
+table.pick tr.fail td { color: var(--ink2); }
+.chip-best {
+  display: inline-block; margin-left: 10px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--accent);
+  font-size: 12px; font-weight: 600; background: var(--surface); white-space: nowrap;
+}
+
+.words { margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.word { padding: 16px; border: 1px solid var(--grid); border-radius: 12px; }
+.word dt { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.word dd { margin: 0; font-size: 14px; color: var(--ink2); }
+.word .word-fact { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); color: var(--ink); font-variant-numeric: tabular-nums; }
+.word-fact span { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); margin-bottom: 2px; }
+
+@media (max-width: 900px) {
+  .gauge-row { grid-template-columns: 170px minmax(0, 1fr); }
+  .gauge-row .gauge-state, .gauge-row .gauge-wait { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .mem-row { grid-template-columns: minmax(0, 1fr); }
+  .mem-row .lane-name { white-space: nowrap; }
+  table.pick { min-width: 0; font-size: 13px; }
+  table.pick td, table.pick th { padding: 9px 5px; }
+  table.pick th:nth-child(4), table.pick td:nth-child(4) { display: none; }
+  table.pick tbody th { white-space: normal; }
+  .chip-best { display: block; width: fit-content; margin: 4px 0 0; }
+  .gauge-row { grid-template-columns: minmax(0, 1fr); }
+  .gauge-row .lane-name { white-space: nowrap; }
+  .field-label { min-width: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gauge-row .bar { transition: none; }
+}

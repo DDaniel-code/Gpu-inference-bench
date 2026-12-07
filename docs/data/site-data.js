@@ -3,7 +3,8 @@ window.SITE_DATA = {
  "model": {
   "id": "qwen2.5-7b",
   "repo": "Qwen/Qwen2.5-7B-Instruct",
-  "params_b": 7.62
+  "params_b": 7.62,
+  "weights_gb": 15.24
  },
  "engine": "vllm",
  "pricing": {
@@ -18,6 +19,9 @@ window.SITE_DATA = {
    "site": "AWS",
    "instance_type": "g6.xlarge",
    "usd_per_hour": 0.8048,
+   "memory_gb": 24.15,
+   "cache_gb": 4.682,
+   "cache_tokens": 71680,
    "measured_from": "2026-12-03",
    "measured_to": "2026-12-03",
    "source": "results/raw/l4/"
@@ -29,6 +33,9 @@ window.SITE_DATA = {
    "site": "AWS",
    "instance_type": "g5.xlarge",
    "usd_per_hour": 1.006,
+   "memory_gb": 24.15,
+   "cache_gb": 4.671,
+   "cache_tokens": 71680,
    "measured_from": "2026-12-03",
    "measured_to": "2026-12-03",
    "source": "results/raw/a10g/"
@@ -40,6 +47,9 @@ window.SITE_DATA = {
    "site": "AWS",
    "instance_type": "g6e.xlarge",
    "usd_per_hour": 1.861,
+   "memory_gb": 48.31,
+   "cache_gb": 26.29,
+   "cache_tokens": 447488,
    "measured_from": "2026-12-03",
    "measured_to": "2026-12-04",
    "source": "results/raw/l40s/"
@@ -51,6 +61,9 @@ window.SITE_DATA = {
    "site": "cluster",
    "instance_type": null,
    "usd_per_hour": null,
+   "memory_gb": 48.31,
+   "cache_gb": 26.26,
+   "cache_tokens": 447488,
    "measured_from": "2026-12-06",
    "measured_to": "2026-12-06",
    "source": "results/raw/a40/"
@@ -62,6 +75,9 @@ window.SITE_DATA = {
    "site": "cluster",
    "instance_type": null,
    "usd_per_hour": null,
+   "memory_gb": 42.95,
+   "cache_gb": 21.51,
+   "cache_tokens": 364544,
    "measured_from": "2026-12-04",
    "measured_to": "2026-12-05",
    "source": "results/raw/a100/"
@@ -73,6 +89,9 @@ window.SITE_DATA = {
    "site": "cluster",
    "instance_type": null,
    "usd_per_hour": null,
+   "memory_gb": 150.8,
+   "cache_gb": 116.7,
+   "cache_tokens": 2022400,
    "measured_from": "2026-12-04",
    "measured_to": "2026-12-05",
    "source": "results/raw/h200/"
@@ -1486,7 +1505,9 @@ window.SITE_DATA = {
  "sources": {
   "cells": "results/summary/cells.csv",
   "env": "results/summary/env.csv",
+  "stages": "results/summary/stages.csv",
   "pricing": "configs/pricing.yaml",
-  "roadmap": "configs/roadmap.yaml"
+  "roadmap": "configs/roadmap.yaml",
+  "models": "configs/models.yaml"
  }
 };

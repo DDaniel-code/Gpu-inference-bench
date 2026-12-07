@@ -19,7 +19,10 @@
   <nav class="toc" aria-label="On this page">
     <a href="#race">The token race</a>
     <a href="#share">Sharing a card</a>
+    <a href="#memory">Memory</a>
+    <a href="#picker">Which card?</a>
     <a href="#map">The big picture</a>
+    <a href="#words">Words</a>
   </nav>
 </header>
 
@@ -69,8 +72,51 @@
   <p class="caption" id="share-caption"></p>
 </section>
 
+<section id="memory" class="panel" aria-labelledby="memory-h">
+  <p class="step">3 · Memory</p>
+  <h2 id="memory-h">Why memory decides who has to wait</h2>
+  <p class="finding" id="mem-finding"></p>
+  <p class="how">A card first has to hold the model itself. What is left is working memory: every
+    request that is being answered keeps its whole text there. Long texts and many users fill it up,
+    and whoever does not fit has to wait in line.</p>
+
+  <h3>Where each card's memory goes</h3>
+  <div class="legend" id="mem-legend"></div>
+  <div class="mem-bars" id="mem-bars"></div>
+
+  <h3>Try it: how full is the working memory?</h3>
+  <div class="controls">
+    <div class="seg wrap" role="group" aria-label="Length of the text each user sends" id="mem-prompts"></div>
+    <div class="seg wrap" role="group" aria-label="Users at the same time" id="mem-users"></div>
+  </div>
+  <div class="gauges" id="mem-gauges"></div>
+
+  <p class="caption" id="mem-caption"></p>
+</section>
+
+<section id="picker" class="panel" aria-labelledby="picker-h">
+  <p class="step">4 · Choosing</p>
+  <h2 id="picker-h">Which card would do the job?</h2>
+  <p class="finding" id="pick-finding"></p>
+  <p class="how">Describe a situation. The table shows, from the measurements only, which cards kept
+    the wait for the first word within your limit, and what a million tokens cost on the cards that
+    can be rented.</p>
+
+  <div class="controls stacked">
+    <div class="field"><span class="field-label">Text each user sends</span>
+      <div class="seg wrap" role="group" aria-label="Text each user sends" id="pick-prompts"></div></div>
+    <div class="field"><span class="field-label">Users at the same time</span>
+      <div class="seg wrap" role="group" aria-label="Users at the same time" id="pick-users"></div></div>
+    <div class="field"><span class="field-label">Longest acceptable wait for the first word</span>
+      <div class="seg wrap" role="group" aria-label="Longest acceptable wait for the first word" id="pick-limits"></div></div>
+  </div>
+
+  <div class="table-wrap"><table id="pick-table" class="pick"></table></div>
+  <p class="caption" id="pick-caption"></p>
+</section>
+
 <section id="map" class="panel" aria-labelledby="map-h">
-  <p class="step">3 · Where this fits</p>
+  <p class="step">5 · Where this fits</p>
   <h2 id="map-h">The big picture: a model's life in four steps</h2>
   <p class="finding" id="map-finding"></p>
   <p class="how">Everything above is about the last step, when the model is already finished and
@@ -80,6 +126,12 @@
   <ol class="map" id="map-stages"></ol>
   <div class="also" id="map-also"></div>
   <p class="caption" id="map-caption"></p>
+</section>
+
+<section id="words" class="panel" aria-labelledby="words-h">
+  <p class="step">Words used on this page</p>
+  <h2 id="words-h">The terms, each with a number measured here</h2>
+  <dl class="words" id="words-list"></dl>
 </section>
 
 </main>
