@@ -32,9 +32,7 @@
     }
     return parent;
   }
-  function rate(x) { return x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1); }
   function whole(x) { return Math.round(x).toLocaleString("en-US"); }
-  function usd(x) { return "$" + x.toFixed(2); }
   function secs(x) { return (x < 1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : x.toFixed(0)) + " s"; }
   function times(x) { return x >= 20 ? x.toFixed(0) : x.toFixed(1); }
 
@@ -106,7 +104,7 @@
         var lines = [g.short + " " + g.vram_gb + " GB, " + (race.mode === 1 ? "1 user" : race.mode + " users at once"),
           c.tok_s.toLocaleString("en-US") + " tokens/s: mean of " + c.repeats + " runs (lowest " + c.tok_s_min.toLocaleString("en-US") +
             ", highest " + c.tok_s_max.toLocaleString("en-US") + ")",
-          "One user sees " + rate(c.per_request_tok_s) + " tokens/s",
+          "One user sees " + c.per_request_tok_s_text + " tokens/s",
           "First word after " + secs(c.ttft_p50_s) + " (median)",
           "Measured " + dates(g) + " · " + g.source];
         return lines;
@@ -153,7 +151,7 @@
     var f = $("race-finding");
     if (mode === ALONE) {
       f.textContent = "With one user, the fastest card (" + lanes[lanes.length - 1].short + ") writes " + times(fast.tok_s / slow.tok_s) +
-        " times as fast as the slowest (" + lanes[0].short + "): " + rate(fast.tok_s) + " against " + rate(slow.tok_s) + " tokens per second.";
+        " times as fast as the slowest (" + lanes[0].short + "): " + fast.tok_s_text + " against " + slow.tok_s_text + " tokens per second.";
     } else {
       var ratios = lanes.map(function (g) { return cell(g.id, SHARED).tok_s / cell(g.id, ALONE).tok_s; });
       f.textContent = "With " + mode + " users at once, every card writes " + times(Math.min.apply(null, ratios)) + " to " +
@@ -161,12 +159,12 @@
     }
     race.rows.forEach(function (r) {
       var c = cell(r.g.id, mode);
-      r.rateNum.textContent = rate(c.tok_s);
+      r.rateNum.textContent = c.tok_s_text;
       r.cost.textContent = "";
-      if (c.usd_per_m_tokens != null) add(r.cost, el("b", null, usd(c.usd_per_m_tokens)), " per million tokens");
+      if (c.usd_per_m_tokens != null) add(r.cost, el("b", null, c.usd_per_m_tokens_text), " per million tokens");
       else r.cost.textContent = "no price (" + where(r.g) + ")";
-      r.row.setAttribute("aria-label", r.g.short + " " + r.g.vram_gb + " GB: " + rate(c.tok_s) + " tokens per second" +
-        (c.usd_per_m_tokens != null ? ", " + usd(c.usd_per_m_tokens) + " per million tokens" : ", no price"));
+      r.row.setAttribute("aria-label", r.g.short + " " + r.g.vram_gb + " GB: " + c.tok_s_text + " tokens per second" +
+        (c.usd_per_m_tokens != null ? ", " + c.usd_per_m_tokens_text + " per million tokens" : ", no price"));
     });
     race.t = race.t >= DURATION ? DURATION : 0;
     drawRace();
@@ -220,8 +218,8 @@
       var a = cell(g.id, ALONE), s = cell(g.id, SHARED), tr = el("tr");
       var th = el("th", null, g.short); th.scope = "row";
       add(tr, th);
-      [g.vram_gb + " GB", where(g), rate(a.tok_s), rate(s.tok_s), rate(s.per_request_tok_s) + " tokens/s", secs(a.ttft_p50_s), secs(s.ttft_p50_s),
-        a.usd_per_m_tokens != null ? usd(a.usd_per_m_tokens) : "no price", s.usd_per_m_tokens != null ? usd(s.usd_per_m_tokens) : "no price", dates(g)
+      [g.vram_gb + " GB", where(g), a.tok_s_text, s.tok_s_text, s.per_request_tok_s_text + " tokens/s", secs(a.ttft_p50_s), secs(s.ttft_p50_s),
+        a.usd_per_m_tokens != null ? a.usd_per_m_tokens_text : "no price", s.usd_per_m_tokens != null ? s.usd_per_m_tokens_text : "no price", dates(g)
       ].forEach(function (v) { tr.appendChild(el("td", null, v)); });
       body.appendChild(tr);
     });
@@ -281,16 +279,16 @@
     MODES.forEach(function (m) {
       var c = cell(id, m), r = share.rows[m];
       r.bar.style.width = (100 * c.tok_s / s.tok_s).toFixed(2) + "%";
-      r.rateNum.textContent = rate(c.tok_s);
+      r.rateNum.textContent = c.tok_s_text;
       r.cost.textContent = "";
-      if (c.usd_per_m_tokens != null) add(r.cost, el("b", null, usd(c.usd_per_m_tokens)), " per million tokens");
+      if (c.usd_per_m_tokens != null) add(r.cost, el("b", null, c.usd_per_m_tokens_text), " per million tokens");
       else r.cost.textContent = "no price";
     });
     var ratio = s.tok_s / a.tok_s;
     var text = "The same " + g.short + " writes " + times(ratio) + " times as much text when " + SHARED + " people use it at once.";
     if (g.usd_per_hour != null) {
-      text += " The rent stays $" + g.usd_per_hour.toFixed(2) + " per hour, so a million tokens cost " + usd(s.usd_per_m_tokens) +
-        " instead of " + usd(a.usd_per_m_tokens) + ".";
+      text += " The rent stays $" + g.usd_per_hour.toFixed(2) + " per hour, so a million tokens cost " + s.usd_per_m_tokens_text +
+        " instead of " + a.usd_per_m_tokens_text + ".";
     } else {
       text += " This card belongs to a research cluster and has no hourly price, so no cost is shown.";
     }
@@ -298,7 +296,7 @@
     var tiles = $("share-tiles");
     tiles.textContent = "";
     add(tiles,
-      tile("Speed one user sees", rate(a.per_request_tok_s) + " → " + rate(s.per_request_tok_s), "tokens/s",
+      tile("Speed one user sees", a.per_request_tok_s_text + " → " + s.per_request_tok_s_text, "tokens/s",
         "Each of the " + SHARED + " gets " + Math.round(100 * s.per_request_tok_s / a.per_request_tok_s) + " % of the speed of a user who is alone."),
       tile("Wait for the first word", secs(a.ttft_p50_s) + " → " + secs(s.ttft_p50_s), null, "The price of sharing: everybody waits a little longer."),
       g.usd_per_hour != null
@@ -526,8 +524,8 @@
         measured = true;
         var pass = pick.limit == null || c.ttft_p95_s <= pick.limit;
         if (pass) ok.push({ g: g, c: c, tr: tr });
-        [secs(c.ttft_p95_s), pick.limit == null ? "none set" : pass ? "✓ in time" : "✕ too slow", rate(c.tok_s),
-          c.usd_per_m_tokens != null ? usd(c.usd_per_m_tokens) : "no price"].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+        [secs(c.ttft_p95_s), pick.limit == null ? "none set" : pass ? "✓ in time" : "✕ too slow", c.tok_s_text,
+          c.usd_per_m_tokens != null ? c.usd_per_m_tokens_text : "no price"].forEach(function (v) { tr.appendChild(el("td", null, v)); });
         if (!pass) tr.className = "fail";
       }
       body.appendChild(tr);
@@ -546,7 +544,7 @@
       best.tr.className = "best";
       best.tr.firstChild.appendChild(el("span", "chip-best", "cheapest that fits"));
       f.textContent = "For " + load + ": the cheapest rented card that handles this" + want + " is the " + best.g.short + ", at " +
-        usd(best.c.usd_per_m_tokens) + " per million tokens." +
+        best.c.usd_per_m_tokens_text + " per million tokens." +
         (pick.limit != null && free.length ? " Of the cluster cards, which have no price, the " + listNames(free.map(function (x) { return x.g.short; })) +
           (free.length > 1 ? " also stay" : " also stays") + " within the limit." : "");
     } else if (free.length) {
@@ -565,13 +563,13 @@
       ["Token", "The small piece of text a model reads and writes: a short word, or a part of a longer one.",
         "The answer typed in the race is " + D.sample.tokens + " tokens, which is " + D.sample.words + " words."],
       ["Tokens per second", "How fast the text comes out, for the card as a whole or for one user's answer.",
-        "One user gets " + rate(a.tok_s) + " tokens per second from the " + slow.short + " and " + rate(fa.tok_s) + " from the " + fast.short + "."],
+        "One user gets " + a.tok_s_text + " tokens per second from the " + slow.short + " and " + fa.tok_s_text + " from the " + fast.short + "."],
       ["Time to first token", "The wait between sending a question and seeing the first word of the answer.",
         slow.short + ", short text, one user: " + secs(a.ttft_p50_s) + ". With " + SHARED + " users: " + secs(s.ttft_p50_s) + "."],
       ["GPU memory", "The card's own storage. The whole model has to fit in it, plus working memory for every request in progress.",
         "With this model loaded, the " + slow.short + " has " + gb(slow.cache_gb) + " of working memory left and the " + fast.short + " has " + gb(fast.cache_gb) + "."],
       ["Batching", "Answering many requests at the same moment instead of one after another. It is the reason a shared card is cheap.",
-        slow.short + ": " + rate(a.tok_s) + " tokens per second with one user, " + rate(s.tok_s) + " with " + SHARED + "."]
+        slow.short + ": " + a.tok_s_text + " tokens per second with one user, " + s.tok_s_text + " with " + SHARED + "."]
     ];
     var box = $("words-list");
     items.forEach(function (it) {

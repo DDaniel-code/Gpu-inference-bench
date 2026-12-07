@@ -70,3 +70,24 @@ def test_memory_matches_the_summary_tables(published):
         assert g["memory_gb"] == pytest.approx(env.loc[g["id"], "gpu_memory_mib"] * 2**20 / 1e9, rel=1e-3)
         # the model and its working memory have to fit in the card
         assert published["model"]["weights_gb"] + g["cache_gb"] < g["memory_gb"]
+
+
+def test_page_prints_numbers_as_the_readme_tables_do(published):
+    """Speeds and costs are formatted once, by the function that writes the README tables."""
+    spec = importlib.util.spec_from_file_location("readme_tables", ROOT / "scripts" / "readme_tables.py")
+    readme_tables = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(readme_tables)
+    cells = pd.read_csv(ROOT / "results" / "summary" / "cells.csv")
+    cells = cells[(cells.model == published["model"]["id"]) & (cells.engine == published["engine"])]
+    table = {(r.gpu, r.prompt, int(r.concurrency)): r for r in cells.itertuples()}
+    readme = (ROOT / "README.md").read_text()
+    for c in published["cells"]:
+        row = table[(c["gpu"], c["prompt"], c["concurrency"])]
+        assert c["tok_s_text"] == readme_tables.num(row.agg_tok_s_mean)
+        assert c["tok_s_text"] in readme
+    js = (ROOT / "docs" / "assets" / "site.js").read_text()
+    assert "function rate(" not in js and "function usd(" not in js
+    svg = (ROOT / "docs" / "assets" / "token-race.svg").read_text()
+    for c in published["cells"]:
+        if c["prompt"] == published["race"]["prompt"] and c["concurrency"] in published["race"]["concurrency"]:
+            assert f'>{c["tok_s_text"]}<' in svg

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 362" width="880" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
 <title id="t">Token race: one model on six GPUs</title>
-<desc id="d">Output tokens per second of Qwen2.5-7B on vLLM with short prompts. One user at a time: L4 17.6, A10G 30.1, A40 35.4, L40S 49.0, A100 80.5, H200 220. 64 users at the same time: L4 623, A10G 976, A40 1,313, L40S 1,732, A100 2,837, H200 7,992.</desc>
+<desc id="d">Output tokens per second of Qwen2.5-7B on vLLM with short prompts. One user at a time: L4 17.6, A10G 30.1, A40 35.4, L40S 49.0, A100 80.5, H200 220. 64 users at the same time: L4 623, A10G 976, A40 1,313, L40S 1,732, A100 2,836, H200 7,992.</desc>
 <style>
 .bg{fill:#fcfcfb;stroke:#e1e0d9}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.mut{fill:#898781}
 .track{fill:#f0efec}.bar{fill:#2a78d6}
@@ -44,7 +44,7 @@
 <rect class="bar" x="148" y="219" width="126.1" height="14" rx="3"/>
 <text class="ink" x="742" y="231" font-size="14" font-weight="600">1,732<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
 <rect class="bar" x="148" y="253" width="206.6" height="14" rx="3"/>
-<text class="ink" x="742" y="265" font-size="14" font-weight="600">2,837<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<text class="ink" x="742" y="265" font-size="14" font-weight="600">2,836<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
 <rect class="bar" x="148" y="287" width="582.0" height="14" rx="3"/>
 <text class="ink" x="742" y="299" font-size="14" font-weight="600">7,992<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
 </g>

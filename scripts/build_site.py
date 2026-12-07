@@ -20,7 +20,10 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+sys.path.insert(0, str(ROOT / "scripts"))
+
 from gpubench.gpus import GPUS  # noqa: E402
+from readme_tables import num as table_num, usd as table_usd  # noqa: E402  (one way of rounding for README and page)
 
 SUMMARY = ROOT / "results" / "summary"
 DATA_JS = ROOT / "docs" / "data" / "site-data.js"
@@ -83,6 +86,10 @@ def build() -> dict:
             "prompt_tokens": num(r.prompt_tokens_mean, 4),
             "output_tokens": num(r.output_tokens_mean, 4),
             "tok_s": num(r.agg_tok_s_mean),
+            # as printed: formatted by the function that writes the README tables, from the same value
+            "tok_s_text": table_num(r.agg_tok_s_mean),
+            "per_request_tok_s_text": table_num(r.req_tok_s_p50),
+            "usd_per_m_tokens_text": None if pd.isna(r.usd_per_m_output_tokens) else table_usd(r.usd_per_m_output_tokens),
             "tok_s_min": num(r.agg_tok_s_min),
             "tok_s_max": num(r.agg_tok_s_max),
             "per_request_tok_s": num(r.req_tok_s_p50),
@@ -150,13 +157,6 @@ def data_js(data: dict) -> str:
             "window.SITE_DATA = " + json.dumps(data, indent=1, ensure_ascii=False) + ";\n")
 
 
-def fmt(x: float) -> str:
-    """Tokens per second as printed on the page: three significant digits, thousands separated."""
-    if x >= 100:
-        return f"{math.floor(x + 0.5):,}"   # halves up, as the page's Math.round does
-    return f"{x:.1f}"
-
-
 def race_svg(data: dict) -> str:
     """An animated SVG for the README: both race modes, one after the other, in a loop.
 
@@ -183,7 +183,7 @@ def race_svg(data: dict) -> str:
            f'aria-labelledby="t d" font-family="system-ui, -apple-system, \'Segoe UI\', Roboto, sans-serif">',
            '<title id="t">Token race: one model on six GPUs</title>',
            '<desc id="d">Output tokens per second of Qwen2.5-7B on vLLM with short prompts. '
-           + " ".join(f"{p['title']}: " + ", ".join(f"{g['short']} {fmt(cell[(g['id'], p['c'])]['tok_s'])}" for g in lanes) + "."
+           + " ".join(f"{p['title']}: " + ", ".join(f"{g['short']} {cell[(g['id'], p['c'])]['tok_s_text']}" for g in lanes) + "."
                       for p in phases) + "</desc>",
            "<style>",
            ".bg{fill:#fcfcfb;stroke:#e1e0d9}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.mut{fill:#898781}",
@@ -210,7 +210,7 @@ def race_svg(data: dict) -> str:
             v = cell[(g["id"], p["c"])]["tok_s"]
             w = max(2.0, track * v / p["best"])
             out.append(f'<rect class="bar" x="{left}" y="{y + 5}" width="{w:.1f}" height="14" rx="3"/>')
-            out.append(f'<text class="ink" x="{left + track + 12}" y="{y + 17}" font-size="14" font-weight="600">{fmt(v)}'
+            out.append(f'<text class="ink" x="{left + track + 12}" y="{y + 17}" font-size="14" font-weight="600">{cell[(g["id"], p["c"])]["tok_s_text"]}'
                        f'<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>')
         out.append("</g>")
     for i, g in enumerate(lanes):
