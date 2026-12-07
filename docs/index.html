@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much does the GPU matter when an AI model writes? | gpu-inference-bench</title>
+<meta name="description" content="One language model, six GPUs, everything timed. An explanation for readers who have never used a GPU, built only from measured numbers.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow">gpu-inference-bench · an open benchmark, explained</p>
+  <h1>How much does the GPU matter when an AI model writes?</h1>
+  <p class="lede">A language model writes its answer one small piece at a time. Each piece is a
+    <b>token</b>, about three quarters of a word. The <b>GPU</b> (graphics card) is the chip that does
+    the work. This project ran the same model on six GPUs and timed everything. Every number on this
+    page was measured; nothing is estimated.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#race">The token race</a>
+    <a href="#share">Sharing a card</a>
+    <a href="#map">The big picture</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="race" class="panel" aria-labelledby="race-h">
+  <p class="step">1 · Speed</p>
+  <h2 id="race-h">The token race</h2>
+  <p class="finding" id="race-finding"></p>
+  <p class="how">Six GPUs run the same model and answer the same questions. The bars show how much
+    text each one writes in ten seconds, in real time. The grey line under a bar is a real answer
+    from the benchmark, appearing as fast as one user would see it.</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="How many people use the card at the same time">
+      <button type="button" data-mode="1" aria-pressed="true">1 user</button>
+      <button type="button" data-mode="64" aria-pressed="false">64 users at once</button>
+    </div>
+    <button type="button" class="btn" id="race-run">Run again</button>
+    <span class="clock" id="race-clock" aria-live="off"></span>
+  </div>
+
+  <div class="lanes" id="race-lanes"></div>
+
+  <p class="caption" id="race-caption"></p>
+  <details class="table-view">
+    <summary>Show these numbers as a table</summary>
+    <div class="table-wrap"><table id="race-table"></table></div>
+  </details>
+</section>
+
+<section id="share" class="panel" aria-labelledby="share-h">
+  <p class="step">2 · Cost</p>
+  <h2 id="share-h">Why sharing a card makes every token cheaper</h2>
+  <p class="finding" id="share-finding"></p>
+  <p class="how">A GPU can work on many answers at the same moment. Each person gets their text a
+    little more slowly, but the card as a whole writes far more. The rent is paid by the hour, not by
+    the token, so the more text per hour, the cheaper each token.</p>
+
+  <div class="controls">
+    <div class="seg wrap" role="group" aria-label="Card" id="share-cards"></div>
+  </div>
+
+  <div class="share" id="share-rows"></div>
+  <div class="tiles" id="share-tiles"></div>
+
+  <p class="caption" id="share-caption"></p>
+</section>
+
+<section id="map" class="panel" aria-labelledby="map-h">
+  <p class="step">3 · Where this fits</p>
+  <h2 id="map-h">The big picture: a model's life in four steps</h2>
+  <p class="finding" id="map-finding"></p>
+  <p class="how">Everything above is about the last step, when the model is already finished and
+    answers people. The earlier steps need GPUs too, in different ways. This map shows what this
+    project has measured and what comes next.</p>
+
+  <ol class="map" id="map-stages"></ol>
+  <div class="also" id="map-also"></div>
+  <p class="caption" id="map-caption"></p>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>All numbers come from
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a>:
+    the raw records of every request, the summary tables, and the script that builds this page from
+    them. The <a href="https://github.com/DDaniel-code/Gpu-inference-bench#findings">full report</a>
+    has the method, all findings and the limitations.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/site-data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

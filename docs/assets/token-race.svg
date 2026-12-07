@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 362" width="880" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title id="t">Token race: one model on six GPUs</title>
+<desc id="d">Output tokens per second of Qwen2.5-7B on vLLM with short prompts. One user at a time: L4 17.6, A10G 30.1, A40 35.4, L40S 49.0, A100 80.5, H200 220. 64 users at the same time: L4 623, A10G 976, A40 1,313, L40S 1,732, A100 2,837, H200 7,992.</desc>
+<style>
+.bg{fill:#fcfcfb;stroke:#e1e0d9}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.mut{fill:#898781}
+.track{fill:#f0efec}.bar{fill:#2a78d6}
+@media (prefers-color-scheme:dark){.bg{fill:#1a1a19;stroke:#2c2c2a}.ink{fill:#f0efec}.ink2{fill:#c3c2b7}.mut{fill:#898781}.track{fill:#2c2c2a}.bar{fill:#3987e5}}
+.a,.b{animation:12s linear infinite}.a{animation-name:showa}.b{animation-name:showb;opacity:0}
+.a .bar,.b .bar{transform-box:fill-box;transform-origin:left center;animation:12s linear infinite}
+.a .bar{animation-name:growa}.b .bar{animation-name:growb}
+@keyframes showa{0%,46%{opacity:1}50%,96%{opacity:0}100%{opacity:1}}
+@keyframes showb{0%,46%{opacity:0}50%,96%{opacity:1}100%{opacity:0}}
+@keyframes growa{0%{transform:scaleX(0)}25%,100%{transform:scaleX(1)}}
+@keyframes growb{0%,50%{transform:scaleX(0)}75%,100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.a,.b,.a .bar,.b .bar{animation:none}.a{opacity:0}.b{opacity:1}}
+</style>
+<rect class="bg" x="0.5" y="0.5" width="879" height="361" rx="12"/>
+<text class="ink" x="24" y="38" font-size="20" font-weight="600">One model, six GPUs: how fast does the text come out?</text>
+<g class="a">
+<text class="ink" x="24" y="68" font-size="15" font-weight="600">One user at a time</text>
+<text class="ink2" x="24" y="90" font-size="14">The fastest card writes 12.5 times as fast as the slowest.</text>
+<rect class="bar" x="148" y="117" width="46.5" height="14" rx="3"/>
+<text class="ink" x="742" y="129" font-size="14" font-weight="600">17.6<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="151" width="79.6" height="14" rx="3"/>
+<text class="ink" x="742" y="163" font-size="14" font-weight="600">30.1<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="185" width="93.8" height="14" rx="3"/>
+<text class="ink" x="742" y="197" font-size="14" font-weight="600">35.4<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="219" width="129.6" height="14" rx="3"/>
+<text class="ink" x="742" y="231" font-size="14" font-weight="600">49.0<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="253" width="213.1" height="14" rx="3"/>
+<text class="ink" x="742" y="265" font-size="14" font-weight="600">80.5<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="287" width="582.0" height="14" rx="3"/>
+<text class="ink" x="742" y="299" font-size="14" font-weight="600">220<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+</g>
+<g class="b">
+<text class="ink" x="24" y="68" font-size="15" font-weight="600">64 users at the same time</text>
+<text class="ink2" x="24" y="90" font-size="14">The same cards write 32 to 37 times as much. The rent does not change, so each token costs that much less.</text>
+<rect class="bar" x="148" y="117" width="45.4" height="14" rx="3"/>
+<text class="ink" x="742" y="129" font-size="14" font-weight="600">623<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="151" width="71.0" height="14" rx="3"/>
+<text class="ink" x="742" y="163" font-size="14" font-weight="600">976<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="185" width="95.6" height="14" rx="3"/>
+<text class="ink" x="742" y="197" font-size="14" font-weight="600">1,313<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="219" width="126.1" height="14" rx="3"/>
+<text class="ink" x="742" y="231" font-size="14" font-weight="600">1,732<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="253" width="206.6" height="14" rx="3"/>
+<text class="ink" x="742" y="265" font-size="14" font-weight="600">2,837<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+<rect class="bar" x="148" y="287" width="582.0" height="14" rx="3"/>
+<text class="ink" x="742" y="299" font-size="14" font-weight="600">7,992<tspan class="ink2" font-weight="400"> tokens/s</tspan></text>
+</g>
+<text class="ink" x="24" y="129" font-size="14" font-weight="600">L4<tspan class="ink2" font-weight="400"> 24 GB</tspan></text>
+<text class="ink" x="24" y="163" font-size="14" font-weight="600">A10G<tspan class="ink2" font-weight="400"> 24 GB</tspan></text>
+<text class="ink" x="24" y="197" font-size="14" font-weight="600">A40<tspan class="ink2" font-weight="400"> 48 GB</tspan></text>
+<text class="ink" x="24" y="231" font-size="14" font-weight="600">L40S<tspan class="ink2" font-weight="400"> 48 GB</tspan></text>
+<text class="ink" x="24" y="265" font-size="14" font-weight="600">A100<tspan class="ink2" font-weight="400"> 40 GB</tspan></text>
+<text class="ink" x="24" y="299" font-size="14" font-weight="600">H200<tspan class="ink2" font-weight="400"> 141 GB</tspan></text>
+<text class="ink2" x="24" y="344" font-size="12">Measured: Qwen2.5-7B-Instruct on vLLM, short prompts. A token is about three quarters of a word. Data: results/summary/cells.csv</text>
+</svg>
