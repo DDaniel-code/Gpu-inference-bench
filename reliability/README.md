@@ -33,7 +33,7 @@ not been tried on a GPU.
 [`cluster/slurm/job_reliability.sbatch`](../cluster/slurm/job_reliability.sbatch) is the first run
 of all of this on a GPU: one job, one card, one real vLLM server. It is written and has been
 tried only as far as a laptop allows (the session and the drills on the stub server, the
-Prometheus handling against a stand-in script). **It has not been submitted.** What it is to answer:
+Prometheus handling against a stand-in script). **It has not run yet.** What it is to answer:
 
 - what vLLM's `/metrics` page really serves in the pinned version (`observability/metrics.yaml`
   was written from the source code, not from a running server);

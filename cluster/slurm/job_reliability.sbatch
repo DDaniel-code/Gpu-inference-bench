@@ -14,6 +14,8 @@
 #   2. drills     kill, hang and memory-held with the supervisor repairing: time to detect, time to
 #                 recover and where the recovery time went, on a real server.
 # STEPS="session kill" runs only those. Nothing in this job has run on a GPU before.
+# Before the steps the job writes down what it can read about the node's hardware without root
+# (probe_hardware.sh): firmware versions, the PCIe link, memory error counts, power limits, the kernel log.
 #SBATCH --job-name=gpubench-rel
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

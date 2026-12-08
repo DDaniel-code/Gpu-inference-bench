@@ -50,7 +50,7 @@ nohup cluster/slurm/relay.sh a100 <partition[,partition...]> 00:59:00 > relay-a1
 - The time limit must be longer than the longest stage, or the chain never finishes it. On the cloud
   GPUs the longest stage took 24 minutes (L40S), 69 minutes (A10G) and 101 minutes (L4).
 
-## The reliability job (written, not yet submitted)
+## The reliability job (written, not yet run)
 
 ```bash
 sbatch --account=<account> --partition=<gpu partition> --time=02:00:00 \
@@ -64,6 +64,12 @@ repairing. See [reliability/README.md](../../reliability/README.md). If
 --dest $GPUBENCH_ROOT/tools`), a Prometheus server runs inside the job for the length of the
 session: it listens on localhost only, on a port that was free, keeps its data in a temporary
 directory on the node and is stopped before the session ends. It is never started on a login node.
+
+Before those steps the job runs `probe_hardware.sh`, which writes down what a user without root
+can read about the node's hardware: firmware versions, the PCIe link of the card, memory error
+counts, temperature and power limits, the board's BIOS version, and whether the kernel log can be
+read. It only looks. Its output names serial numbers and device ids, so it stays out of this
+repository; what turns out to be readable will decide what a "GPU health" part can be built on.
 
 ## What differs from the cloud runs
 
