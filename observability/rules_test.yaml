@@ -1,0 +1,78 @@
+# Cases for the rules in rules.yaml, run by tests/test_rules.py. Every rule needs at least one case
+# in which it fires and one in which it does not.
+#
+# A series starts at t = 0 with one tick every `interval_s` (default 1). Notation per signal:
+#   "1x5 0x10"        the value 1 for five ticks, then 0 for ten ("_" is a reading that failed)
+#   "0+50x10 +0x5"    a counter: starts at 0 and grows by 50 per tick for ten ticks, then by 0 for five
+#   "0.2*5x30"        a histogram: five observations of 0.2 s in each of thirty ticks
+#   "SR x5 DR x3"     process states: two processes, sleeping and running, then one waiting for storage
+# `expect` lists the alerts: when each fired and resolved (null: still firing at the end).
+
+- {rule: ServerDown, case: no answer for ten seconds, series: {up: "1x5 0x10 1x5"}, expect: [{fired_at: 8, resolved_at: 15}]}
+- {rule: ServerDown, case: two missed health checks are not an outage, series: {up: "1x5 0x3 1x5"}, expect: []}
+- {rule: ServerDown, case: a reading that failed is not counted as down, series: {up: "1x5 _x10 1x5"}, expect: []}
+
+- rule: ReadyWithEmptyGpu
+  case: the first incident (another server answered, our GPU held 4 MiB)
+  series: {up: "1x20", gpu_mem_mib: "4x20"}
+  expect: [{fired_at: 5, resolved_at: null}]
+- {rule: ReadyWithEmptyGpu, case: a loaded model, series: {up: "1x20", gpu_mem_mib: "15300x20"}, expect: []}
+- {rule: ReadyWithEmptyGpu, case: a server that is still starting, series: {up: "0x20", gpu_mem_mib: "4x20"}, expect: []}
+
+- rule: GpuIdleWithWork
+  case: a stall of five seconds with four requests open
+  interval_s: 0.5
+  series: {gpu_util: "90x10 0x10 90x10", running: "4x30", waiting: "0x30"}
+  expect: [{fired_at: 7.0, resolved_at: 10.0}]
+- rule: GpuIdleWithWork
+  case: a pause between two batches
+  interval_s: 0.5
+  series: {gpu_util: "90x10 0x3 90x10", running: "4x23", waiting: "0x23"}
+  expect: []
+- rule: GpuIdleWithWork
+  case: an idle server with nothing to do
+  interval_s: 0.5
+  series: {gpu_util: "0x30", running: "0x30", waiting: "0x30"}
+  expect: []
+- rule: GpuIdleWithWork
+  case: requests that only wait count as work
+  interval_s: 0.5
+  series: {gpu_util: "3x20", running: "0x20", waiting: "2x20"}
+  expect: [{fired_at: 2.0, resolved_at: null}]
+
+- rule: TokensStopped
+  case: running requests and no token from second 10 to 21
+  series: {running: "2x30", generation_tokens_total: "0+50x10 +0x12 +50x8"}
+  expect: [{fired_at: 14, resolved_at: 22}]
+- {rule: TokensStopped, case: no tokens because nothing is running, series: {running: "2x10 0x20", generation_tokens_total: "0+50x10 +0x20"}, expect: []}
+- {rule: TokensStopped, case: slow but moving, series: {running: "2x30", generation_tokens_total: "0+1x30"}, expect: []}
+
+- {rule: QueueNotDraining, case: a queue for forty seconds, series: {waiting: "0x5 3x40 0x5"}, expect: [{fired_at: 35, resolved_at: 45}]}
+- {rule: QueueNotDraining, case: a queue that empties in between, series: {waiting: "0x5 3x20 0x1 3x20"}, expect: []}
+
+- {rule: FirstTokenSlow, case: first tokens take five seconds from second 30 on, series: {ttft: "0.2*5x30 5*5x100"}, expect: [{fired_at: 61, resolved_at: null}]}
+- {rule: FirstTokenSlow, case: fast throughout, series: {ttft: "0.2*5x130"}, expect: []}
+- {rule: FirstTokenSlow, case: two slow seconds, series: {ttft: "0.2*5x30 5*5x2 0.2*5x100"}, expect: []}
+- {rule: FirstTokenSlow, case: no requests at all, series: {ttft: "0.2*0x130"}, expect: []}
+
+- {rule: KvCacheNearlyFull, case: full for forty seconds, series: {kv_cache: "0.5x10 0.97x40 0.5x5"}, expect: [{fired_at: 40, resolved_at: 50}]}
+- {rule: KvCacheNearlyFull, case: busy but not full, series: {kv_cache: "0.9x60"}, expect: []}
+
+- rule: ClientErrors
+  case: one request in five fails from second 20 on
+  series: {client_done: "0+10x60", client_errors: "0+0x20 +2x40"}
+  expect: [{fired_at: 36, resolved_at: null}]
+- {rule: ClientErrors, case: a single failed request, series: {client_done: "0+10x60", client_errors: "0+0x20 +1x1 +0x39"}, expect: []}
+- {rule: ClientErrors, case: no requests, series: {client_done: "0x60", client_errors: "0x60"}, expect: []}
+
+- {rule: MetricsUnreadable, case: metrics fail while the server is up, series: {up: "1x30", scraped: "1x5 0x20 1x5"}, expect: [{fired_at: 15, resolved_at: 25}]}
+- {rule: MetricsUnreadable, case: the server is down (that is another rule), series: {up: "1x5 0x20 1x5", scraped: "1x5 0x20 1x5"}, expect: []}
+
+- {rule: StorageSlow, case: one write of 1.5 seconds, series: {write_probe_s: "0.01x10 1.5x1 0.01x20"}, expect: [{fired_at: 10, resolved_at: 16}]}
+- {rule: StorageSlow, case: writes of 0.3 seconds, series: {write_probe_s: "0.3x30"}, expect: []}
+
+- {rule: ServerBlockedOnStorage, case: a process waits for storage for five seconds, series: {procs: "SR x5 DR x5 SR x5"}, expect: [{fired_at: 7, resolved_at: 10}]}
+- {rule: ServerBlockedOnStorage, case: a single tick in that state, series: {procs: "SR x5 DR x1 SR x5"}, expect: []}
+
+- {rule: GpuHot, case: 88 degrees for forty seconds, series: {gpu_temp_c: "70x5 88x40 70x5"}, expect: [{fired_at: 35, resolved_at: 45}]}
+- {rule: GpuHot, case: warm, series: {gpu_temp_c: "80x60"}, expect: []}

@@ -1,0 +1,127 @@
+# Service level objectives and alert rules for one inference server on one GPU.
+#
+# Every rule is a list of conditions that must all hold for `for_s` seconds without a break.
+# A condition reads one signal of the collector (observability/collector.py):
+#   reduce    last (default), min, max, avg over `window_s`; increase or rate for counters;
+#             p50, p95 or p99 for histograms (from the observations inside the window)
+#   over      divide by the same reduction of another signal (for shares)
+#   missing   what the condition is when the signal could not be read (default: false)
+# Each rule has cases in rules_test.yaml, and tests/test_rules.py fails for a rule without them.
+#
+# Thresholds are starting values for a 7B model with short answers. They have been checked against
+# the stub server and against the recorded stall of 2026-12-04, not yet against a live GPU server.
+
+slos:
+  - name: availability
+    description: The server answers its health check.
+    good: {signal: up, op: "==", value: 1}
+    objective: 0.99
+  - name: first-token-latency
+    description: While requests are being answered, 95 % of them get their first token within 2 s (measured by the server over the last 30 s).
+    good: {signal: ttft, reduce: p95, window_s: 30, op: "<=", value: 2.0}
+    objective: 0.95
+  - name: errors
+    description: At most 1 % of the requests of the last 30 s fail, as seen by the callers.
+    good: {signal: client_errors, over: client_done, reduce: increase, window_s: 30, op: "<=", value: 0.01}
+    objective: 0.99
+
+rules:
+  - name: ServerDown
+    severity: page
+    for_s: 3
+    all:
+      - {signal: up, op: "==", value: 0}
+    summary: The server has not answered its health check for 3 s.
+    first_look: Is the process alive? Last lines of the server log. GPU memory still held?
+
+  - name: ReadyWithEmptyGpu
+    severity: page
+    for_s: 5
+    all:
+      - {signal: up, op: "==", value: 1}
+      - {signal: gpu_mem_mib, op: "<", value: 1000}
+    summary: Something answers the health check, but no model is loaded on the GPU.
+    first_look: Is the answering server ours (incidents/2026-12-04-measured-another-server.md)? Which GPU did the job get?
+
+  - name: GpuIdleWithWork
+    severity: page
+    for_s: 2
+    all:
+      - {signal: gpu_util, op: "<=", value: 5}
+      - {signal: in_flight, op: ">=", value: 1}
+    summary: Requests are open and the GPU has done nothing for 2 s.
+    first_look: State of the server's processes (procs), write_probe_s, late status lines (incidents/2026-12-04-server-stalls.md).
+
+  - name: TokensStopped
+    severity: page
+    for_s: 0
+    all:
+      - {signal: running, op: ">=", value: 1}
+      - {signal: generation_tokens_total, reduce: increase, window_s: 5, op: "==", value: 0}
+    summary: The server reports running requests and has produced no token for 5 s.
+    first_look: GPU utilisation at the same time separates a stalled server (idle GPU) from a slow one (busy GPU).
+
+  - name: QueueNotDraining
+    severity: warn
+    for_s: 30
+    all:
+      - {signal: waiting, op: ">=", value: 1}
+    summary: Requests have been waiting in the server's queue for 30 s without a break.
+    first_look: Arrival rate against completed rate. Is the KV cache full?
+
+  - name: FirstTokenSlow
+    severity: warn
+    for_s: 30
+    all:
+      - {signal: ttft, reduce: p95, window_s: 60, op: ">", value: 2.0}
+    summary: 95th percentile of the time to first token over the last minute is above 2 s.
+    first_look: waiting and queue time (queueing) against prompt length (prefill).
+
+  - name: KvCacheNearlyFull
+    severity: warn
+    for_s: 30
+    all:
+      - {signal: kv_cache, op: ">=", value: 0.95}
+    summary: The KV cache has been at least 95 % full for 30 s. New requests wait or running ones are preempted.
+    first_look: Number and length of open requests. A bigger card or a lower limit of concurrent requests.
+
+  - name: ClientErrors
+    severity: page
+    for_s: 10
+    all:
+      - {signal: client_errors, over: client_done, reduce: increase, window_s: 30, op: ">", value: 0.05}
+    summary: More than 5 % of the requests of the last 30 s failed for their callers.
+    first_look: The error texts in the load generator's records. Server log.
+
+  - name: MetricsUnreadable
+    severity: warn
+    for_s: 10
+    all:
+      - {signal: up, op: "==", value: 1}
+      - {signal: scraped, op: "==", value: 0}
+    summary: The server is up but its metrics cannot be read. The other rules are blind.
+    first_look: /metrics by hand. Did a metric name change (observability/metrics.yaml)?
+
+  - name: StorageSlow
+    severity: warn
+    for_s: 0
+    all:
+      - {signal: write_probe_s, reduce: max, window_s: 5, op: ">=", value: 1.0}
+    summary: A small write took a second or more in the directory the server writes to.
+    first_look: Is that directory on a network file system? Does the server stall at the same moments?
+
+  - name: ServerBlockedOnStorage
+    severity: warn
+    for_s: 2
+    all:
+      - {signal: procs_blocked, op: ">=", value: 1}
+    summary: A process of the server has been waiting for storage for 2 s.
+    first_look: Which process, and what it writes. write_probe_s at the same time.
+
+  - name: GpuHot
+    severity: warn
+    for_s: 30
+    all:
+      - {signal: gpu_temp_c, op: ">=", value: 85}
+    summary: The GPU has been at 85 °C or more for 30 s. Throttling makes measurements meaningless.
+    first_look: Power draw and utilisation. Other jobs on the node.

@@ -16,7 +16,7 @@ gpu = ["vllm==0.34.0", "transformers==5.22.2", "accelerate==1.16.0"]
 train = ["transformers==5.22.2", "accelerate==1.16.0", "peft==0.22.0", "bitsandbytes==0.50.2"]
 
 [tool.setuptools]
-packages = ["gpubench"]
+packages = ["gpubench", "observability"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

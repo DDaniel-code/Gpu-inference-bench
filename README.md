@@ -414,6 +414,9 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  gpumon.py (nvidia-smi sampler), quality.py, summarize.py, plots.py, gpus.py (the measured
                  GPUs), stub_server.py (for tests), finetune.py (fine-tuning measurement, not run yet),
                  stalls.py (finds stalls with an idle GPU in recorded runs)
+observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
+                 series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
+                 replay.py (the rules on recorded runs); not yet run next to a real server, see its README.md
 configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
@@ -479,6 +482,16 @@ Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of
 ```bash
 python -m gpubench.stalls                 # fails if a stage in the summary stalled
 python scripts/incident_evidence.py       # --check: are the evidence tables current?
+```
+
+Record a running server and judge the recording with the alert rules, or run the rules over a
+recorded benchmark stage ([observability/README.md](observability/README.md); tested against the
+stub server and the recorded runs, not yet used next to a real server):
+
+```bash
+python -m observability.collector --server http://127.0.0.1:8011 --out run/series.jsonl --duration 60
+python -m observability.rules run/series.jsonl
+python -m observability.replay results/raw/_disturbed/h200/hermes3-llama3.1-8b__vllm --gpu-dir results/raw/h200
 ```
 
 Send load at fixed arrival times instead of with a fixed number of requests in flight. Every

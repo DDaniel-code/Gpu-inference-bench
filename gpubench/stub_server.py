@@ -9,6 +9,9 @@ speed, so the tests can check that the client measures what the server did:
 With --max-concurrent N it serves at most N requests at a time and the others wait in line, first
 come first served, like a server that is out of capacity. The wait comes before the first token.
 
+/metrics serves counters and histograms in the Prometheus text format under the names vLLM uses
+(see observability/metrics.yaml), so the monitoring code can be developed against the stub.
+
     python -m gpubench.stub_server --port 8011
 """
 from __future__ import annotations
@@ -21,7 +24,27 @@ import time
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
+
+BUCKETS = [0.001, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, 20.0, 40.0, 80.0]
+
+
+class Histogram:
+    def __init__(self) -> None:
+        self.counts, self.sum, self.count = [0] * len(BUCKETS), 0.0, 0
+
+    def observe(self, value: float) -> None:
+        self.sum += value
+        self.count += 1
+        for i, bound in enumerate(BUCKETS):
+            if value <= bound:
+                self.counts[i] += 1
+
+    def lines(self, name: str, labels: str) -> list[str]:
+        out = [f"# TYPE {name} histogram"]
+        out += [f'{name}_bucket{{le="{bound}",{labels}}} {n}' for bound, n in zip(BUCKETS, self.counts)]
+        return out + [f'{name}_bucket{{le="+Inf",{labels}}} {self.count}', f"{name}_sum{{{labels}}} {self.sum}",
+                      f"{name}_count{{{labels}}} {self.count}"]
 
 
 def create_app(
@@ -38,6 +61,27 @@ def create_app(
     app.state.waiting = 0
     app.state.max_waiting = 0
     slots = asyncio.Semaphore(max_concurrent) if max_concurrent else None
+    counters = {"finished": 0, "prompt_tokens": 0, "generation_tokens": 0}
+    hist = {"ttft": Histogram(), "e2e": Histogram(), "queue": Histogram()}
+
+    @app.get("/metrics")
+    async def metrics():
+        labels = f'model_name="{name}",engine="0"'
+        full = app.state.active / max_concurrent if max_concurrent else 0.0
+        lines = [
+            "# TYPE vllm:num_requests_running gauge", f"vllm:num_requests_running{{{labels}}} {app.state.active}",
+            "# TYPE vllm:num_requests_waiting gauge", f"vllm:num_requests_waiting{{{labels}}} {app.state.waiting}",
+            "# TYPE vllm:kv_cache_usage_perc gauge", f"vllm:kv_cache_usage_perc{{{labels}}} {full}",
+            "# TYPE vllm:request_success_total counter",
+            f'vllm:request_success_total{{finished_reason="length",{labels}}} {counters["finished"]}',
+            "# TYPE vllm:prompt_tokens_total counter", f"vllm:prompt_tokens_total{{{labels}}} {counters['prompt_tokens']}",
+            "# TYPE vllm:generation_tokens_total counter",
+            f"vllm:generation_tokens_total{{{labels}}} {counters['generation_tokens']}",
+            *hist["ttft"].lines("vllm:time_to_first_token_seconds", labels),
+            *hist["e2e"].lines("vllm:e2e_request_latency_seconds", labels),
+            *hist["queue"].lines("vllm:request_queue_time_seconds", labels),
+        ]
+        return PlainTextResponse("\n".join(lines) + "\n")
 
     @app.get("/health")
     async def health():
@@ -82,6 +126,7 @@ def create_app(
             }
 
         async def gen():
+            arrived = time.perf_counter()
             if slots is not None:
                 app.state.waiting += 1
                 app.state.max_waiting = max(app.state.max_waiting, app.state.waiting)
@@ -93,12 +138,19 @@ def create_app(
             app.state.max_active = max(app.state.max_active, app.state.active)
             try:
                 t0 = time.perf_counter()
+                hist["queue"].observe(t0 - arrived)
                 yield _sse({"choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}}]})
                 for i in range(n_out):
                     # Sleep until the scheduled time of token i, so timer jitter does not accumulate.
                     due = t0 + first_delay + i * token_interval
                     await asyncio.sleep(max(0.0, due - time.perf_counter()))
+                    if i == 0:
+                        hist["ttft"].observe(time.perf_counter() - arrived)
+                    counters["generation_tokens"] += 1
                     yield _sse({"choices": [{"index": 0, "delta": {"content": f"t{i} "}}]})
+                counters["finished"] += 1
+                counters["prompt_tokens"] += prompt_tokens
+                hist["e2e"].observe(time.perf_counter() - arrived)
                 yield _sse({"choices": [{"index": 0, "delta": {}, "finish_reason": "length"}]})
                 yield _sse({"choices": [], "usage": {"prompt_tokens": prompt_tokens,
                                                      "completion_tokens": n_out}})

@@ -1,0 +1,16 @@
+# Which metric of the server stands for which signal of the collector.
+#
+# The vLLM names were read from vllm/v1/metrics/loggers.py on vLLM's main branch on 2026-12-07.
+# They have NOT yet been compared with what the pinned version (0.34.0) serves: capture /metrics
+# once on a real server and correct this file before trusting a recording.
+# The stub server (gpubench/stub_server.py) serves the same names, so the tests exercise this map.
+server:
+  running:            {metric: "vllm:num_requests_running", kind: gauge}       # requests being generated
+  waiting:            {metric: "vllm:num_requests_waiting", kind: gauge}       # requests queued in the server
+  kv_cache:           {metric: "vllm:kv_cache_usage_perc", kind: gauge}        # 0 to 1
+  finished_total:     {metric: "vllm:request_success", kind: counter}          # answered requests
+  prompt_tokens_total:     {metric: "vllm:prompt_tokens", kind: counter}
+  generation_tokens_total: {metric: "vllm:generation_tokens", kind: counter}
+  ttft:               {metric: "vllm:time_to_first_token_seconds", kind: histogram}
+  e2e:                {metric: "vllm:e2e_request_latency_seconds", kind: histogram}
+  queue:              {metric: "vllm:request_queue_time_seconds", kind: histogram}
