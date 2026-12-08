@@ -48,6 +48,55 @@ The two [incident reviews](../incidents/README.md) each ended with a list of wha
   the queue-time histogram, keeps its rhythm when the server does not answer or hangs, and reads
   process states from `/proc` (`tests/test_observability.py`).
 
+## What the rule evaluator supports
+
+`rules.py` is not Prometheus. It evaluates a small, fixed subset of what a Prometheus alert rule
+can say, with the same meaning where the two overlap. `rules.load` refuses a rule file that uses
+anything else.
+
+A rule is a list of conditions joined by **and**, a `for_s`, and a severity. A condition is
+`<reduction of one signal> <comparison> <number>`:
+
+| In `rules.yaml` | Meaning | Closest PromQL |
+|---|---|---|
+| `{signal: x, op: ">=", value: 1}` | the latest reading | `x >= 1` |
+| `reduce: min` / `max` / `avg`, `window_s: W` | over the readings of the last W seconds | `min_over_time(x[Ws])`, `max_over_time`, `avg_over_time` |
+| `reduce: increase`, `window_s: W` | growth of a counter over W seconds; a counter that goes down has restarted, and what it shows afterwards is counted in full | `increase(x[Ws])` |
+| `reduce: rate`, `window_s: W` | that growth per second | `rate(x[Ws])` |
+| `reduce: p50` / `p95` / `p99`, `window_s: W` | quantile of a histogram from the observations made inside the window, linear inside a bucket | `histogram_quantile(0.95, increase(x_bucket[Ws]))` |
+| `over: y` | the reduction of `x` divided by the same reduction of `y` | `increase(x[Ws]) / increase(y[Ws])` |
+| `missing: true` | what the condition is when the signal could not be read (default: it does not hold) | roughly `absent(x)` |
+| `for_s: N` | all conditions held at every tick for N seconds | `for: Ns` |
+
+Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`, against a number only.
+
+**Not supported:** `or` and `unless` between conditions; arithmetic other than the one ratio;
+comparing two signals with each other; label matchers and `by` / `without` (the collector has
+already summed a metric over its labels, which is right for one server with one model and wrong
+for more); functions not in the table (`predict_linear`, `deriv`, `changes`, `offset`, subqueries);
+recording rules; alert labels, annotations with templates, grouping, inhibition and silences;
+`keep_firing_for`. The objectives report (`slo_report`, share of ticks that were good) has no
+Prometheus counterpart; it is not an error-budget burn rate.
+
+**Where the numbers can differ from Prometheus although the rule reads the same:**
+
+- `increase` and `rate` here are the sum of the steps between the readings inside the window.
+  Prometheus extrapolates to the edges of the window, so its value is slightly larger for a
+  counter that grows steadily. A rule that compares with zero (`TokensStopped`) is not affected.
+- A window here includes every reading at most W seconds old, the newest one included.
+- Rules are evaluated at every tick of the collector (1 s). Prometheus evaluates at its own
+  interval and reads the newest sample up to five minutes old; here a reading that is missing is
+  missing at once.
+- A quantile that falls into the `+Inf` bucket is reported as the last finite bound, as in
+  Prometheus. With fewer than two readings in the window there is no value.
+
+`rules_test.yaml` writes its series in the notation of `promtool test rules` (`1x5`, `0+50x10`)
+on purpose. If Prometheus's tools may be used later, the check to make is: translate `rules.yaml`
+into a Prometheus rule file, run `promtool test rules` on the same cases and on a recorded
+series, and compare the alerts with this evaluator's. Neither the translation nor that comparison
+exists yet, so "same meaning as Prometheus" is a design goal that has been checked by reading the
+documentation, not by running both.
+
 ## Limits
 
 - No Prometheus and no Grafana are involved. The rule semantics follow Prometheus (pending, `for`,

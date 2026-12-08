@@ -37,8 +37,46 @@ class Alert:
     resolved_at: float | None      # None: still firing at the end of the series
 
 
+REDUCTIONS = ("last", "min", "max", "avg", "increase", "rate", *QUANTILES)
+CONDITION_KEYS = {"signal", "op", "value", "reduce", "window_s", "over", "missing"}
+RULE_KEYS = {"name", "severity", "for_s", "all", "summary", "first_look"}
+
+
+def check_condition(cond: dict, where: str) -> None:
+    """The evaluator supports a small subset of what Prometheus can express (observability/README.md).
+    Anything outside it is refused here, instead of being ignored and judged wrongly."""
+    unknown = set(cond) - CONDITION_KEYS
+    if unknown:
+        raise ValueError(f"{where}: unsupported key(s) {sorted(unknown)}")
+    if not {"signal", "op", "value"} <= set(cond):
+        raise ValueError(f"{where}: a condition needs signal, op and value")
+    if cond["op"] not in OPS:
+        raise ValueError(f"{where}: unsupported comparison {cond['op']!r}")
+    reduce = cond.get("reduce", "last")
+    if reduce not in REDUCTIONS:
+        raise ValueError(f"{where}: unsupported reduction {reduce!r}")
+    if reduce != "last" and not cond.get("window_s"):
+        raise ValueError(f"{where}: reduction {reduce!r} needs window_s")
+    if not isinstance(cond["value"], (int, float)) or isinstance(cond["value"], bool):
+        raise ValueError(f"{where}: value must be a number")
+
+
+def validate(config: dict) -> dict:
+    for rule in config.get("rules", []):
+        where = f"rule {rule.get('name', '?')}"
+        if set(rule) - RULE_KEYS or not {"name", "severity", "all"} <= set(rule):
+            raise ValueError(f"{where}: needs name, severity and all; unsupported key(s) {sorted(set(rule) - RULE_KEYS)}")
+        if rule["severity"] not in ("page", "warn"):
+            raise ValueError(f"{where}: severity must be page or warn")
+        for cond in rule["all"]:
+            check_condition(cond, where)
+    for slo in config.get("slos", []):
+        check_condition(slo["good"], f"objective {slo.get('name', '?')}")
+    return config
+
+
 def load(path: Path = RULES) -> dict:
-    return yaml.safe_load(Path(path).read_text())
+    return validate(yaml.safe_load(Path(path).read_text()))
 
 
 def derive(rows: list[dict]) -> list[dict]:

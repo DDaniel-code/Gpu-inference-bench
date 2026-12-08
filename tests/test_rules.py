@@ -144,3 +144,41 @@ def test_the_live_rule_and_the_check_on_finished_records_agree_everywhere(replay
     assert all((gpu, stage, False) in quiet for gpu in ("l4", "a10g", "l40s") for stage in
                ("qwen2.5-7b__vllm", "qwen2.5-7b__hf", "hermes3-llama3.1-8b__vllm", "granite3.3-8b__vllm"))
     assert ("h200", "hermes3-llama3.1-8b__vllm", False) in quiet                          # the second measurement
+
+
+# ---------- only the documented subset is accepted ----------
+
+@pytest.mark.parametrize("change, message", [
+    ({"reduce": "predict_linear", "window_s": 60}, "unsupported reduction"),
+    ({"op": "=~"}, "unsupported comparison"),
+    ({"by": "model_name"}, "unsupported key"),
+    ({"reduce": "avg"}, "needs window_s"),
+    ({"value": "up"}, "must be a number"),
+])
+def test_a_rule_outside_the_supported_subset_is_refused(tmp_path, change, message):
+    config = {"slos": [], "rules": [{"name": "X", "severity": "page", "all": [{"signal": "up", "op": "==", "value": 0, **change}]}]}
+    path = tmp_path / "rules.yaml"
+    path.write_text(yaml.safe_dump(config))
+    with pytest.raises(ValueError, match=message):
+        rules.load(path)
+
+
+def test_rule_level_keys_are_checked_too(tmp_path):
+    for extra, message in (({"or": []}, "unsupported key"), ({"severity": "critical"}, "page or warn")):
+        rule = {"name": "X", "severity": "page", "all": [{"signal": "up", "op": "==", "value": 0}], **extra}
+        path = tmp_path / "rules.yaml"
+        path.write_text(yaml.safe_dump({"rules": [rule]}))
+        with pytest.raises(ValueError, match=message):
+            rules.load(path)
+
+
+def test_the_readme_lists_exactly_the_supported_reductions():
+    text = (ROOT / "observability" / "README.md").read_text()
+    section = text[text.index("## What the rule evaluator supports"):text.index("## Limits")]
+    for name in rules.REDUCTIONS:
+        if name != "last":
+            assert f"`{name}`" in section or f"reduce: {name}" in section, name
+    for op in rules.OPS:
+        assert f"`{op}`" in section
+    used = {c.get("reduce", "last") for r in rules.load()["rules"] for c in r["all"]}
+    assert used <= set(rules.REDUCTIONS)
