@@ -1,9 +1,14 @@
-"""Closed-loop load generator for OpenAI-compatible streaming chat endpoints.
+"""Load generator for OpenAI-compatible streaming chat endpoints.
 
-`concurrency` workers share one list of requests. Each worker sends a request, reads the server-sent
-event stream to the end, then immediately sends the next one, so exactly `concurrency` requests are
-in flight until the list runs out. The same code drives vLLM, the Transformers baseline and the stub
-server used in the tests.
+Closed loop (run_load, used for every published number): `concurrency` workers share one list of
+requests. Each worker sends a request, reads the server-sent event stream to the end, then
+immediately sends the next one, so exactly `concurrency` requests are in flight until the list runs
+out. The same code drives vLLM, the Transformers baseline and the stub server used in the tests.
+
+Open loop (run_open_loop): every request has a due time fixed before the run (gpubench/arrivals.py)
+and is sent then, whether or not earlier requests have returned. Its latency is also reported from
+the due time (`*_from_due_s`), so time spent waiting anywhere, in the server's queue or in this
+client, is part of the number instead of being hidden by a later send.
 
 Timing definitions (all from the client's side, `time.perf_counter`):
   ttft_s   request sent -> first stream chunk that carries generated text
@@ -45,6 +50,20 @@ class RequestResult:
     finish_reason: str | None = None
     error: str | None = None
     text: str = ""
+    t_due: float | None = None             # open loop only: when the request was due, same clock as t_start
+
+    @property
+    def send_delay_s(self) -> float | None:
+        """Open loop: how much later than due the request left this client."""
+        return None if self.t_due is None else self.t_start - self.t_due
+
+    @property
+    def ttft_from_due_s(self) -> float | None:
+        return None if self.t_due is None or self.ttft_s is None else self.send_delay_s + self.ttft_s
+
+    @property
+    def e2e_from_due_s(self) -> float | None:
+        return None if self.t_due is None or self.e2e_s is None else self.send_delay_s + self.e2e_s
 
     def to_record(self, keep_text: bool = False) -> dict:
         d = asdict(self)
@@ -52,8 +71,11 @@ class RequestResult:
         d["completion_chars"] = len(text)
         if keep_text:
             d["text"] = text
-        for k in ("t_start", "ttft_s", "e2e_s", "t_last_token_s"):
-            if d[k] is not None:
+        if d.pop("t_due") is not None:     # closed-loop records keep the fields they always had
+            d.update(t_due=self.t_due, send_delay_s=self.send_delay_s,
+                     ttft_from_due_s=self.ttft_from_due_s, e2e_from_due_s=self.e2e_from_due_s)
+        for k in ("t_start", "ttft_s", "e2e_s", "t_last_token_s", "t_due", "send_delay_s", "ttft_from_due_s", "e2e_from_due_s"):
+            if d.get(k) is not None:
                 d[k] = round(d[k], 5)
         return d
 
@@ -161,6 +183,48 @@ async def run_load(
         await asyncio.gather(*(worker() for _ in range(concurrency)))
         wall = time.perf_counter() - t_origin
     return [r for r in results if r is not None], wall
+
+
+async def run_open_loop(
+    base_url: str,
+    model: str,
+    specs: list[RequestSpec],
+    arrivals: list[float],
+    request_timeout_s: float = 120.0,
+    max_in_flight: int | None = None,
+) -> tuple[list[RequestResult], float]:
+    """Send specs[i] at arrivals[i] seconds after the start, whether or not earlier requests have
+    returned. Returns (results in arrival order, wall seconds until the last answer).
+
+    `max_in_flight` caps how many requests this client keeps open (to protect the machine it runs
+    on). Requests over the cap wait here instead of in the server, and that wait is in send_delay_s
+    and so in the *_from_due_s latencies. `request_timeout_s` counts from the actual send.
+    """
+    if len(specs) != len(arrivals):
+        raise ValueError(f"{len(specs)} requests for {len(arrivals)} arrival times")
+    slots = asyncio.Semaphore(max_in_flight) if max_in_flight else None
+    timeout = aiohttp.ClientTimeout(total=request_timeout_s)
+    connector = aiohttp.TCPConnector(limit=0)
+    async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
+        t_origin = time.perf_counter()
+
+        async def one(i: int) -> RequestResult:
+            wait = t_origin + arrivals[i] - time.perf_counter()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            if slots is not None:
+                await slots.acquire()
+            try:
+                res = await send_one(session, base_url, model, specs[i], t_origin)
+            finally:
+                if slots is not None:
+                    slots.release()
+            res.t_due = arrivals[i]
+            return res
+
+        results = await asyncio.gather(*(one(i) for i in range(len(specs))))
+        wall = time.perf_counter() - t_origin
+    return list(results), wall
 
 
 async def complete(

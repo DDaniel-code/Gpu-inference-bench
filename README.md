@@ -409,7 +409,8 @@ answer key the same way for every model (`gpubench/quality.py`, `data/quality/RE
 ## Repository layout
 
 ```
-gpubench/        client.py (load generator), hf_server.py (Transformers baseline), runner.py (orchestration),
+gpubench/        client.py (load generator), arrivals.py and openloop.py (load with fixed arrival times, not
+                 yet run on a GPU), hf_server.py (Transformers baseline), runner.py (orchestration),
                  gpumon.py (nvidia-smi sampler), quality.py, summarize.py, plots.py, gpus.py (the measured
                  GPUs), stub_server.py (for tests), finetune.py (fine-tuning measurement, not run yet),
                  stalls.py (finds stalls with an idle GPU in recorded runs)
@@ -470,6 +471,24 @@ python -m gpubench.summarize && python -m gpubench.plots
 python scripts/verify_summary.py        # recomputes throughput, percentiles and cost without gpubench/summarize.py
 python scripts/readme_tables.py --check # the tables in this file are the ones the summary gives
 python scripts/build_site.py            # data and animation of the page in docs/ (--check: are they current?)
+```
+
+Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the
+[incident reviews](incidents/README.md):
+
+```bash
+python -m gpubench.stalls                 # fails if a stage in the summary stalled
+python scripts/incident_evidence.py       # --check: are the evidence tables current?
+```
+
+Send load at fixed arrival times instead of with a fixed number of requests in flight. Every
+published number is from the closed loop; this mode exists and is tested against the stub server,
+and has not been run on a GPU yet. A closed loop asks a slow server less often, so requests never
+queue; here each request is due at a time set before the run, and latency is counted from then.
+
+```bash
+python -m gpubench.stub_server --port 8011 --max-concurrent 2 &
+python -m gpubench.openloop --base-url http://127.0.0.1:8011 --model stub --pattern poisson --rate 20 --duration 10
 ```
 
 The page in `docs/` is static: open `docs/index.html` in a browser, or serve the directory
