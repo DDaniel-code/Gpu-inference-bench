@@ -519,6 +519,10 @@ Send load at fixed arrival times instead of with a fixed number of requests in f
 published number is from the closed loop; this mode exists and is tested against the stub server,
 and has not been run on a GPU yet. A closed loop asks a slow server less often, so requests never
 queue; here each request is due at a time set before the run, and latency is counted from then.
+The load is bounded: at most `--max-in-flight` requests are open, at most `--max-backlog` wait in the
+client, and a request that is due beyond that is dropped. Timeouts, dropped requests and other
+errors are counted apart, with the largest backlog, so a server that falls behind shows as numbers
+and not as a load generator that runs out of connections.
 
 ```bash
 python -m gpubench.stub_server --port 8011 --max-concurrent 2 &

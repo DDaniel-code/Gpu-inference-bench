@@ -141,12 +141,55 @@ def test_a_cap_in_the_client_moves_the_wait_but_does_not_hide_it(stub):
     assert last.e2e_from_due_s >= 20 / 2 * SERVICE - 0.95 - 0.02
 
 
+def test_the_backlog_is_bounded_and_what_was_dropped_is_counted(stub):
+    """A server far too slow for the load: the client keeps 2 requests open, lets 3 wait, and drops the rest."""
+    url = stub("--ttft-base=0.3", "--token-interval=0.001")
+    times = arrivals.steady(100, 0.4)                                    # 40 requests in 0.4 s, each takes 0.3 s
+    told: dict = {}
+    results, wall = asyncio.run(run_open_loop(url, "stub", openloop.specs_for("short", 40, N_OUT), times,
+                                              max_in_flight=2, max_backlog=3, stats=told))
+    s = openloop.summarize(results, 0.4, wall, backlog_peak=told["backlog_peak"])
+    assert stats(url)["max_active"] <= 2 and s["peak_in_flight"] == 2 and s["backlog_peak"] == told["backlog_peak"] == 3
+    assert s["dropped"] == told["dropped"] > 25 and s["ok"] + s["dropped"] == s["requests"] == 40
+    assert s["timeouts"] == s["other_errors"] == 0 and s["errors"] == s["dropped"]
+    assert s["backlog_at_end"] <= 2 + 3                                  # what is still owed at the end is bounded too
+    lost = [r for r in results if r.dropped]
+    assert all(not r.ok and r.e2e_s is None and r.outcome == "dropped" and "dropped" in r.error for r in lost)
+    assert lost[0].to_record()["outcome"] == "dropped"
+    # a dropped request never reached the server
+    metrics = urllib.request.urlopen(f"{url}/metrics").read().decode()
+    served = next(float(line.split()[-1]) for line in metrics.splitlines() if line.startswith("vllm:request_success_total"))
+    assert served == s["ok"]
+    # the first requests were sent on time, the ones that waited show it
+    assert results[0].send_delay_s < 0.05 and max(r.send_delay_s for r in results if r.ok) > 0.2
+
+
+def test_no_backlog_at_all_sheds_at_once(stub):
+    url = stub("--ttft-base=0.2", "--token-interval=0.001")
+    told: dict = {}
+    results, _ = asyncio.run(run_open_loop(url, "stub", openloop.specs_for("short", 10, N_OUT), arrivals.steady(100, 0.1),
+                                           max_in_flight=3, max_backlog=0, stats=told))
+    assert [r.outcome for r in results] == ["ok"] * 3 + ["dropped"] * 7 and told == {"backlog_peak": 0, "dropped": 7}
+
+
+def test_timeouts_are_counted_apart_from_other_errors(stub):
+    url = stub("--ttft-base=1.0", "--token-interval=0.001")
+    results, wall = asyncio.run(run_open_loop(url, "stub", openloop.specs_for("short", 6, N_OUT), arrivals.steady(20, 0.3),
+                                              request_timeout_s=0.25))
+    s = openloop.summarize(results, 0.3, wall)
+    assert (s["timeouts"], s["dropped"], s["other_errors"], s["ok"]) == (6, 0, 0, 0) and s["backlog_peak"] is None
+    assert all(r.timed_out and r.outcome == "timeout" and 0.2 < r.e2e_s < 0.6 for r in results)
+    refused, wall = asyncio.run(run_open_loop("http://127.0.0.1:9", "stub", openloop.specs_for("short", 3, N_OUT), [0.0, 0.01, 0.02]))
+    s = openloop.summarize(refused, 0.02, wall)
+    assert (s["timeouts"], s["dropped"], s["other_errors"]) == (0, 0, 3)
+
+
 def test_errors_and_mismatched_input(stub):
     url = stub("--fail-over-chars=5000")
     times = arrivals.steady(10, 0.5)
     results, wall = asyncio.run(run_open_loop(url, "stub", openloop.specs_for("medium", len(times), N_OUT), times))
     s = openloop.summarize(results, 0.5, wall, slo_ttft_s=1.0)
-    assert s["ok"] == 0 and s["errors"] == 5 and "HTTP 500" in s["first_error"]
+    assert s["ok"] == 0 and s["errors"] == s["other_errors"] == 5 and "HTTP 500" in s["first_error"]
     assert s["slo"]["share"] == 0.0 and s["ttft_from_due_s"]["p50"] is None
     with pytest.raises(ValueError):
         asyncio.run(run_open_loop(url, "stub", openloop.specs_for("short", 3, N_OUT), [0.0, 0.1]))
@@ -157,7 +200,8 @@ def test_closed_loop_records_keep_their_fields():
     assert not {"t_due", "send_delay_s", "ttft_from_due_s", "e2e_from_due_s"} & set(closed)
     opened = RequestResult(prompt_id="short-000", ok=True, t_start=1.25, ttft_s=0.1, e2e_s=0.5, t_due=1.0).to_record()
     assert (opened["t_due"], opened["send_delay_s"], opened["ttft_from_due_s"], opened["e2e_from_due_s"]) == (1.0, 0.25, 0.35, 0.75)
-    assert set(opened) - set(closed) == {"t_due", "send_delay_s", "ttft_from_due_s", "e2e_from_due_s"}
+    assert set(opened) - set(closed) == {"t_due", "send_delay_s", "ttft_from_due_s", "e2e_from_due_s", "outcome"}
+    assert opened["outcome"] == "ok" and not {"timed_out", "dropped"} & (set(opened) | set(closed))
 
 
 def test_command_line_writes_requests_and_summary(stub, tmp_path):
@@ -172,4 +216,7 @@ def test_command_line_writes_requests_and_summary(stub, tmp_path):
     assert summary == json.loads(done.stdout)
     assert len(records) == summary["requests"] == summary["schedule"]["requests"] == summary["ok"] > 5
     assert summary["schedule"]["pattern"] == "bursts" and summary["slo"]["share"] > 0.9
+    assert summary["limits"] == {"request_timeout_s": 120.0, "max_in_flight": 256, "max_backlog": 1024}
+    assert (summary["timeouts"], summary["dropped"], summary["other_errors"], summary["backlog_peak"]) == (0, 0, 0, 0)
+    assert all(r["outcome"] == "ok" for r in records)
     assert all(r["completion_tokens"] == 8 and r["t_due"] <= r["t_start"] + 0.001 for r in records)

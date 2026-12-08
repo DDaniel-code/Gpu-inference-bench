@@ -51,6 +51,12 @@ class RequestResult:
     error: str | None = None
     text: str = ""
     t_due: float | None = None             # open loop only: when the request was due, same clock as t_start
+    timed_out: bool = False                # the request was sent and got no complete answer within the time limit
+    dropped: bool = False                  # open loop only: never sent, because the client's backlog was full
+
+    @property
+    def outcome(self) -> str:
+        return "ok" if self.ok else "dropped" if self.dropped else "timeout" if self.timed_out else "error"
 
     @property
     def send_delay_s(self) -> float | None:
@@ -71,9 +77,10 @@ class RequestResult:
         d["completion_chars"] = len(text)
         if keep_text:
             d["text"] = text
+        d.pop("timed_out"), d.pop("dropped")
         if d.pop("t_due") is not None:     # closed-loop records keep the fields they always had
             d.update(t_due=self.t_due, send_delay_s=self.send_delay_s,
-                     ttft_from_due_s=self.ttft_from_due_s, e2e_from_due_s=self.e2e_from_due_s)
+                     ttft_from_due_s=self.ttft_from_due_s, e2e_from_due_s=self.e2e_from_due_s, outcome=self.outcome)
         for k in ("t_start", "ttft_s", "e2e_s", "t_last_token_s", "t_due", "send_delay_s", "ttft_from_due_s", "e2e_from_due_s"):
             if d.get(k) is not None:
                 d[k] = round(d[k], 5)
@@ -141,6 +148,7 @@ async def send_one(
                     res.completion_tokens = usage.get("completion_tokens")
     except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError) as exc:
         res.error = f"{type(exc).__name__}: {exc}"[:300]
+        res.timed_out = isinstance(exc, asyncio.TimeoutError)
     t_end = time.perf_counter()
     res.e2e_s = t_end - t0
     res.text = "".join(pieces)
@@ -191,28 +199,53 @@ async def run_open_loop(
     specs: list[RequestSpec],
     arrivals: list[float],
     request_timeout_s: float = 120.0,
-    max_in_flight: int | None = None,
+    max_in_flight: int | None = 256,
+    max_backlog: int | None = 1024,
+    stats: dict | None = None,
 ) -> tuple[list[RequestResult], float]:
     """Send specs[i] at arrivals[i] seconds after the start, whether or not earlier requests have
     returned. Returns (results in arrival order, wall seconds until the last answer).
 
-    `max_in_flight` caps how many requests this client keeps open (to protect the machine it runs
-    on). Requests over the cap wait here instead of in the server, and that wait is in send_delay_s
-    and so in the *_from_due_s latencies. `request_timeout_s` counts from the actual send.
+    An open loop has no natural limit: against a server that has stopped answering, the number of
+    open requests would grow for as long as the schedule lasts. So the client has two limits, and
+    what they did is recorded, never hidden:
+
+    `max_in_flight`  at most this many requests are open. A request that is due while all are in
+                     use waits here, in the client's backlog. That wait is in send_delay_s and so
+                     in the *_from_due_s latencies.
+    `max_backlog`    at most this many requests wait in the backlog. A request that is due while it
+                     is full is dropped: never sent, recorded as failed with dropped=True.
+    `request_timeout_s` counts from the actual send; a request that runs into it has timed_out=True.
+
+    None switches a limit off. `stats`, if given, receives backlog_peak (the most requests that
+    waited in the client at once) and dropped.
     """
     if len(specs) != len(arrivals):
         raise ValueError(f"{len(specs)} requests for {len(arrivals)} arrival times")
     slots = asyncio.Semaphore(max_in_flight) if max_in_flight else None
     timeout = aiohttp.ClientTimeout(total=request_timeout_s)
     connector = aiohttp.TCPConnector(limit=0)
+    waiting = backlog_peak = dropped = 0
     async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
         t_origin = time.perf_counter()
 
         async def one(i: int) -> RequestResult:
+            nonlocal waiting, backlog_peak, dropped
             wait = t_origin + arrivals[i] - time.perf_counter()
             if wait > 0:
                 await asyncio.sleep(wait)
-            if slots is not None:
+            if slots is not None and slots.locked():
+                if max_backlog is not None and waiting >= max_backlog:
+                    dropped += 1
+                    return RequestResult(prompt_id=specs[i].prompt_id, ok=False, t_start=time.perf_counter() - t_origin,
+                                         error="dropped: the client's backlog was full", dropped=True, t_due=arrivals[i])
+                waiting += 1
+                backlog_peak = max(backlog_peak, waiting)
+                try:
+                    await slots.acquire()
+                finally:
+                    waiting -= 1
+            elif slots is not None:
                 await slots.acquire()
             try:
                 res = await send_one(session, base_url, model, specs[i], t_origin)
@@ -224,6 +257,8 @@ async def run_open_loop(
 
         results = await asyncio.gather(*(one(i) for i in range(len(specs))))
         wall = time.perf_counter() - t_origin
+    if stats is not None:
+        stats.update(backlog_peak=backlog_peak, dropped=dropped)
     return list(results), wall
 
 
