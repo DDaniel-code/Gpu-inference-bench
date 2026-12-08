@@ -57,9 +57,11 @@ summary as a slow card.
 1. **The GPU was idle, not slow.** In all 12 spans utilisation was at most 5 %, power fell to 124
    to 126 W and the temperature to 30 to 33 °C (§1). The card answered the sampler every 0.5 s
    throughout.
-2. **The job as a whole was not frozen.** The GPU sampler, which runs in the same job, never
+2. **The node did not stop completely.** The GPU sampler, which runs in the same job, never
    skipped a sample: the longest gap between two samples is 0.50 s (§2). The load generator kept
-   running too.
+   running too. That is all this shows: the sampler's thread got processor time twice a second
+   and the GPU driver answered it. How much processor time the server's processes received, what
+   the disks were doing and what went on inside the server was not recorded.
 3. **It was limited to this one server process.** Before and after, in the same job on the same
    node: 0 spans in 42 and 42 timed repeats (§2).
 4. **The server's front process was late.** vLLM runs as two processes: a front process that
@@ -84,10 +86,10 @@ summary as a slow card.
 |---|---|---|---|---|
 | A | The front process was blocked while writing its log to the network file system. | Its own 10-second timer was late during the stalls (4). It writes one line per request (8). Item 6 is what one would see if the engine had finished its work and the front process was not passing results or new requests on. After the log was moved, the second measurement had no stall and no late line. Slower start-up (379 s against 307 s) could mean slow storage at the time. | The vLLM stages before and after wrote the same 2,585 lines to the same file system without a stall. One clean run on another day is not a controlled comparison. Nothing measured the file system. Anything else that stopped the front process would look the same. | **Plausible, not shown** |
 | B | The engine process itself paused. | The GPU was idle (1). | The records cannot tell this from A: the load generator stores the first token and the end of an answer, not the tokens in between, so it is not known whether answers stopped half-way or were complete and held back. | **Open** |
-| C | The node or the whole job was frozen. | | The sampler and the load generator ran through (2). | **Ruled out** |
+| C | The node or the whole job stopped completely. | | The sampler and the load generator ran through (2). | **Ruled out**, but only the complete stop: a node on which our server got little processor time or slow storage is F |
 | D | The GPU or its driver had a fault, or the card was throttled. | | An idle, cool card is the opposite of throttling (1). Driver error messages are in the kernel log, which a normal user cannot read. | **Unlikely**, not fully excluded |
 | E | GPU kernels were compiled while serving. | | No warning, although the monitor works (7). Stalls also hit the third repeat of cells whose first two had run cleanly. | **Not supported** |
-| F | Another job on the shared node competed for processor time, memory or storage. | The node is shared, and a stall that comes and goes within six minutes fits something external. | No data of any kind: nothing recorded what else ran on the node or how much processor time our processes received. | **Open** |
+| F | Another job on the shared node competed for processor time, memory or storage. | The node is shared, and a stall that comes and goes within six minutes fits something external. | No data of any kind: nothing recorded what else ran on the node or how much processor time our processes received. The sampler running on time (2) does not speak against this: it needs a few milliseconds twice a second. | **Open** |
 
 ## What cannot be concluded
 
