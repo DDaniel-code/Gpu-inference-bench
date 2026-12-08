@@ -21,6 +21,7 @@ version, and the thresholds in [`rules.yaml`](rules.yaml) are starting values.
 | `to_prometheus.py` | Writes the rules as a Prometheus rule file ([`prometheus/alerts.yml`](prometheus/alerts.yml)) and the cases as tests for `promtool`. |
 | `fetch_prometheus.py` | Downloads one pinned release of Prometheus and refuses it unless its checksum is right. |
 | `promtool_check.py` | Runs `promtool` on the translated rules, the cases and three controls, and records the result. |
+| `export.py` | Serves the collector's latest reading on localhost as `gpubench_<signal>`, for a Prometheus in the same job. |
 | `replay.py` | Rebuilds a series from the records of a benchmark stage, so the rules can be run on runs made before the collector existed. |
 
 ```bash
@@ -138,8 +139,11 @@ differently. No rule here does that, and no case showed a difference.
 
 **What the check does not show.** The cases are short, regular series written by hand, with one
 sample per tick and the rules evaluated at every tick. A live Prometheus scrapes at its own
-moments and evaluates at its own interval. For that comparison the collector would have to serve
-its signals as `gpubench_<signal>`; it writes them to a file only.
+moments and evaluates at its own interval. The pieces for that comparison exist and have not run
+with a real Prometheus: the collector can serve its latest reading as `gpubench_<signal>`
+(`export.py`), and `reliability/session.py` starts a Prometheus next to it, on localhost, for the
+length of one session, and sets its alerts beside those of `rules.py`. `ClientErrors` is left out
+there: its two signals come from the load generator's records, not from the collector.
 
 The series in `rules_test.yaml` look like promtool's notation and **count differently**: `1x5` is
 five ticks here and six samples there. The generated tests write every value out, so the short

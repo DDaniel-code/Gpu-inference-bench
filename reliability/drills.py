@@ -242,7 +242,15 @@ def write_report(out: Path, records: list[dict], setup: dict) -> dict:
               f"recovered after {policy['verify_requests']} correct answers in a row.")
     (out / "report.md").write_text(report_md(rep, header))
     return rep
-    return rep
+
+
+def server_plan(path: Path | None) -> dict:
+    """The settings of a plan file that concern how the server is started."""
+    if path is None:
+        return {}
+    import yaml
+    plan = yaml.safe_load(Path(path).read_text())
+    return {key: plan[key] for key in ("vllm_args", "hf") if key in plan}
 
 
 def main() -> int:
@@ -269,6 +277,9 @@ def main() -> int:
     real.add_argument("--start-timeout", type=float, default=30.0, help="seconds a (re)start may take")
     real.add_argument("--limit", type=float, default=60.0, help="seconds to wait for the incident to close")
     real.add_argument("--max-restarts", type=int, default=5)
+    real.add_argument("--plan", type=Path, default=None, help="a plan file (configs/plan_*.yaml): its vllm_args and hf settings are used for the server")
+    real.add_argument("--load-after", type=float, default=12.0, help="seconds the background load goes on after the injection (longer than a recovery takes)")
+    real.add_argument("--load-timeout", type=float, default=5.0, help="seconds a request of the background load may take")
     args = ap.parse_args()
     if args.rewrite_report:
         records = [json.loads(line) for line in (args.out / "incidents.jsonl").read_text().splitlines() if line.strip()]
@@ -278,8 +289,9 @@ def main() -> int:
     policy = Policy(interval_s=args.interval, probe_timeout_s=args.probe_timeout, fail_after=args.fail_after, slow_s=args.slow,
                     verify_requests=args.verify, start_timeout_s=args.start_timeout, max_restarts=args.max_restarts, backoff_s=1.0)
     options = {"engine": args.engine, "model_name": args.model_name, "model_path": args.model_path, "limit_s": args.limit,
-               "plan": {"max_model_len": args.max_model_len},
-               "load_rate": args.load_rate, "hang_s": args.hang, "hold_s": args.hold, "slow_delay_s": args.slow_delay, "seed": args.seed, "load_after_s": 12.0}
+               "plan": {**server_plan(args.plan), "max_model_len": args.max_model_len},
+               "load_rate": args.load_rate, "hang_s": args.hang, "hold_s": args.hold, "slow_delay_s": args.slow_delay, "seed": args.seed,
+               "load_after_s": args.load_after, "load_timeout_s": args.load_timeout}
     rep = run(args.out, args.faults.split(","), args.repeats, policy, options)
     print((args.out / "report.md").read_text())
     return 0 if all(r["recovered"] == r["repeats"] for r in rep.values()) else 1

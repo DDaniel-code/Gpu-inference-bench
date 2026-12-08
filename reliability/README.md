@@ -17,6 +17,7 @@ which is minutes of loading that the stub does not have.
 | `startup.py` | Splits the start of a vLLM server into its parts, from the server's own log. |
 | `gpu_hog.py` | Holds the memory of the job's own GPU for a while (for `memory-held` on a real server). |
 | `drills.py` | Runs fault × repeats, each on a fresh server with steady background load, and writes `incidents.jsonl`, `report.json` and `report.md`. |
+| `session.py` | One recorded session next to one server, with nobody repairing: load at several rates, then a freeze and a kill. What the collector and the alert rules say, and optionally what a Prometheus inside the same job says. |
 
 ```bash
 python -m reliability.drills --out drills/ --repeats 5                    # all five faults on the stub
@@ -26,6 +27,23 @@ python -m reliability.drills --out drills/ --faults kill,hang --repeats 3
 The same command takes `--engine vllm --model-name ... --model-path ...` with longer time limits
 (`--start-timeout`, `--limit`, `--probe-timeout`) for a real server. That path is written and has
 not been tried on a GPU.
+
+## The job that has not run yet
+
+[`cluster/slurm/job_reliability.sbatch`](../cluster/slurm/job_reliability.sbatch) is the first run
+of all of this on a GPU: one job, one card, one real vLLM server. It is written and has been
+tried only as far as a laptop allows (the session and the drills on the stub server, the
+Prometheus handling against a stand-in script). **It has not been submitted.** What it is to answer:
+
+- what vLLM's `/metrics` page really serves in the pinned version (`observability/metrics.yaml`
+  was written from the source code, not from a running server);
+- what the collector records and which alert rules fire while a real server is loaded, frozen
+  (`SIGSTOP`) and killed. On the stub a frozen server is seen as `ServerDown` and not as
+  `GpuIdleWithWork`, because a frozen server does not serve its metrics either;
+- whether a live Prometheus, scraping the collector's readings on localhost, fires the same
+  alerts at the same times as `rules.py` (so far only its test tool has been asked);
+- time to detect and time to recover after `kill`, `hang` and `memory-held` on a real server, and
+  whether a restart on the same node is faster than the first start.
 
 ## The faults
 

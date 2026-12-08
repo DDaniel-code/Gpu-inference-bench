@@ -424,12 +424,15 @@ observability/   collector.py (the server's metrics, the GPU, process states and
                  real server, and no Prometheus server has run yet: see its README.md
 reliability/     faults.py (five faults to inject), supervisor.py (probes with real requests, restarts, checks
                  the recovery), drills.py (fault x repeats, time to detect and to recover, and where the
-                 recovery time went), startup.py (the parts of a vLLM start, from its log); drills run on
-                 the stub server only, not yet on a real server, see its README.md
+                 recovery time went), startup.py (the parts of a vLLM start, from its log), session.py (one
+                 watched session with load, a freeze and a kill); run on the stub server only, not yet on
+                 a real server, see its README.md
 configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
 cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (see its README.md)
+                 job_reliability.sbatch: the first run of observability/ and reliability/ on a GPU; written,
+                 not yet submitted
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,
                  raw/_disturbed/ records kept but not summarised; reliability/stub/ fault drills on the
                  stub server (no GPU)

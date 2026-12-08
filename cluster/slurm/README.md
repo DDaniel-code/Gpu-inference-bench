@@ -50,6 +50,21 @@ nohup cluster/slurm/relay.sh a100 <partition[,partition...]> 00:59:00 > relay-a1
 - The time limit must be longer than the longest stage, or the chain never finishes it. On the cloud
   GPUs the longest stage took 24 minutes (L40S), 69 minutes (A10G) and 101 minutes (L4).
 
+## The reliability job (written, not yet submitted)
+
+```bash
+sbatch --account=<account> --partition=<gpu partition> --time=02:00:00 \
+       --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=reliability-YYYYMMDD cluster/slurm/job_reliability.sbatch
+```
+
+One real vLLM server on one GPU: a watched session (the server's real `/metrics` page, the collector,
+open-loop load at two rates, a freeze and a kill) and then fault drills with the supervisor
+repairing. See [reliability/README.md](../../reliability/README.md). If
+`$GPUBENCH_ROOT/tools/prometheus-*/prometheus` exists (`python -m observability.fetch_prometheus
+--dest $GPUBENCH_ROOT/tools`), a Prometheus server runs inside the job for the length of the
+session: it listens on localhost only, on a port that was free, keeps its data in a temporary
+directory on the node and is stopped before the session ends. It is never started on a login node.
+
 ## What differs from the cloud runs
 
 - The node is shared. The job gets one whole GPU and 4 CPU cores, but other jobs use the same

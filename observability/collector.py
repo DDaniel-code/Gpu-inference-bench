@@ -113,11 +113,14 @@ def write_probe(directory: Path) -> float | None:
 class Collector:
     def __init__(self, server: str | None, out: Path, interval: float = 1.0, pids: list[int] | None = None,
                  probe_dir: Path | None = None, http_timeout: float = 1.0, metrics_map: dict | None = None,
-                 proc_root: Path = Path("/proc"), gpu: bool = True):
+                 proc_root: Path = Path("/proc"), gpu: bool = True, pids_fn=None, export_port: int | None = None):
         self.server, self.out, self.interval = server.rstrip("/") if server else None, Path(out), interval
         self.pids, self.probe_dir, self.http_timeout = pids or [], probe_dir, http_timeout
         self.metrics_map = metrics_map if metrics_map is not None else load_map()
         self.proc_root, self.gpu = Path(proc_root), gpu
+        # pids_fn: asked at every tick, for a server that is restarted and gets new process ids
+        # export_port: also serve the latest reading for a Prometheus on this machine (export.py)
+        self.pids_fn, self.export_port, self.latest, self._exporter = pids_fn, export_port, None, None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -127,9 +130,10 @@ class Collector:
             got = gpumon.query_once()
             values = [gpumon._num(x) for x in got[:4]] if got and len(got) >= 4 else [None] * 4
             row.update(dict(zip(GPU_KEYS, values)))
-        if self.pids and self.proc_root.exists():
+        pids = self.pids_fn() if self.pids_fn else self.pids
+        if (pids or self.pids_fn) and self.proc_root.exists():
             row["procs"] = {}
-            for pid in process_tree(self.pids, self.proc_root):
+            for pid in process_tree(pids, self.proc_root):
                 stat = read_stat(pid, self.proc_root)
                 if stat:
                     row["procs"][str(pid)] = {"name": stat["name"], "state": stat["state"], "cpu_s": stat["cpu_s"]}
@@ -155,7 +159,8 @@ class Collector:
         start, ticks = time.time(), 0
         with open(self.out, "a") as f:
             while not self._stop.is_set() and (duration is None or time.time() - start < duration):
-                f.write(json.dumps(self.sample()) + "\n")
+                self.latest = self.sample()
+                f.write(json.dumps(self.latest) + "\n")
                 f.flush()
                 ticks += 1
                 # the next tick is the next multiple of the interval after now, counted from the start
@@ -164,6 +169,10 @@ class Collector:
         return ticks
 
     def start(self) -> "Collector":
+        if self.export_port:
+            from . import export
+            self._exporter = export.serve(lambda: self.latest, self.export_port)
+            threading.Thread(target=self._exporter.serve_forever, daemon=True).start()
         self._thread = threading.Thread(target=self.run, daemon=True)
         self._thread.start()
         return self
@@ -172,6 +181,9 @@ class Collector:
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=4 * self.http_timeout + 15)
+        if self._exporter:
+            self._exporter.shutdown()
+            self._exporter.server_close()
         if self.probe_dir is not None:
             (self.probe_dir / f".write-probe-{os.getpid()}").unlink(missing_ok=True)
 
