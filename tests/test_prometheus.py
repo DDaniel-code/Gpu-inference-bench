@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from observability import cases, fetch_prometheus as fetch, rules, to_prometheus as prom
+from observability import cases, fetch_prometheus as fetch, promtool_check, rules, to_prometheus as prom
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = rules.load()
@@ -96,6 +96,107 @@ def test_command_writes_rule_file_and_tests(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["alerts.yml", "alerts_test_1s.yml", "alerts_test_500ms.yml"]
     one = yaml.safe_load((tmp_path / "alerts_test_500ms.yml").read_text())
     assert one["tests"][0]["alert_rule_test"][1]["eval_time"] == "500ms"
+
+
+# ---------- the controls and the runner ----------
+
+def test_controls_are_wrong_in_the_one_way_they_say(tmp_path):
+    right = prom.write(tmp_path / "right", CONFIG, CASES)
+    assert right == ["alerts_test_1s.yml", "alerts_test_500ms.yml"]
+    read = lambda d, name: (tmp_path / d / name).read_text()
+    for name in prom.CONTROLS:
+        prom.write(tmp_path / name, CONFIG, CASES, control=name)
+    # narrow-range: only the ranges differ
+    assert "[5s]" in read("narrow-range", "alerts.yml") and "[6s]" not in read("narrow-range", "alerts.yml")
+    assert yaml.safe_load(read("narrow-range", "alerts.yml")) != prom.rule_file(CONFIG)
+    assert read("narrow-range", "alerts_test_1s.yml") == read("right", "alerts_test_1s.yml")
+    # missing-not-stale: only the failed readings differ
+    assert yaml.safe_load(read("missing-not-stale", "alerts.yml")) == prom.rule_file(CONFIG)
+    assert "stale" not in read("missing-not-stale", "alerts_test_1s.yml")
+    assert read("missing-not-stale", "alerts_test_1s.yml").replace(" _", " stale") == read("right", "alerts_test_1s.yml")
+    # wrong-expectation: one check differs
+    a, b = yaml.safe_load(read("wrong-expectation", "alerts_test_1s.yml")), yaml.safe_load(read("right", "alerts_test_1s.yml"))
+    differ = [(x, y) for ta, tb in zip(a["tests"], b["tests"]) for x, y in zip(ta["alert_rule_test"], tb["alert_rule_test"]) if x != y]
+    assert len(differ) == 1 and differ[0][0]["exp_alerts"] and not differ[0][1]["exp_alerts"]
+    # every case a control names exists
+    names = {f"{c['rule']}: {c['case']}" for c in CASES}
+    assert all(set(c["must_fail"] or []) <= names for c in prom.CONTROLS.values())
+
+
+PROMTOOL_OUTPUT = """  FAILED:
+    name: TokensStopped: running requests and no token from second 10 to 21,
+    alertname: TokensStopped, time: 13s, 
+        exp:[], 
+        got:[
+            0:
+              Labels:{alertname="TokensStopped", severity="page"}
+            ]
+
+    name: StorageSlow: one write of 1.5 seconds,
+    alertname: StorageSlow, time: 15s, 
+        exp:[
+            0:
+              Labels:{alertname="StorageSlow", severity="warn"}
+            ], 
+        got:[]
+
+    name: StorageSlow: one write of 1.5 seconds,
+    alertname: StorageSlow, time: 16s, 
+        exp:[], 
+        got:[]
+"""
+
+
+def test_promtool_failures_are_read_from_its_output():
+    got = promtool_check.failures(PROMTOOL_OUTPUT)
+    assert [(f["name"], f["alert"], f["time"]) for f in got] == [
+        ("TokensStopped: running requests and no token from second 10 to 21", "TokensStopped", "13s"),
+        ("StorageSlow: one write of 1.5 seconds", "StorageSlow", "15s"), ("StorageSlow: one write of 1.5 seconds", "StorageSlow", "16s")]
+    assert promtool_check.spans(got) == [("TokensStopped: running requests and no token from second 10 to 21", "at 13s"),
+                                         ("StorageSlow: one write of 1.5 seconds", "at 2 ticks, 15s to 16s")]
+    assert promtool_check.failures("  SUCCESS\n") == []
+
+
+def fake_promtool(tmp_path: Path, body: str) -> str:
+    """A stand-in for promtool: a script that answers by the directory it is run in."""
+    script = tmp_path / "promtool"
+    script.write_text("#!/bin/sh\n" + body)
+    script.chmod(0o755)
+    return str(script)
+
+
+AGREES = """case "$1" in --version) echo "promtool, version 0.0.0 (fake)"; exit 0;; check) echo SUCCESS; exit 0;; esac
+case "$(basename "$PWD")" in
+  main) echo "  SUCCESS"; exit 0;;
+  narrow-range) printf '  FAILED:\n    name: TokensStopped: running requests and no token from second 10 to 21,\n    alertname: TokensStopped, time: 13s, \n    name: StorageSlow: one write of 1.5 seconds,\n    alertname: StorageSlow, time: 15s, \n'; exit 1;;
+  missing-not-stale) printf '  FAILED:\n    name: GpuHot: hot for twenty seconds and then the GPU cannot be read,\n    alertname: GpuHot, time: 35s, \n'; exit 1;;
+  wrong-expectation) printf '  FAILED:\n    name: ServerDown: no answer for ten seconds,\n    alertname: ServerDown, time: 0s, \n'; exit 1;;
+esac
+"""
+
+
+def test_the_runner_passes_only_if_the_tests_pass_and_every_control_is_rejected_where_expected(tmp_path):
+    good = promtool_check.check(fake_promtool(tmp_path, AGREES), tmp_path / "work")
+    assert good["ok"] and good["tests_ok"] and all(c["as_expected"] for c in good["controls"]) and good["cases"] == len(CASES)
+    text = promtool_check.report(good, "2026-01-01 (UTC)")
+    assert "**NO**" not in text and "version 0.0.0 (fake)" in text and "StorageSlow: one write of 1.5 seconds (at 15s)" in text
+
+    accepts_all = 'case "$1" in --version) echo fake;; esac; echo SUCCESS; exit 0\n'      # a promtool that rejects nothing
+    lazy = promtool_check.check(fake_promtool(tmp_path, accepts_all), tmp_path / "work2")
+    assert lazy["tests_ok"] and not lazy["ok"] and not any(c["rejected"] for c in lazy["controls"])
+    assert "**NO**" in promtool_check.report(lazy, "2026-01-01 (UTC)")
+
+    elsewhere = AGREES.replace("StorageSlow: one write of 1.5 seconds,", "StorageSlow: writes of 0.3 seconds,")
+    off = promtool_check.check(fake_promtool(tmp_path, elsewhere), tmp_path / "work3")
+    assert not off["ok"] and [c["as_expected"] for c in off["controls"]] == [False, True, True]
+
+
+def test_the_recorded_promtool_result_matches_the_rules_in_the_repository():
+    text = promtool_check.RESULT.read_text()
+    assert f"({len(CONFIG['rules'])} rules): yes" in text and f"in all {len(CASES)} cases" in text and "**NO**" not in text
+    assert f"version {fetch.VERSION} " in text
+    for name in prom.CONTROLS:
+        assert f"| `{name}` |" in text
 
 
 # ---------- the download ----------

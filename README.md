@@ -419,8 +419,9 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
-                 file and as promtool tests) and fetch_prometheus.py (a pinned release, checksum checked);
-                 not yet run next to a real server, and Prometheus has not run yet: see its README.md
+                 file and as promtool tests), fetch_prometheus.py (a pinned release, checksum checked)
+                 and promtool_check.py (does Prometheus agree with rules.py?); not yet run next to a
+                 real server, and no Prometheus server has run yet: see its README.md
 reliability/     faults.py (five faults to inject), supervisor.py (probes with real requests, restarts, checks
                  the recovery), drills.py (fault x repeats, time to detect and to recover, and where the
                  recovery time went), startup.py (the parts of a vLLM start, from its log); drills run on
@@ -508,10 +509,13 @@ python -m observability.replay results/raw/_disturbed/h200/hermes3-llama3.1-8b__
 ```
 
 The same rules as a Prometheus rule file, with a test for `promtool` at every tick of every case.
-Written and not yet run through Prometheus:
+Prometheus's test tool (3.13.6) has each alert firing at exactly the ticks at which the evaluator
+here has it, in all 33 cases ([result](results/observability/promtool.md)). A Prometheus server has
+not been started yet:
 
 ```bash
 python -m observability.to_prometheus --out prom/    # alerts.yml, alerts_test_1s.yml, alerts_test_500ms.yml
+python -m observability.promtool_check --promtool PATH/promtool    # Linux x86-64, see observability/README.md
 ```
 
 Break a server on purpose and measure how long detection and recovery take

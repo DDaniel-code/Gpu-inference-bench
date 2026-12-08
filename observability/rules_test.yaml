@@ -76,3 +76,4 @@
 
 - {rule: GpuHot, case: 88 degrees for forty seconds, series: {gpu_temp_c: "70x5 88x40 70x5"}, expect: [{fired_at: 35, resolved_at: 45}]}
 - {rule: GpuHot, case: warm, series: {gpu_temp_c: "80x60"}, expect: []}
+- {rule: GpuHot, case: hot for twenty seconds and then the GPU cannot be read, series: {gpu_temp_c: "70x5 88x20 _x20 70x5"}, expect: []}
