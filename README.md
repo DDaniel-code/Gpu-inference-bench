@@ -380,7 +380,9 @@ answer key the same way for every model (`gpubench/quality.py`, `data/quality/RE
   cells on the A40 (largest 11.1 %) and in 5 of 53 on the A100 (largest 9.4 %). On the H200 the vLLM cells stay within 0.7 %; the baseline cells do not (finding 10). One
   H200 stage (Hermes 3) was measured twice: in the first attempt the server stalled for up to 14 s
   with an idle GPU, so that attempt was set aside instead of averaged
-  ([review](incidents/2026-12-04-server-stalls.md); the cause is not established). The same review
+  ([review](incidents/2026-12-04-server-stalls.md), and
+  [as a page with the recording](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html); the
+  cause is not established). The same review
   finds ten shorter stalls of 2.5 to 4 s in the cluster stages that are in the tables, and none on
   AWS: each makes one repeat of a cell slower and lowers that cell's mean by 0.8 to 6.0 %. They
   were left in. The very first H200 job measured nothing at all: another user's server already
@@ -428,6 +430,7 @@ scripts/         verify_summary.py (independent recomputation), readme_tables.py
                  build_site.py (data and animation of the explanation page), incident_evidence.py
                  (evidence tables of the incident reviews)
 incidents/       reviews of the two things that went wrong on the cluster, and their evidence
+                 (one of them as a page: docs/watch.html)
 notes/SPEND.md   what the runs cost
 tests/           harness tests that need no GPU
 docs/            the explanation page (index.html, assets/, data/ generated from results/summary/);
@@ -474,6 +477,7 @@ python -m gpubench.summarize && python -m gpubench.plots
 python scripts/verify_summary.py        # recomputes throughput, percentiles and cost without gpubench/summarize.py
 python scripts/readme_tables.py --check # the tables in this file are the ones the summary gives
 python scripts/build_site.py            # data and animation of the page in docs/ (--check: are they current?)
+python scripts/build_watch.py           # data of docs/watch.html: the recorded stall and the alert rules
 ```
 
 Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the

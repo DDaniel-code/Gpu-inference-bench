@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What it looks like when a GPU server stalls | gpu-inference-bench</title>
+<meta name="description" content="A real recording of an AI server that kept stopping while its GPU sat idle, and the rule that would have raised the alarm two seconds in.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · keeping a server running</p>
+  <h1>What it looks like when a GPU server stalls</h1>
+  <p class="lede">A server can look healthy and still stop working for seconds at a time. Nothing
+    crashes and no error appears: people simply wait. This page replays a <b>real recording</b> of
+    that happening during this project's measurements, and shows the kind of <b>rule</b> that
+    notices it while it happens instead of the next day.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#recording">The recording</a>
+    <a href="#rule">The rule</a>
+    <a href="#rules">All twelve rules</a>
+    <a href="#open">What is not known</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="recording" class="panel" aria-labelledby="recording-h">
+  <p class="step">1 · What happened</p>
+  <h2 id="recording-h">One server, recorded twice</h2>
+  <p class="finding" id="rec-finding"></p>
+  <p class="how">Two things were recorded twice a second. Top: how busy the GPU was. Bottom: how many
+    requests were open, meaning sent and not yet fully answered. As long as requests are open the GPU
+    should be busy. Where it is not, the time is shaded.</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Which recording" id="rec-run"></div>
+    <div class="seg" role="group" aria-label="Which part of the recording" id="rec-zoom"></div>
+  </div>
+
+  <div class="legend" id="rec-legend"></div>
+  <div class="watch-chart" id="rec-chart" tabindex="0" role="img"></div>
+
+  <p class="caption" id="rec-caption"></p>
+  <details class="table-view">
+    <summary>Show every stall as a table</summary>
+    <div class="table-wrap"><table id="rec-table"></table></div>
+  </details>
+</section>
+
+<section id="rule" class="panel" aria-labelledby="rule-h">
+  <p class="step">2 · Noticing it</p>
+  <h2 id="rule-h">One sentence that a computer can check</h2>
+  <p class="finding" id="rule-finding"></p>
+  <p class="how">Nobody watches a chart all day. Instead the people who run a service write down, in
+    advance, what "something is wrong" looks like, and a program checks it every second. This is one
+    such rule, run over the recording above.</p>
+  <div class="tiles" id="rule-tiles"></div>
+  <p class="caption" id="rule-caption"></p>
+</section>
+
+<section id="rules" class="panel" aria-labelledby="rules-h">
+  <p class="step">3 · The set</p>
+  <h2 id="rules-h">All twelve rules</h2>
+  <p class="how">Each rule names one way a server can fail its users. Some call a person at once.
+    Others only leave a note, because they are a warning sign and not yet a failure. Every rule has
+    written test cases: one where it must speak up and one where it must stay quiet.</p>
+  <div class="words" id="rules-list"></div>
+  <h3>What "working" is promised to mean</h3>
+  <ul class="plain" id="objectives"></ul>
+</section>
+
+<section id="open" class="panel" aria-labelledby="open-h">
+  <p class="step">4 · Honesty</p>
+  <h2 id="open-h">What is not known, and what is not built yet</h2>
+  <ul class="plain">
+    <li><b>Why the server stalled is not established.</b> The recording shows that the GPU was idle
+      and that the time was lost in the program that hands work to it. It does not show what held
+      that program. The <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">review</a>
+      lists the explanations, what speaks for and against each, and what would have to be recorded
+      to decide.</li>
+    <li><b>The rules have not run next to a live GPU server yet.</b> They were written afterwards
+      and checked against this recording and against a stand-in server. The recorder that collects
+      the missing signals exists and is tested; its first real run is still to come.</li>
+    <li><b>The alert here is replayed.</b> At the time, a person noticed the problem after the job
+      had ended, by seeing that one of three repeats of the same test had taken several times as
+      long as the other two.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>Built from the raw records in
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
+    <code>scripts/build_watch.py</code>. The rules are in <code>observability/rules.yaml</code>.
+    Back to <a href="index.html">how much the GPU matters</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/watch-data.js"></script>
+<script src="assets/watch.js"></script>
+</body>
+</html>

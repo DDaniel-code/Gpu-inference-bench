@@ -165,3 +165,46 @@ def test_process_state_is_read_for_the_server_and_its_children(tmp_path):
     row = Collector(None, tmp_path / "s.jsonl", pids=[100], proc_root=proc, gpu=False).sample()
     assert {pid: p["state"] for pid, p in row["procs"].items()} == {"100": "S", "101": "R", "102": "D"}
     assert row["procs"]["101"]["cpu_s"] == round(10000 / ticks, 2) and "up" not in row and "gpu_util" not in row
+
+
+# ---------- exporter and dashboard ----------
+
+def test_gpu_exporter_serves_what_nvidia_smi_reports():
+    import urllib.request
+
+    from observability import gpu_exporter
+
+    samples = promtext.parse(gpu_exporter.render())
+    assert promtext.total(samples, "gpubench_gpu_up") == 1
+    assert promtext.total(samples, "gpubench_gpu_utilization_percent", gpu="0") == 87.0
+    assert promtext.total(samples, "gpubench_gpu_memory_used_mib") == 20000.0
+    server = gpu_exporter.serve(0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        port = server.server_address[1]
+        body = urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics").read().decode()
+        assert promtext.total(promtext.parse(body), "gpubench_gpu_temperature_celsius") == 60.0
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/other")
+    finally:
+        server.shutdown()
+
+
+def test_dashboard_queries_only_metrics_that_exist():
+    import json
+    import re
+
+    from observability import gpu_exporter
+
+    dash = json.loads((ROOT / "observability" / "grafana" / "dashboard.json").read_text())
+    known = {name for name, _ in gpu_exporter.METRICS}
+    for spec in load_map().values():
+        known |= {spec["metric"], spec["metric"] + "_total", spec["metric"] + "_bucket"}
+    rule_names = {r["name"] for r in __import__("yaml").safe_load((ROOT / "observability" / "rules.yaml").read_text())["rules"]}
+    assert len(dash["panels"]) == 11 and len({p["id"] for p in dash["panels"]}) == 11
+    for panel in dash["panels"]:
+        for target in panel["targets"]:
+            used = set(re.findall(r"(?:vllm:|gpubench_)[a-z0-9_]+", target["expr"]))
+            assert used and used <= known, (panel["title"], used - known)
+        for name in re.findall(r"rule ([A-Za-z]+)", panel["description"]):
+            assert name in rule_names, (panel["title"], name)
