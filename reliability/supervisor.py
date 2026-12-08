@@ -10,7 +10,12 @@ probes in a row were answered correctly by the new server. Until then it stays o
 restarts are used up it is recorded as not recovered.
 
 Everything is written to a list of events with times, from which the drills compute how long
-detection and recovery took.
+detection and recovery took, and how the recovery time splits into stopping the old processes,
+starting the server, its first correct answer, and the rest of the verification.
+
+The supervisor reads the time, waits and probes only through three functions it is given (`clock`,
+`wait`, `probe_fn`), and stops the server through a fourth (`stop_fn`). The tests replace them, so
+the decisions are checked on a clock that the test moves by hand, not by sleeping.
 """
 from __future__ import annotations
 
@@ -46,6 +51,7 @@ class Incident:
     detected_at: float
     reason: str
     restarts: list[dict] = field(default_factory=list)
+    first_answer_at: float | None = None      # first correct answer after the restart that worked
     recovered_at: float | None = None
     verified_requests: int = 0
     gave_up_at: float | None = None
@@ -53,6 +59,26 @@ class Incident:
     @property
     def open(self) -> bool:
         return self.recovered_at is None and self.gave_up_at is None
+
+    def phases(self, injected_at: float | None = None) -> dict | None:
+        """Where the time until recovery went, in seconds; the parts add up to the whole.
+
+          detect_s          the fault happened -> the supervisor declared the server failed
+          failed_starts_s   restarts that did not come up, and the pauses after them
+          stop_s            killing the old processes (on a GPU: until its memory is free again)
+          start_s           starting the server until it reports ready (for a real model: mostly loading)
+          first_answer_s    ready -> the first correct answer to a real request
+          verify_s          that answer -> the last of the answers required to call it recovered
+        """
+        if self.recovered_at is None or self.first_answer_at is None or not self.restarts or not self.restarts[-1]["ok"]:
+            return None
+        last = self.restarts[-1]
+        ready = last["started_at"] + last["stop_s"] + last["start_s"]
+        start = self.first_failure_at if injected_at is None else injected_at
+        parts = {"detect_s": self.detected_at - start, "failed_starts_s": last["started_at"] - self.detected_at,
+                 "stop_s": last["stop_s"], "start_s": last["start_s"],
+                 "first_answer_s": self.first_answer_at - ready, "verify_s": self.recovered_at - self.first_answer_at}
+        return {k: round(v, 3) for k, v in parts.items()}
 
 
 def probe(base_url: str, model: str, timeout_s: float) -> tuple[bool, float, str | None]:
@@ -93,26 +119,32 @@ def force_stop(server: Server) -> None:
 
 
 class Supervisor:
-    def __init__(self, server: Server, policy: Policy | None = None, log_dir: Path | None = None):
+    def __init__(self, server: Server, policy: Policy | None = None, log_dir: Path | None = None, *,
+                 clock=time.time, wait=None, probe_fn=probe, stop_fn=force_stop):
         self.server, self.policy = server, policy or Policy()
         self.log_dir = Path(log_dir) if log_dir else server.log_path.parent
         self.events: list[dict] = []
         self.incidents: list[Incident] = []
         self.probes = 0
+        self.done = False                      # True once it has given up: nothing more will be tried
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._starts = 0
+        self._failures, self._first_failure, self._good = 0, None, 0
+        self.clock, self.probe_fn, self.stop_fn = clock, probe_fn, stop_fn
+        self.wait = wait if wait is not None else self._stop.wait
 
     def note(self, kind: str, **more) -> None:
-        self.events.append({"t": round(time.time(), 3), "kind": kind, **more})
+        self.events.append({"t": round(self.clock(), 3), "kind": kind, **more})
 
     def current(self) -> Incident | None:
         return self.incidents[-1] if self.incidents and self.incidents[-1].open else None
 
     def _restart(self, incident: Incident) -> bool:
-        started = time.time()
+        started = self.clock()
         self.note("restart_started", attempt=len(incident.restarts) + 1)
-        force_stop(self.server)
+        self.stop_fn(self.server)
+        stopped = self.clock()
         self._starts += 1
         self.server.log_path = self.log_dir / f"server-restart-{self._starts}.log"
         try:
@@ -120,51 +152,65 @@ class Supervisor:
             ok, error = True, None
         except RuntimeError as exc:
             ok, error = False, str(exc)[:300]
-            force_stop(self.server)
-        incident.restarts.append({"started_at": round(started, 3), "seconds": round(time.time() - started, 3), "ok": ok, "error": error})
+        ready = self.clock()
+        if not ok:
+            self.stop_fn(self.server)
+        incident.restarts.append({"started_at": round(started, 3), "stop_s": round(stopped - started, 3), "start_s": round(ready - stopped, 3),
+                                  "ok": ok, "error": error, "log": self.server.log_path.name})
         self.note("restart_ok" if ok else "restart_failed", error=error)
         return ok
 
-    def run(self) -> None:
+    def step(self) -> float | None:
+        """One round: look at the server, decide, act. Returns the seconds to wait before the next
+        round, or None when the supervisor has given up."""
         p = self.policy
-        failures, first_failure, good = 0, None, 0
+        tick = self.clock()
+        incident = self.current()
+        exited = not self.server.alive()
+        ok, seconds, reason = (False, 0.0, "process exited") if exited else self.probe_fn(self.server.base_url, self.server.model_name, p.probe_timeout_s)
+        self.probes += 1
+        if ok and p.slow_s is not None and seconds > p.slow_s:
+            ok, reason = False, f"slow ({seconds:.1f} s)"
+        now = self.clock()
+        if ok:
+            self._failures, self._first_failure = 0, None
+            if incident is not None:
+                self._good += 1
+                if incident.first_answer_at is None:
+                    incident.first_answer_at = now
+                if self._good >= p.verify_requests:
+                    incident.recovered_at, incident.verified_requests = now, self._good
+                    self.note("recovered", verified_requests=self._good)
+            return max(0.0, p.interval_s - (self.clock() - tick))
+        self._good = 0
+        self._failures += 1
+        self._first_failure = self._first_failure or tick
+        self.note("probe_failed", reason=reason, seconds=round(seconds, 3))
+        failed = exited or self._failures >= p.fail_after
+        if incident is None and failed:
+            incident = Incident(first_failure_at=self._first_failure, detected_at=now, reason=reason)
+            self.incidents.append(incident)
+            self.note("detected", reason=reason)
+        if incident is not None and failed:
+            incident.first_answer_at = None                # an answer before this failure does not count
+            if len(incident.restarts) >= p.max_restarts:
+                incident.gave_up_at = now
+                self.note("gave_up", restarts=len(incident.restarts))
+                self.done = True                           # restarting did not help: this needs a person
+                return None
+            if self._restart(incident):
+                self._failures, self._first_failure = 0, None
+                return 0.0                                 # probe the new server at once
+            return p.backoff_s
+        return max(0.0, p.interval_s - (self.clock() - tick))
+
+    def run(self) -> None:
         while not self._stop.is_set():
-            tick = time.time()
-            incident = self.current()
-            exited = not self.server.alive()
-            ok, seconds, reason = (False, 0.0, "process exited") if exited else probe(self.server.base_url, self.server.model_name, p.probe_timeout_s)
-            self.probes += 1
-            if ok and p.slow_s is not None and seconds > p.slow_s:
-                ok, reason = False, f"slow ({seconds:.1f} s)"
-            now = time.time()
-            if ok:
-                failures, first_failure = 0, None
-                if incident is not None:
-                    good += 1
-                    if good >= p.verify_requests:
-                        incident.recovered_at, incident.verified_requests = now, good
-                        self.note("recovered", verified_requests=good)
-            else:
-                good = 0
-                failures += 1
-                first_failure = first_failure or tick
-                self.note("probe_failed", reason=reason, seconds=round(seconds, 3))
-                if incident is None and (exited or failures >= p.fail_after):
-                    incident = Incident(first_failure_at=first_failure, detected_at=now, reason=reason)
-                    self.incidents.append(incident)
-                    self.note("detected", reason=reason)
-                if incident is not None and (exited or failures >= p.fail_after):
-                    if len(incident.restarts) >= p.max_restarts:
-                        incident.gave_up_at = now
-                        self.note("gave_up", restarts=len(incident.restarts))
-                        return                        # restarting did not help: this needs a person
-                    elif self._restart(incident):
-                        failures, first_failure = 0, None
-                        continue                      # probe the new server at once
-                    else:
-                        self._stop.wait(p.backoff_s)
-                        continue
-            self._stop.wait(max(0.0, p.interval_s - (time.time() - tick)))
+            pause = self.step()
+            if pause is None:
+                return
+            if pause > 0:
+                self.wait(pause)
 
     def start(self) -> "Supervisor":
         self._thread = threading.Thread(target=self.run, daemon=True)

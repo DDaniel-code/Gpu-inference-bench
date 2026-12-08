@@ -121,10 +121,7 @@ def test_every_fault_is_detected_and_the_server_recovers(tmp_path, fault, reason
     assert record["restarts_failed"] >= failed_restarts and record["restarts"] == record["restarts_failed"] + 1
     kinds = [e["kind"] for e in record["events"]]
     assert kinds.index("detected") < kinds.index("restart_started") < kinds.index("restart_ok") < kinds.index("recovered")
-    if fault in ("hang", "slow"):                     # a server that is alive: only requests show the fault, and only after two of them
-        assert record["mttd_s"] >= 2 * (FAST["slow_s"] if fault == "slow" else FAST["probe_timeout_s"]) - 0.05
-    if fault == "kill":
-        assert record["mttd_s"] <= FAST["interval_s"] + 0.3
+    # how long detection takes in each case is checked exactly, on a clock moved by hand, in test_supervisor_logic.py
     assert 0 <= record["phase_s"] <= FAST["interval_s"]
 
 
@@ -186,7 +183,8 @@ def test_recovery_counts_from_the_restart_that_worked(server):
     incident = wait_closed(supervisor)
     supervisor.stop()
     assert incident.recovered_at and len(incident.restarts) == 2 and incident.verified_requests == 3
-    assert incident.recovered_at > incident.restarts[1]["started_at"] + incident.restarts[1]["seconds"]
+    second = incident.restarts[1]
+    assert incident.recovered_at > incident.first_answer_at >= second["started_at"] + second["stop_s"] + second["start_s"]
 
 
 def test_gives_up_when_the_server_cannot_be_started(tmp_path):
