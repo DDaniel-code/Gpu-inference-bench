@@ -55,7 +55,9 @@ if command -v nvidia-smi >/dev/null 2>&1; then
     echo "   $field: $answer"
   done
   show "rows of memory replaced after errors" nvidia-smi --query-remapped-rows=remapped_rows.correctable,remapped_rows.uncorrectable,remapped_rows.pending,remapped_rows.failure --format=csv
-  BUS=$($LIMIT nvidia-smi --query-gpu=pci.bus_id --format=csv,noheader 2>/dev/null | head -1 | tr 'A-F' 'a-f' | sed -E 's/^0000//')
+  # 00000000:C1:00.0 from nvidia-smi is 0000:c1:00.0 in /sys; anything else (an error text) is no bus id
+  BUS=$($LIMIT nvidia-smi --query-gpu=pci.bus_id --format=csv,noheader 2>/dev/null | head -1 | tr 'A-F' 'a-f' |
+        grep -E '^[0-9a-f]{4,8}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]$' | sed -E 's/^0000([0-9a-f]{4}:)/\1/')
 else
   echo "nvidia-smi: not on the PATH"
   BUS=""

@@ -41,6 +41,16 @@ esac
     assert "   pcie.link.gen.current: 4" in text
     assert "   power.limit: Field is not a valid field to query." in text      # one unknown field costs only itself
     assert (tmp_path / "out" / "nvidia-smi-q.txt").read_text().strip() == "full report"
+    assert "bus id '0000:c1:00.0'" in text or "/sys/bus/pci/devices/0000:c1:00.0/" in text   # written the way /sys writes it
+
+
+def test_an_error_text_is_not_taken_for_a_bus_id(tmp_path):
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    fake = tools / "nvidia-smi"
+    fake.write_text("#!/bin/sh\necho 'NVIDIA-SMI has failed because it could not communicate with the driver.'\nexit 9\n")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    assert "no PCI directory for the card (bus id '')" in run(tmp_path / "out", f"{tools}:/usr/bin:/bin")
 
 
 def test_serial_numbers_are_only_tested_for_readability():
