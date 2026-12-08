@@ -78,8 +78,11 @@
       recover will be loading time. The time to notice should carry over, because it depends on the
       watcher and not on the server. Neither has been measured on a GPU yet.</li>
     <li><b>Only two of the five faults can be made on a real server today.</b> Killing and freezing
-      work on any program. Errors, slow answers and a start that fails are switches built into the
-      stand-in; making them on a real server needs tools this project does not have yet.</li>
+      work on any program. Errors and slow answers are switches built into the stand-in; making
+      them on a real server needs a tool this project does not have. For the last fault the tool
+      exists (a small program that takes the memory of the GPU for a while) and has not been tried
+      on a GPU. That fault is a restart that finds the memory taken; it is not a server that runs
+      out of memory while it works.</li>
     <li><b>The supervisor knows one remedy.</b> It restarts. It does not look for the cause, it does
       not tell a person, and when restarting does not help it stops and records that it gave up.</li>
     <li><b>The faults are clean.</b> Each drill has one fault, at a known moment, on a server that was

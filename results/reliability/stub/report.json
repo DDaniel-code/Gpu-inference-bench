@@ -30,38 +30,46 @@
       "recovered": 5,
       "gave_up": 0,
       "mttd_s": {
-        "min": 0.01,
-        "median": 0.06,
-        "max": 0.4,
+        "min": 0.04,
+        "median": 0.22,
+        "max": 0.5,
         "values": [
-          0.01,
-          0.06,
-          0.4,
-          0.03,
+          0.5,
+          0.09,
+          0.39,
+          0.04,
           0.22
         ]
       },
       "mttr_s": {
-        "min": 1.49,
-        "median": 1.55,
-        "max": 1.88,
+        "min": 1.66,
+        "median": 1.77,
+        "max": 2.07,
         "values": [
-          1.49,
-          1.55,
-          1.88,
-          1.51,
-          1.71
+          2.07,
+          1.66,
+          1.95,
+          1.7,
+          1.77
         ]
       },
       "restarts_failed": 0,
+      "phases_s": {
+        "detect_s": 0.22,
+        "failed_starts_s": 0.0,
+        "stop_s": 0.0,
+        "start_s": 0.53,
+        "first_answer_s": 0.02,
+        "verify_s": 1.01
+      },
       "reasons": [
         "process exited"
       ],
-      "requests_due_during_incidents": 83,
-      "requests_failed_during_incidents": 28,
+      "requests_due_during_incidents": 90,
+      "requests_failed_during_incidents": 35,
       "requests_failed_before_injection": 3,
       "requests_failed_after_recovery": 0,
-      "requests_due_after_recovery": 514
+      "requests_due_after_recovery": 507
     },
     "hang": {
       "repeats": 5,
@@ -69,38 +77,46 @@
       "recovered": 5,
       "gave_up": 0,
       "mttd_s": {
-        "min": 4.07,
-        "median": 4.14,
+        "min": 4.08,
+        "median": 4.12,
         "max": 4.44,
         "values": [
-          4.07,
+          4.08,
           4.44,
+          4.1,
           4.12,
-          4.14,
-          4.42
+          4.39
         ]
       },
       "mttr_s": {
-        "min": 5.56,
-        "median": 5.62,
-        "max": 5.92,
+        "min": 5.58,
+        "median": 5.67,
+        "max": 5.95,
         "values": [
-          5.56,
-          5.92,
-          5.6,
-          5.62,
-          5.9
+          5.65,
+          5.9,
+          5.67,
+          5.58,
+          5.95
         ]
       },
       "restarts_failed": 0,
+      "phases_s": {
+        "detect_s": 4.12,
+        "failed_starts_s": 0.0,
+        "stop_s": 0.0,
+        "start_s": 0.52,
+        "first_answer_s": 0.02,
+        "verify_s": 1.01
+      },
       "reasons": [
         "timeout"
       ],
-      "requests_due_during_incidents": 288,
-      "requests_failed_during_incidents": 233,
+      "requests_due_during_incidents": 287,
+      "requests_failed_during_incidents": 234,
       "requests_failed_before_injection": 2,
       "requests_failed_after_recovery": 0,
-      "requests_due_after_recovery": 310
+      "requests_due_after_recovery": 311
     },
     "errors": {
       "repeats": 5,
@@ -108,30 +124,38 @@
       "recovered": 5,
       "gave_up": 0,
       "mttd_s": {
-        "min": 0.56,
-        "median": 0.85,
-        "max": 0.97,
+        "min": 0.53,
+        "median": 0.84,
+        "max": 0.94,
         "values": [
-          0.56,
-          0.85,
+          0.53,
+          0.84,
           0.62,
-          0.87,
-          0.97
+          0.85,
+          0.94
         ]
       },
       "mttr_s": {
-        "min": 2.08,
-        "median": 2.35,
-        "max": 2.46,
+        "min": 2.09,
+        "median": 2.41,
+        "max": 2.5,
         "values": [
-          2.08,
-          2.35,
-          2.1,
-          2.35,
-          2.46
+          2.09,
+          2.41,
+          2.18,
+          2.42,
+          2.5
         ]
       },
       "restarts_failed": 0,
+      "phases_s": {
+        "detect_s": 0.84,
+        "failed_starts_s": 0.0,
+        "stop_s": 0.0,
+        "start_s": 0.53,
+        "first_answer_s": 0.02,
+        "verify_s": 1.01
+      },
       "reasons": [
         "HTTP 500"
       ],
@@ -147,77 +171,93 @@
       "recovered": 5,
       "gave_up": 0,
       "mttd_s": {
-        "min": 3.09,
-        "median": 3.48,
-        "max": 3.53,
+        "min": 3.08,
+        "median": 3.47,
+        "max": 3.54,
         "values": [
-          3.48,
-          3.37,
-          3.53,
-          3.51,
-          3.09
+          3.47,
+          3.35,
+          3.54,
+          3.49,
+          3.08
         ]
       },
       "mttr_s": {
         "min": 4.54,
-        "median": 4.97,
-        "max": 5.01,
+        "median": 4.94,
+        "max": 5.05,
         "values": [
-          4.97,
-          4.86,
-          5.01,
-          4.98,
+          4.94,
+          4.92,
+          5.02,
+          5.05,
           4.54
         ]
       },
       "restarts_failed": 0,
+      "phases_s": {
+        "detect_s": 3.47,
+        "failed_starts_s": 0.0,
+        "stop_s": 0.01,
+        "start_s": 0.45,
+        "first_answer_s": 0.02,
+        "verify_s": 1.01
+      },
       "reasons": [
         "slow"
       ],
-      "requests_due_during_incidents": 244,
-      "requests_failed_during_incidents": 97,
+      "requests_due_during_incidents": 246,
+      "requests_failed_during_incidents": 95,
       "requests_failed_before_injection": 0,
       "requests_failed_after_recovery": 0,
-      "requests_due_after_recovery": 354
+      "requests_due_after_recovery": 352
     },
-    "start-failure": {
+    "memory-held": {
       "repeats": 5,
       "detected": 5,
       "recovered": 5,
       "gave_up": 0,
       "mttd_s": {
-        "min": 0.07,
-        "median": 0.16,
-        "max": 0.4,
+        "min": 0.17,
+        "median": 0.28,
+        "max": 0.32,
         "values": [
-          0.23,
-          0.14,
-          0.4,
-          0.16,
-          0.07
+          0.17,
+          0.28,
+          0.32,
+          0.17,
+          0.28
         ]
       },
       "mttr_s": {
-        "min": 6.21,
-        "median": 6.87,
-        "max": 7.19,
+        "min": 6.33,
+        "median": 6.35,
+        "max": 7.65,
         "values": [
-          7.19,
-          7.11,
-          6.87,
-          6.21,
-          6.24
+          6.35,
+          6.34,
+          6.38,
+          7.65,
+          6.33
         ]
       },
-      "restarts_failed": 15,
+      "restarts_failed": 16,
+      "phases_s": {
+        "detect_s": 0.28,
+        "failed_starts_s": 4.59,
+        "stop_s": 0.0,
+        "start_s": 0.53,
+        "first_answer_s": 0.02,
+        "verify_s": 1.01
+      },
       "reasons": [
         "process exited"
       ],
-      "requests_due_during_incidents": 335,
-      "requests_failed_during_incidents": 281,
-      "requests_failed_before_injection": 1,
+      "requests_due_during_incidents": 329,
+      "requests_failed_during_incidents": 276,
+      "requests_failed_before_injection": 2,
       "requests_failed_after_recovery": 0,
-      "requests_due_after_recovery": 263
+      "requests_due_after_recovery": 267
     }
   }
 }

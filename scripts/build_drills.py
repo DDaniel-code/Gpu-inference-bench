@@ -25,8 +25,8 @@ FAULTS = {
     "hang": ("The program freezes", "The server is frozen in place. It still exists and holds its memory, and answers nothing."),
     "errors": ("Every answer is an error", "The server stays up and replies to every request with an error message."),
     "slow": ("Answers come too late", "Every answer starts {slow_delay_s:g} seconds later than it should. Nothing is refused."),
-    "start-failure": ("It ends and cannot restart", "The program is ended, and for {hold_s:g} seconds every attempt to start it "
-                                                    "again fails, as when something else holds the GPU's memory."),
+    "memory-held": ("It ends, and its memory is taken", "The program is ended, and for {hold_s:g} seconds every attempt to start it again "
+                                                         "fails, as it would while another program holds the GPU's memory."),
 }
 NOTICED = {
     "process exited": ("the program was gone", "program gone"),
@@ -38,6 +38,14 @@ NOTICED = {
 
 def sec(x: float | None) -> str | None:
     return None if x is None else f"{x:.1f}"
+
+
+def parts(phases: dict | None) -> dict:
+    """The repair in three pieces a reader can follow: restarts that failed, the restart that worked, checking it."""
+    if not phases:
+        return {"failed_text": None, "restart_text": None, "check_text": None}
+    return {"failed_text": sec(phases["failed_starts_s"]) if phases["failed_starts_s"] >= 0.05 else None,
+            "restart_text": sec(phases["stop_s"] + phases["start_s"]), "check_text": sec(phases["first_answer_s"] + phases["verify_s"])}
 
 
 def median(values: list[float]) -> float | None:
@@ -61,7 +69,7 @@ def build() -> dict:
             "mttd": median([r["mttd_s"] for r in mine if r["mttd_s"] is not None]),
             "mttr": median([r["mttr_s"] for r in mine if r["mttr_s"] is not None]),
             "runs": [{"mttd": r["mttd_s"], "mttr": r["mttr_s"], "mttd_text": sec(r["mttd_s"]), "mttr_text": sec(r["mttr_s"]),
-                      "restarts_failed": r["restarts_failed"],
+                      "restarts_failed": r["restarts_failed"], **parts(r.get("phases")),
                       "due": r["load"]["due_during_incident"] if "load" in r else None,
                       "failed": r["load"]["failed_during_incident"] if "load" in r else None} for r in mine],
         })

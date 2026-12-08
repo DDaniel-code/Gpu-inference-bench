@@ -75,7 +75,8 @@ class Incident:
         last = self.restarts[-1]
         ready = last["started_at"] + last["stop_s"] + last["start_s"]
         start = self.first_failure_at if injected_at is None else injected_at
-        parts = {"detect_s": self.detected_at - start, "failed_starts_s": last["started_at"] - self.detected_at,
+        # the restart begins in the round that detects the failure; times in the record are rounded to a millisecond
+        parts = {"detect_s": self.detected_at - start, "failed_starts_s": max(0.0, last["started_at"] - self.detected_at),
                  "stop_s": last["stop_s"], "start_s": last["start_s"],
                  "first_answer_s": self.first_answer_at - ready, "verify_s": self.recovered_at - self.first_answer_at}
         return {k: round(v, 3) for k, v in parts.items()}

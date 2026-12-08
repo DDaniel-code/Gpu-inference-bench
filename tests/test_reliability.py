@@ -1,5 +1,6 @@
 """Fault drills on the stub server: every fault is noticed, acted on, and the recovery is checked with real requests."""
 import json
+import os
 import subprocess
 import sys
 import time
@@ -67,7 +68,7 @@ def test_stub_refuses_to_start_while_the_marker_exists(tmp_path):
     marker.write_text("x")
     run = subprocess.run([sys.executable, "-m", "gpubench.stub_server", "--port", "1", f"--fail-start-file={marker}"],
                          cwd=ROOT, capture_output=True, text=True, timeout=20)
-    assert run.returncode == 1 and "out of memory" in run.stdout + run.stderr
+    assert run.returncode == 1 and "memory is held by another process" in run.stdout + run.stderr
 
 
 # ---------- the probe ----------
@@ -110,7 +111,7 @@ def test_one_bad_probe_is_not_an_incident(server):
 
 
 @pytest.mark.parametrize("fault, reason, failed_restarts", [
-    ("kill", "process exited", 0), ("hang", "timeout", 0), ("errors", "HTTP 500", 0), ("slow", "slow", 0), ("start-failure", "process exited", 1),
+    ("kill", "process exited", 0), ("hang", "timeout", 0), ("errors", "HTTP 500", 0), ("slow", "slow", 0), ("memory-held", "process exited", 1),
 ])
 def test_every_fault_is_detected_and_the_server_recovers(tmp_path, fault, reason, failed_restarts):
     record = drills.one_repeat(fault, 0, tmp_path / fault, Policy(**FAST), OPTIONS)
@@ -118,6 +119,10 @@ def test_every_fault_is_detected_and_the_server_recovers(tmp_path, fault, reason
     assert record["reason"].startswith(reason), record["reason"]
     assert 0 <= record["mttd_s"] < record["mttr_s"] < 20 and record["repair_s"] == pytest.approx(record["mttr_s"] - record["mttd_s"], abs=0.01)
     assert record["verified_requests"] == 3
+    phases = record["phases"]
+    assert set(phases) == set(drills.PHASES) and all(v >= 0 for v in phases.values())
+    assert sum(phases.values()) == pytest.approx(record["mttr_s"], abs=0.01)                # the parts are the whole
+    assert phases["detect_s"] == pytest.approx(record["mttd_s"], abs=0.002) and (phases["failed_starts_s"] > 0.5) == (fault == "memory-held")
     assert record["restarts_failed"] >= failed_restarts and record["restarts"] == record["restarts_failed"] + 1
     kinds = [e["kind"] for e in record["events"]]
     assert kinds.index("detected") < kinds.index("restart_started") < kinds.index("restart_ok") < kinds.index("recovered")
@@ -188,10 +193,11 @@ def test_recovery_counts_from_the_restart_that_worked(server):
 
 
 def test_gives_up_when_the_server_cannot_be_started(tmp_path):
-    record = drills.one_repeat("start-failure", 0, tmp_path / "w", Policy(**{**FAST, "max_restarts": 2}), {**OPTIONS, "hold_s": 30.0, "limit_s": 15.0})
+    record = drills.one_repeat("memory-held", 0, tmp_path / "w", Policy(**{**FAST, "max_restarts": 2}), {**OPTIONS, "hold_s": 30.0, "limit_s": 15.0})
     assert record["detected"] and not record["recovered"] and record["gave_up"]
     assert record["mttr_s"] is None and record["restarts"] == record["restarts_failed"] == 2
-    assert "out of memory" in [e for e in record["events"] if e["kind"] == "restart_failed"][0]["error"]
+    assert "memory is held by another process" in [e for e in record["events"] if e["kind"] == "restart_failed"][0]["error"]
+    assert record["phases"] is None and [r["ok"] for r in record["restart_log"]] == [False, False]
 
 
 # ---------- what the users saw ----------
@@ -211,6 +217,8 @@ def test_background_load_shows_the_outage_and_nothing_fails_after_recovery(tmp_p
 def record(fault, mttd, mttr, **more):
     base = {"fault": fault, "detected": mttd is not None, "recovered": mttr is not None, "gave_up": mttd is not None and mttr is None,
             "mttd_s": mttd, "mttr_s": mttr, "reason": "timeout (x)" if mttd is not None else None, "restarts_failed": 0}
+    if mttr is not None:
+        base["phases"] = {"detect_s": mttd, "failed_starts_s": 0.0, "stop_s": 0.1, "start_s": mttr - mttd - 1.1, "first_answer_s": 0.0, "verify_s": 1.0}
     return {**base, **more}
 
 
@@ -224,10 +232,12 @@ def test_report_gives_distributions_and_counts():
     assert hang["mttd_s"] == {"min": 2.0, "median": 2.1, "max": 2.2, "values": [2.0, 2.2, 2.1]}
     assert hang["mttr_s"]["values"] == [4.0, 9.0] and hang["reasons"] == ["timeout"]
     assert (hang["requests_failed_during_incidents"], hang["requests_due_during_incidents"], hang["requests_failed_before_injection"]) == (14, 20, 2)
-    assert rep["kill"]["detected"] == 0 and rep["kill"]["mttd_s"] is None
+    assert rep["kill"]["detected"] == 0 and rep["kill"]["mttd_s"] is None and rep["kill"]["phases_s"] is None
+    assert hang["phases_s"] == {"detect_s": 2.1, "failed_starts_s": 0.0, "stop_s": 0.1, "start_s": 3.3, "first_answer_s": 0.0, "verify_s": 1.0}
     text = drills.report_md(rep, "Header.")
     assert text.startswith("Header.\n\n| Fault |") and "| hang | 3 | 3 | 2 | 2.10 (2.00 to 2.20) | 6.50 (4.00 to 9.00) | 2 | timeout | 14 of 20 | 0 of 60 |" in text
     assert "| kill | 1 | 0 | 0 | none | none | 0 | not detected | 0 of 0 | 0 of 0 |" in text
+    assert "| hang | 2.10 | 0.00 | 0.10 | 3.30 | 0.00 | 1.00 |" in text and text.count("| kill |") == 1
 
 
 def test_drills_from_the_command_line(tmp_path):
@@ -246,3 +256,64 @@ def test_faults_that_need_the_stub_are_refused_on_a_real_engine(tmp_path, monkey
     with pytest.raises(ValueError, match="needs the stub"):
         monkeypatch.setattr(Server, "start", lambda self, timeout_s=0: pytest.fail("the server must not be started"))
         drills.one_repeat("errors", 0, tmp_path / "w", Policy(**FAST), {"engine": "vllm", "model_name": "m", "model_path": "/models/m", "plan": {}})
+
+
+# ---------- the process that holds the GPU's memory (dry run: no GPU here) ----------
+
+def hog(tmp_path, *args):
+    state = tmp_path / "hog.state"
+    proc = subprocess.Popen([sys.executable, "-m", "reliability.gpu_hog", "--dry-run", "--state-file", str(state), *args], cwd=ROOT)
+    return proc, state
+
+
+def test_memory_holder_holds_for_the_set_time_and_ends_by_itself(tmp_path):
+    proc, state = hog(tmp_path, "--hold", "0.6")
+    t0 = time.time()
+    assert proc.wait(timeout=20) == 0 and state.read_text().strip() == "released"
+    assert time.time() - t0 >= 0.6
+
+
+def test_memory_holder_ends_at_its_time_limit_even_while_holding(tmp_path):
+    proc, state = hog(tmp_path, "--hold", "60", "--max-life", "0.5")
+    assert proc.wait(timeout=20) == 0 and state.read_text().strip() == "released"
+
+
+def test_memory_holder_ends_when_the_process_that_started_it_is_gone(tmp_path):
+    state = tmp_path / "hog.state"
+    code = ("import subprocess, sys, time; "
+            f"p = subprocess.Popen([sys.executable, '-m', 'reliability.gpu_hog', '--dry-run', '--hold', '60', '--state-file', {str(state)!r}]); "
+            "print(p.pid, flush=True); time.sleep(1.0)")                      # the parent exits without stopping it
+    parent = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    pid = int(parent.stdout.split()[0])
+    t0 = time.time()
+    while time.time() - t0 < 10:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        os.kill(pid, 9)
+        raise AssertionError("the memory holder outlived the process that started it")
+    assert state.read_text().strip() == "released"
+
+
+def test_memory_holder_refuses_more_than_one_card():
+    from reliability import gpu_hog
+
+    assert gpu_hog.one_card_or_reason(1) is None
+    assert "no GPU" in gpu_hog.one_card_or_reason(0) and "2 GPUs are visible" in gpu_hog.one_card_or_reason(2)
+
+
+def test_the_fault_always_removes_its_memory_holder(tmp_path):
+    fault = faults.MemoryHeld(tmp_path / "held", hold_s=60.0, arm_timeout_s=20.0, hog_args=["--dry-run"])
+    fault.start_hog()
+    assert fault.hog.poll() is None and fault.hog_state() in ("armed", "holding")
+    fault.clear(server=None)
+    assert fault.hog.poll() is not None and fault.hog_state() == "released"
+    fault.clear(server=None)                                                   # ending it twice is harmless
+    # one that never gets ready is ended and reported, not left behind
+    broken = faults.MemoryHeld(tmp_path / "held2", hold_s=1.0, arm_timeout_s=20.0, hog_args=["--no-such-option"])
+    with pytest.raises(RuntimeError, match="did not get ready"):
+        broken.start_hog()
+    assert broken.hog.poll() is not None

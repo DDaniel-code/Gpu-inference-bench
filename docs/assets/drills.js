@@ -40,6 +40,8 @@
     if (r.mttd_text == null) return lines.concat(["Not noticed."]);
     lines.push("Noticed after " + r.mttd_text + " s: " + f.noticed_as + ".");
     lines.push(r.mttr_text == null ? "Not working again when the drill ended." : "Answering again, and checked, after " + r.mttr_text + " s.");
+    if (r.restart_text != null) lines.push("Of the repair: " + (r.failed_text != null ? r.failed_text + " s on restarts that failed, " : "") +
+      r.restart_text + " s restarting, " + r.check_text + " s checking that it answers.");
     if (r.restarts_failed) lines.push(times(r.restarts_failed).replace(/^./, function (c) { return c.toUpperCase(); }) + " the restart itself failed.");
     if (r.due != null) lines.push(r.failed + " of the " + r.due + " ordinary requests in that time got no answer.");
     return lines;
@@ -146,7 +148,7 @@
 
     var table = $("drills-table");
     var head = el("tr");
-    ["Fault", "Drill", "Noticed after", "Noticed as", "Working again after", "Restarts that failed", "Requests without an answer"]
+    ["Fault", "Drill", "Noticed after", "Noticed as", "Working again after", "of which restarting", "of which checking", "Restarts that failed", "Requests without an answer"]
       .forEach(function (h) { head.appendChild(el("th", null, h)); });
     var thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
     var body = el("tbody");
@@ -154,7 +156,8 @@
       f.runs.forEach(function (r, i) {
         var tr = el("tr");
         [f.name, String(i + 1), r.mttd_text == null ? "not noticed" : r.mttd_text + " s", r.mttd_text == null ? "" : f.noticed_short,
-         r.mttr_text == null ? "not recovered" : r.mttr_text + " s", String(r.restarts_failed), r.due == null ? "" : r.failed + " of " + r.due]
+         r.mttr_text == null ? "not recovered" : r.mttr_text + " s", r.restart_text == null ? "" : r.restart_text + " s",
+         r.check_text == null ? "" : r.check_text + " s", String(r.restarts_failed), r.due == null ? "" : r.failed + " of " + r.due]
           .forEach(function (c) { tr.appendChild(el("td", null, c)); });
         body.appendChild(tr);
       });

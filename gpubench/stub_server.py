@@ -15,7 +15,7 @@ come first served, like a server that is out of capacity. The wait comes before 
 For fault drills (reliability/): POST /fault {"error_share": 0.5} makes that share of the requests
 fail with HTTP 500, {"extra_delay_s": 2} delays every first token, {} ends both. With
 --fail-start-file PATH the server refuses to start while that file exists, like a server that
-finds the GPU's memory taken.
+is restarted while another process holds the GPU's memory.
 
     python -m gpubench.stub_server --port 8011
 """
@@ -208,7 +208,7 @@ def main() -> None:
     ap.add_argument("--fail-start-file", type=Path, default=None, help="refuse to start while this file exists")
     args = ap.parse_args()
     if args.fail_start_file is not None and args.fail_start_file.exists():
-        print("stub: cannot start: simulated CUDA out of memory (another process holds the GPU)", file=sys.stderr)
+        print("stub: cannot start: the GPU's memory is held by another process (simulated with a marker file)", file=sys.stderr)
         sys.exit(1)
     app = create_app(args.ttft_base, args.ttft_per_char, args.token_interval, args.fail_over_chars, args.name,
                      args.max_concurrent)

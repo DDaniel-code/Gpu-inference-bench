@@ -6,18 +6,25 @@
                   incidents/2026-12-04-server-stalls.md, made on purpose)
   errors          a share of the requests fails with HTTP 500
   slow            every first token is delayed
-  start-failure   the server is killed and cannot be started again for a while, as when another
-                  process holds the GPU's memory: the first restarts fail
+  memory-held     the server is killed, and while it is being restarted another process holds the
+                  GPU's memory, so the first restarts fail. This is not the server running out of
+                  memory while it serves; it is a restart that finds the card taken
 
-kill and hang use signals and work on any server. errors, slow and start-failure use hooks of the
-stub server (gpubench/stub_server.py); injecting them into a real server needs a proxy in front of
-it or a process that takes GPU memory, which do not exist here yet.
+kill and hang use signals and work on any server. errors and slow use hooks of the stub server
+(gpubench/stub_server.py); injecting them into a real server needs a proxy in front of it, which
+does not exist here. memory-held is simulated on the stub (it refuses to start while a marker file
+exists); on a real server it starts reliability/gpu_hog.py, which takes the memory of the job's own
+card only. That path is written and has not been tried on a GPU.
 """
 from __future__ import annotations
 
+import atexit
 import os
 import signal
+import subprocess
+import sys
 import threading
+import time
 from pathlib import Path
 
 from gpubench.servers import Server, http_json
@@ -102,22 +109,64 @@ class Slow(Fault):
         http_json(f"{server.base_url}/fault", {}, timeout=2)
 
 
-class StartFailure(Fault):
-    """The server dies and for `hold_s` seconds every start fails. The server has to be started with
-    --fail-start-file pointing at `marker`."""
-    name, stub_only = "start-failure", True
+class MemoryHeld(Fault):
+    """The server dies, and for `hold_s` seconds its restart finds the GPU's memory taken.
 
-    def __init__(self, marker: Path, hold_s: float = 5.0):
-        self.marker, self.hold_s, self._timer = Path(marker), hold_s, None
+    Stub server: it has to be started with --fail-start-file pointing at `marker`, and refuses to
+    start while that file exists. Real server: a second process (reliability/gpu_hog.py) is started
+    first, waits until the killed server has released the memory, takes it and holds it. That
+    process is ended in clear(), ends by itself after `hold_s`, and is ended at interpreter exit, so
+    it cannot stay behind however the drill ends."""
+    name = "memory-held"
+
+    def __init__(self, marker: Path, hold_s: float = 5.0, arm_timeout_s: float = 300.0, hog_args: list[str] | None = None):
+        self.marker, self.hold_s, self.arm_timeout_s = Path(marker), hold_s, arm_timeout_s
+        self.hog_args = hog_args or []
+        self._timer, self.hog = None, None
+        self.state_file = self.marker.with_suffix(".hog-state")
+
+    def hog_state(self) -> str:
+        try:
+            return self.state_file.read_text().strip()
+        except OSError:
+            return ""
 
     def inject(self, server: Server) -> None:
-        self.marker.write_text("held\n")
-        self._timer = threading.Timer(self.hold_s, lambda: self.marker.unlink(missing_ok=True))
-        self._timer.daemon = True
-        self._timer.start()
+        if server.engine == "stub":
+            self.marker.write_text("held\n")
+            self._timer = threading.Timer(self.hold_s, lambda: self.marker.unlink(missing_ok=True))
+            self._timer.daemon = True
+            self._timer.start()
+        else:
+            self.start_hog()
         signal_group(server, signal.SIGKILL)
+
+    def start_hog(self) -> None:
+        """Start the process that will take the memory and wait until it is ready to do so."""
+        self.state_file.unlink(missing_ok=True)
+        self.hog = subprocess.Popen([sys.executable, "-m", "reliability.gpu_hog", "--hold", str(self.hold_s), "--state-file", str(self.state_file),
+                                     "--max-life", str(self.arm_timeout_s + self.hold_s + 60), *self.hog_args],
+                                    cwd=str(Path(__file__).resolve().parent.parent))
+        atexit.register(self.end_hog)
+        t0 = time.time()
+        while self.hog_state() not in ("armed", "holding"):
+            if self.hog.poll() is not None or time.time() - t0 > self.arm_timeout_s:
+                state = self.hog_state()
+                self.end_hog()
+                raise RuntimeError(f"the process that should hold the GPU's memory did not get ready: {state or 'no state'}")
+            time.sleep(0.1)
+
+    def end_hog(self) -> None:
+        if self.hog is not None and self.hog.poll() is None:
+            self.hog.terminate()
+            try:
+                self.hog.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.hog.kill()
+                self.hog.wait(timeout=10)
 
     def clear(self, server: Server) -> None:
         if self._timer:
             self._timer.cancel()
         self.marker.unlink(missing_ok=True)
+        self.end_hog()

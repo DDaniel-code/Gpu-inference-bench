@@ -2,8 +2,18 @@ Fault drills on the stub server: 5 repeats per fault, probe every 0.5 s with a t
 
 | Fault | Repeats | Detected | Recovered | Seconds to detect: median (range) | Seconds to recover: median (range) | Restarts that failed | Detected as | Requests failed during the incidents | Requests failed after recovery was declared |
 |---|---|---|---|---|---|---|---|---|---|
-| kill | 5 | 5 | 5 | 0.06 (0.01 to 0.40) | 1.55 (1.49 to 1.88) | 0 | process exited | 28 of 83 | 0 of 514 |
-| hang | 5 | 5 | 5 | 4.14 (4.07 to 4.44) | 5.62 (5.56 to 5.92) | 0 | timeout | 233 of 288 | 0 of 310 |
-| errors | 5 | 5 | 5 | 0.85 (0.56 to 0.97) | 2.35 (2.08 to 2.46) | 0 | HTTP 500 | 60 of 115 | 0 of 484 |
-| slow | 5 | 5 | 5 | 3.48 (3.09 to 3.53) | 4.97 (4.54 to 5.01) | 0 | slow | 97 of 244 | 0 of 354 |
-| start-failure | 5 | 5 | 5 | 0.16 (0.07 to 0.40) | 6.87 (6.21 to 7.19) | 15 | process exited | 281 of 335 | 0 of 263 |
+| kill | 5 | 5 | 5 | 0.22 (0.04 to 0.50) | 1.77 (1.66 to 2.07) | 0 | process exited | 35 of 90 | 0 of 507 |
+| hang | 5 | 5 | 5 | 4.12 (4.08 to 4.44) | 5.67 (5.58 to 5.95) | 0 | timeout | 234 of 287 | 0 of 311 |
+| errors | 5 | 5 | 5 | 0.84 (0.53 to 0.94) | 2.41 (2.09 to 2.50) | 0 | HTTP 500 | 60 of 115 | 0 of 484 |
+| slow | 5 | 5 | 5 | 3.47 (3.08 to 3.54) | 4.94 (4.54 to 5.05) | 0 | slow | 95 of 246 | 0 of 352 |
+| memory-held | 5 | 5 | 5 | 0.28 (0.17 to 0.32) | 6.35 (6.33 to 7.65) | 16 | process exited | 276 of 329 | 0 of 267 |
+
+Where the time to recover went, median seconds of each part:
+
+| Fault | Detect | Starts that failed, and pauses | Stop the old processes | Start until ready | First correct answer | Rest of the verification |
+|---|---|---|---|---|---|---|
+| kill | 0.22 | 0.00 | 0.00 | 0.53 | 0.02 | 1.01 |
+| hang | 4.12 | 0.00 | 0.00 | 0.52 | 0.02 | 1.01 |
+| errors | 0.84 | 0.00 | 0.00 | 0.53 | 0.02 | 1.01 |
+| slow | 3.47 | 0.00 | 0.01 | 0.45 | 0.02 | 1.01 |
+| memory-held | 0.28 | 4.59 | 0.00 | 0.53 | 0.02 | 1.01 |

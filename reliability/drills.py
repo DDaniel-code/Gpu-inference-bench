@@ -17,6 +17,10 @@ request's due time and outcome (the load generator).
   MTTD   injection -> the supervisor declares the server failed
   MTTR   injection -> the supervisor has seen `verify_requests` correct answers in a row from the
          restarted server (not: the process is up again)
+  phases the parts of the MTTR, which add up to it: detect, starts that failed and the pauses after
+         them, stopping the old processes, starting until the server reports ready, the first
+         correct answer, the rest of the verification. For a vLLM server the start is split further
+         from its log (reliability/startup.py)
   failed requests   requests of the background load that failed or got no answer, by when they were
                     due: before the injection (open when the fault hit), between injection and
                     recovery, and after the supervisor had declared the server recovered. The last
@@ -39,9 +43,10 @@ from gpubench import arrivals, openloop
 from gpubench.client import run_open_loop
 from gpubench.servers import Server
 
-from . import faults
+from . import faults, startup
 from .supervisor import Policy, Supervisor, force_stop
 
+PHASES = ("detect_s", "failed_starts_s", "stop_s", "start_s", "first_answer_s", "verify_s")
 STUB_ARGS = ["--ttft-base=0.02", "--token-interval=0.002"]
 
 
@@ -54,8 +59,8 @@ def make_fault(name: str, workdir: Path, options: dict) -> faults.Fault:
         return faults.Errors(options.get("error_share", 1.0))
     if name == "slow":
         return faults.Slow(options.get("slow_delay_s", 5.0))
-    if name == "start-failure":
-        return faults.StartFailure(workdir / "gpu-memory-held", options.get("hold_s", 5.0))
+    if name == "memory-held":
+        return faults.MemoryHeld(workdir / "gpu-memory-held", options.get("hold_s", 5.0), hog_args=options.get("hog_args"))
     raise ValueError(f"unknown fault {name!r}")
 
 
@@ -86,6 +91,12 @@ def one_repeat(fault_name: str, repeat: int, workdir: Path, policy: Policy, opti
     record = {"fault": fault_name, "repeat": repeat, "engine": server.engine}
     server.start(timeout_s=policy.start_timeout_s)
     record["startup_s"] = round(server.startup_s, 3)
+    if server.engine == "vllm":
+        # the first start in this repeat, to set against the restart: is a restart on the same node faster?
+        try:
+            record["first_start_phases"] = startup.phases(startup.read_log(workdir / "server.log"), server.startup_s)
+        except OSError:
+            record["first_start_phases"] = None
     supervisor = Supervisor(server, policy, workdir).start()
     # The fault is injected at a moment that is not tied to the supervisor's probe rhythm: a different
     # part of the probe interval in every repeat, from a seed so that a run can be repeated.
@@ -120,12 +131,21 @@ def one_repeat(fault_name: str, repeat: int, workdir: Path, policy: Policy, opti
         "mttd_s": round(incident.detected_at - injected, 3) if incident else None,
         "mttr_s": round(incident.recovered_at - injected, 3) if recovered else None,
         "repair_s": round(incident.recovered_at - incident.detected_at, 3) if recovered else None,
+        "phases": incident.phases(injected) if incident else None,
         "restarts": len(incident.restarts) if incident else 0,
+        "restart_log": incident.restarts if incident else [],
         "restarts_failed": sum(1 for r in incident.restarts if not r["ok"]) if incident else 0,
         "verified_requests": incident.verified_requests if incident else 0,
         "gave_up": bool(incident and incident.gave_up_at),
         "probes": supervisor.probes, "events": supervisor.events,
     })
+    if recovered and server.engine == "vllm":
+        # what the start that worked consisted of, from the server's own log (reliability/startup.py)
+        last = incident.restarts[-1]
+        try:
+            record["startup_phases"] = startup.phases(startup.read_log(workdir / last["log"]), last["start_s"])
+        except OSError:
+            record["startup_phases"] = None
     if load.get("results"):
         end = incident.recovered_at if recovered else float("inf")
         due = lambda r: load["t_origin"] + r.t_due  # noqa: E731
@@ -139,6 +159,9 @@ def one_repeat(fault_name: str, repeat: int, workdir: Path, policy: Policy, opti
             "failed_before_injection": sum(1 for r in failed if due(r) < injected),
             "failed_during_incident": sum(1 for r in failed if injected <= due(r) < end),
             "failed_after_recovery": sum(1 for r in failed if due(r) >= end),
+            # how they failed: no complete answer in time, never sent (client backlog full), or refused / error
+            "timeouts": sum(1 for r in failed if r.timed_out), "dropped": sum(1 for r in failed if r.dropped),
+            "other_errors": sum(1 for r in failed if not r.timed_out and not r.dropped),
         }
     return record
 
@@ -161,6 +184,9 @@ def report(records: list[dict]) -> dict:
             "mttd_s": spread([r["mttd_s"] for r in mine if r["mttd_s"] is not None]),
             "mttr_s": spread([r["mttr_s"] for r in mine if r["mttr_s"] is not None]),
             "restarts_failed": sum(r["restarts_failed"] for r in mine),
+            # where the time to recover went: the median of each part (the parts of one repeat add up, medians need not)
+            "phases_s": {key: abs(round(statistics.median(r["phases"][key] for r in mine if r.get("phases")), 2))
+                         for key in PHASES} if any(r.get("phases") for r in mine) else None,
             "reasons": sorted({r["reason"].split(" (")[0] for r in mine if r["reason"]}),
             "requests_due_during_incidents": sum(x["due_during_incident"] for x in loads),
             "requests_failed_during_incidents": sum(x["failed_during_incident"] for x in loads),
@@ -183,6 +209,12 @@ def report_md(rep: dict, header: str) -> str:
                      f"{r['restarts_failed']} | {', '.join(r['reasons']) or 'not detected'} | "
                      f"{r['requests_failed_during_incidents']} of {r['requests_due_during_incidents']} | "
                      f"{r['requests_failed_after_recovery']} of {r['requests_due_after_recovery']} |")
+    lines += ["", "Where the time to recover went, median seconds of each part:", "",
+              "| Fault | Detect | Starts that failed, and pauses | Stop the old processes | Start until ready | First correct answer | Rest of the verification |",
+              "|---|---|---|---|---|---|---|"]
+    for name, r in rep.items():
+        if r.get("phases_s"):
+            lines.append(f"| {name} | " + " | ".join(f"{r['phases_s'][key]:.2f}" for key in PHASES) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -197,20 +229,27 @@ def run(out: Path, fault_names: list[str], repeats: int, policy: Policy, options
                 f.write(json.dumps(record) + "\n")
                 f.flush()
                 print(f"{name} #{i + 1}: detected {record['mttd_s']} s, recovered {record['mttr_s']} s, as {record['reason']}", flush=True)
-    rep = report(records)
     setup = {"policy": vars(policy), "options": {k: v for k, v in options.items() if k not in ("plan", "model_path")}, "repeats": repeats}   # no local paths in the record
+    return write_report(out, records, setup)
+
+
+def write_report(out: Path, records: list[dict], setup: dict) -> dict:
+    """report.json and report.md from the records. Also used to rewrite them when only the report's form changed."""
+    rep, policy = report(records), setup["policy"]
     (out / "report.json").write_text(json.dumps({"setup": setup, "faults": rep}, indent=2) + "\n")
-    header = (f"Fault drills on the {options.get('engine', 'stub')} server: {repeats} repeats per fault, probe every "
-              f"{policy.interval_s} s with a timeout of {policy.probe_timeout_s} s, failed after {policy.fail_after} bad probes in a row, "
-              f"recovered after {policy.verify_requests} correct answers in a row.")
+    header = (f"Fault drills on the {setup['options'].get('engine', 'stub')} server: {setup['repeats']} repeats per fault, probe every "
+              f"{policy['interval_s']} s with a timeout of {policy['probe_timeout_s']} s, failed after {policy['fail_after']} bad probes in a row, "
+              f"recovered after {policy['verify_requests']} correct answers in a row.")
     (out / "report.md").write_text(report_md(rep, header))
+    return rep
     return rep
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--faults", default="kill,hang,errors,slow,start-failure")
+    ap.add_argument("--rewrite-report", action="store_true", help="run nothing: rebuild report.json and report.md in --out from its incidents.jsonl")
+    ap.add_argument("--faults", default="kill,hang,errors,slow,memory-held")
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--interval", type=float, default=0.5)
     ap.add_argument("--probe-timeout", type=float, default=2.0)
@@ -221,7 +260,7 @@ def main() -> int:
     ap.add_argument("--slow-delay", type=float, default=1.5, help="seconds added to every first token in the slow fault")
     ap.add_argument("--seed", type=int, default=0, help="for the moment of injection within the probe interval")
     ap.add_argument("--hang", type=float, default=30.0, help="seconds the hang fault lasts if nobody intervenes")
-    ap.add_argument("--hold", type=float, default=5.0, help="seconds during which a restart fails in the start-failure fault")
+    ap.add_argument("--hold", type=float, default=5.0, help="seconds for which the GPU's memory is held in the memory-held fault")
     real = ap.add_argument_group("a real server instead of the stub (kill and hang only; not yet tried on a GPU)")
     real.add_argument("--engine", default="stub", choices=["stub", "vllm", "hf"])
     real.add_argument("--model-name", default="stub-model")
@@ -231,6 +270,11 @@ def main() -> int:
     real.add_argument("--limit", type=float, default=60.0, help="seconds to wait for the incident to close")
     real.add_argument("--max-restarts", type=int, default=5)
     args = ap.parse_args()
+    if args.rewrite_report:
+        records = [json.loads(line) for line in (args.out / "incidents.jsonl").read_text().splitlines() if line.strip()]
+        write_report(args.out, records, json.loads((args.out / "report.json").read_text())["setup"])
+        print((args.out / "report.md").read_text())
+        return 0
     policy = Policy(interval_s=args.interval, probe_timeout_s=args.probe_timeout, fail_after=args.fail_after, slow_s=args.slow,
                     verify_requests=args.verify, start_timeout_s=args.start_timeout, max_restarts=args.max_restarts, backoff_s=1.0)
     options = {"engine": args.engine, "model_name": args.model_name, "model_path": args.model_path, "limit_s": args.limit,

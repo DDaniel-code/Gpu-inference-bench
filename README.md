@@ -420,8 +420,9 @@ observability/   collector.py (the server's metrics, the GPU, process states and
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs); not yet run next to a real server, see its README.md
 reliability/     faults.py (five faults to inject), supervisor.py (probes with real requests, restarts, checks
-                 the recovery), drills.py (fault x repeats, time to detect and to recover); run on the stub
-                 server only, not yet on a real server, see its README.md
+                 the recovery), drills.py (fault x repeats, time to detect and to recover, and where the
+                 recovery time went), startup.py (the parts of a vLLM start, from its log); drills run on
+                 the stub server only, not yet on a real server, see its README.md
 configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
@@ -513,7 +514,13 @@ supervisor, not a model's restart:
 
 ```bash
 python -m reliability.drills --out drills/ --repeats 5
+python -m reliability.startup            # where the start-up time of the recorded vLLM servers went
 ```
+
+The second command needs no server: it reads the logs of the recorded runs. On the cluster a start
+took 212 to 379 s and reading the weights was 6 to 15 % of it; most often the largest part passed
+before vLLM wrote its first log line ([table](results/reliability/startup-phases.md)). A recovery
+on a real server will cost about one such start.
 
 Send load at fixed arrival times instead of with a fixed number of requests in flight. Every
 published number is from the closed loop; this mode exists and is tested against the stub server,
