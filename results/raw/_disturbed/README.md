@@ -12,7 +12,8 @@ vLLM's own ten-second status line is missing for that time. The Qwen2.5/vLLM sta
 20:43) and the Granite/vLLM stage after (21:12 to 21:18) in the same job do not show this.
 
 A stall with an idle GPU is something the host did to the server process, not a property of the GPU,
-so the means of these cells would misstate the card. The cause is not established. The server was
+so the means of these cells would misstate the card. The cause is not established; what the records
+support and rule out is in [the review](../../../incidents/2026-12-04-server-stalls.md). The server was
 writing its log to a network file system at the time; later jobs keep that log on node-local
 storage. In the second measurement (2026-12-05, 18:28 to 18:32 UTC) the three repeats of every cell
 agree within 0.8 %.
