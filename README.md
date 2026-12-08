@@ -418,7 +418,9 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  stalls.py (finds stalls with an idle GPU in recorded runs)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
-                 replay.py (the rules on recorded runs); not yet run next to a real server, see its README.md
+                 replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
+                 file and as promtool tests) and fetch_prometheus.py (a pinned release, checksum checked);
+                 not yet run next to a real server, and Prometheus has not run yet: see its README.md
 reliability/     faults.py (five faults to inject), supervisor.py (probes with real requests, restarts, checks
                  the recovery), drills.py (fault x repeats, time to detect and to recover, and where the
                  recovery time went), startup.py (the parts of a vLLM start, from its log); drills run on
@@ -503,6 +505,13 @@ stub server and the recorded runs, not yet used next to a real server):
 python -m observability.collector --server http://127.0.0.1:8011 --out run/series.jsonl --duration 60
 python -m observability.rules run/series.jsonl
 python -m observability.replay results/raw/_disturbed/h200/hermes3-llama3.1-8b__vllm --gpu-dir results/raw/h200
+```
+
+The same rules as a Prometheus rule file, with a test for `promtool` at every tick of every case.
+Written and not yet run through Prometheus:
+
+```bash
+python -m observability.to_prometheus --out prom/    # alerts.yml, alerts_test_1s.yml, alerts_test_500ms.yml
 ```
 
 Break a server on purpose and measure how long detection and recovery take

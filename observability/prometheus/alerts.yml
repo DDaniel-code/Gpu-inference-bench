@@ -1,0 +1,99 @@
+# Generated from observability/rules.yaml by observability/to_prometheus.py. Do not edit.
+# Ranges are the rule's window plus one scrape interval (1s): see that file for the reason.
+groups:
+- name: gpubench
+  rules:
+  - alert: ServerDown
+    expr: gpubench_up == 0
+    for: 3s
+    labels:
+      severity: page
+    annotations:
+      summary: The server has not answered its health check for 3 s.
+      first_look: Is the process alive? Last lines of the server log. GPU memory still held?
+  - alert: ReadyWithEmptyGpu
+    expr: (gpubench_up == 1) and (gpubench_gpu_mem_mib < 1000)
+    for: 5s
+    labels:
+      severity: page
+    annotations:
+      summary: Something answers the health check, but no model is loaded on the GPU.
+      first_look: Is the answering server ours (incidents/2026-12-04-measured-another-server.md)? Which GPU did the job get?
+  - alert: GpuIdleWithWork
+    expr: (gpubench_gpu_util <= 5) and (gpubench_in_flight >= 1)
+    for: 2s
+    labels:
+      severity: page
+    annotations:
+      summary: Requests are open and the GPU has done nothing for 2 s.
+      first_look: State of the server's processes (procs), write_probe_s, late status lines (incidents/2026-12-04-server-stalls.md).
+  - alert: TokensStopped
+    expr: (gpubench_running >= 1) and (increase(gpubench_generation_tokens_total[6s]) == 0)
+    labels:
+      severity: page
+    annotations:
+      summary: The server reports running requests and has produced no token for 5 s.
+      first_look: GPU utilisation at the same time separates a stalled server (idle GPU) from a slow one (busy GPU).
+  - alert: QueueNotDraining
+    expr: gpubench_waiting >= 1
+    for: 30s
+    labels:
+      severity: warn
+    annotations:
+      summary: Requests have been waiting in the server's queue for 30 s without a break.
+      first_look: Arrival rate against completed rate. Is the KV cache full?
+  - alert: FirstTokenSlow
+    expr: histogram_quantile(0.95, rate(gpubench_ttft_bucket[61s])) > 2
+    for: 30s
+    labels:
+      severity: warn
+    annotations:
+      summary: 95th percentile of the time to first token over the last minute is above 2 s.
+      first_look: waiting and queue time (queueing) against prompt length (prefill).
+  - alert: KvCacheNearlyFull
+    expr: gpubench_kv_cache >= 0.95
+    for: 30s
+    labels:
+      severity: warn
+    annotations:
+      summary: The KV cache has been at least 95 % full for 30 s. New requests wait or running ones are preempted.
+      first_look: Number and length of open requests. A bigger card or a lower limit of concurrent requests.
+  - alert: ClientErrors
+    expr: increase(gpubench_client_errors[31s]) / (increase(gpubench_client_done[31s]) > 0) > 0.05
+    for: 10s
+    labels:
+      severity: page
+    annotations:
+      summary: More than 5 % of the requests of the last 30 s failed for their callers.
+      first_look: The error texts in the load generator's records. Server log.
+  - alert: MetricsUnreadable
+    expr: (gpubench_up == 1) and (gpubench_scraped == 0)
+    for: 10s
+    labels:
+      severity: warn
+    annotations:
+      summary: The server is up but its metrics cannot be read. The other rules are blind.
+      first_look: /metrics by hand. Did a metric name change (observability/metrics.yaml)?
+  - alert: StorageSlow
+    expr: max_over_time(gpubench_write_probe_s[6s]) >= 1
+    labels:
+      severity: warn
+    annotations:
+      summary: A small write took a second or more in the directory the server writes to.
+      first_look: Is that directory on a network file system? Does the server stall at the same moments?
+  - alert: ServerBlockedOnStorage
+    expr: gpubench_procs_blocked >= 1
+    for: 2s
+    labels:
+      severity: warn
+    annotations:
+      summary: A process of the server has been waiting for storage for 2 s.
+      first_look: Which process, and what it writes. write_probe_s at the same time.
+  - alert: GpuHot
+    expr: gpubench_gpu_temp_c >= 85
+    for: 30s
+    labels:
+      severity: warn
+    annotations:
+      summary: The GPU has been at 85 °C or more for 30 s. Throttling makes measurements meaningless.
+      first_look: Power draw and utilisation. Other jobs on the node.

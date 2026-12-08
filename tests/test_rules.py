@@ -11,48 +11,16 @@ import pytest
 import yaml
 
 from gpubench.stub_server import BUCKETS
-from observability import rules
+from observability import cases, rules
+from observability.cases import expand, series
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = rules.load()
-CASES = yaml.safe_load((ROOT / "observability" / "rules_test.yaml").read_text())
-
-
-def expand(key: str, text: str) -> list:
-    """One signal of a case, tick by tick (the notation is explained in rules_test.yaml)."""
-    out: list = []
-    if key == "procs":
-        for states, n in re.findall(r"([A-Z]+) x(\d+)", text):
-            out += [{str(100 + i): {"name": f"p{i}", "state": s, "cpu_s": 0.0} for i, s in enumerate(states)}] * int(n)
-        return out
-    cum, total, count = [0.0] * (len(BUCKETS) + 1), 0.0, 0
-    for part in text.split():
-        body, n = part.rsplit("x", 1)
-        for _ in range(int(n)):
-            if "*" in body:                                   # histogram: value*observations
-                value, obs = (float(x) for x in body.split("*"))
-                for i, bound in enumerate(BUCKETS + [float("inf")]):
-                    if value <= bound:
-                        cum[i] += obs
-                total, count = total + value * obs, count + obs
-                out.append({"le": BUCKETS + [float("inf")], "cum": list(cum), "sum": total, "count": count})
-            elif "+" in body:                                 # counter: start+step, or +step to go on
-                start, step = body.split("+")
-                out.append(float(start) if start and _ == 0 else out[-1] + float(step))
-            else:
-                out.append(None if body == "_" else float(body))
-    return out
-
-
-def series(case: dict) -> list[dict]:
-    columns = {key: expand(key, text) for key, text in case["series"].items()}
-    length = {len(v) for v in columns.values()}
-    assert len(length) == 1, f"signals of different length in case {case['case']!r}: { {k: len(v) for k, v in columns.items()} }"
-    step = case.get("interval_s", 1)
-    return [{"t": i * step, **{key: values[i] for key, values in columns.items()}} for i in range(length.pop())]
+CASES = cases.load()
 
 
 def test_notation():
+    assert cases.BUCKETS == BUCKETS                       # the cases use the stub server's histogram bounds
     assert expand("up", "1x2 _x1 0x2") == [1.0, 1.0, None, 0.0, 0.0]
     assert expand("c", "0+50x3 +0x2 +5x2") == [0.0, 50.0, 100.0, 100.0, 100.0, 105.0, 110.0]
     h = expand("ttft", "0.2*5x2 5*1x1")

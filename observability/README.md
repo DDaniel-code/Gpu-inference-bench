@@ -17,6 +17,9 @@ version, and the thresholds in [`rules.yaml`](rules.yaml) are starting values.
 | `rules.yaml` | Three objectives and twelve alert rules, each with a severity and a "first look". |
 | `rules.py` | Evaluates the rules on a series: pending, firing after `for_s`, resolved. Reports how far each objective was met. |
 | `rules_test.yaml` | Cases for every rule: a series written in one line, and the alerts expected. |
+| `cases.py` | Reads those cases: one reading per tick for every signal. |
+| `to_prometheus.py` | Writes the rules as a Prometheus rule file ([`prometheus/alerts.yml`](prometheus/alerts.yml)) and the cases as tests for `promtool`. |
+| `fetch_prometheus.py` | Downloads one pinned release of Prometheus and refuses it unless its checksum is right. |
 | `replay.py` | Rebuilds a series from the records of a benchmark stage, so the rules can be run on runs made before the collector existed. |
 
 ```bash
@@ -90,18 +93,61 @@ Prometheus counterpart; it is not an error-budget burn rate.
 - A quantile that falls into the `+Inf` bucket is reported as the last finite bound, as in
   Prometheus. With fewer than two readings in the window there is no value.
 
-`rules_test.yaml` writes its series in the notation of `promtool test rules` (`1x5`, `0+50x10`)
-on purpose. If Prometheus's tools may be used later, the check to make is: translate `rules.yaml`
-into a Prometheus rule file, run `promtool test rules` on the same cases and on a recorded
-series, and compare the alerts with this evaluator's. Neither the translation nor that comparison
-exists yet, so "same meaning as Prometheus" is a design goal that has been checked by reading the
-documentation, not by running both.
+## Asking Prometheus whether it agrees
+
+Status: **the translation exists, the comparison has not been run.** No Prometheus binary has been
+downloaded or started yet; that waits for a login on the cluster.
+
+`to_prometheus.py` writes the twelve rules as a Prometheus rule file, kept in
+[`prometheus/alerts.yml`](prometheus/alerts.yml), and the 32 cases of `rules_test.yaml` as unit
+tests for `promtool test rules`. The tests do not repeat the expectations of `rules_test.yaml`.
+They state, for every tick of every case (1,476 checks), whether `rules.py` has the alert firing.
+A check that fails is therefore a difference between the two evaluators.
+
+```bash
+python -m observability.fetch_prometheus --dest DIR     # on the cluster; Linux x86-64 only
+python -m observability.to_prometheus --out OUT
+DIR/prometheus-3.13.6.linux-amd64/promtool check rules OUT/alerts.yml
+DIR/prometheus-3.13.6.linux-amd64/promtool test rules OUT/alerts_test_1s.yml OUT/alerts_test_500ms.yml
+```
+
+Three choices in the translation, each made so that the rule keeps its meaning. They are
+predictions from Prometheus's documentation until the tests have run:
+
+- **A window of W seconds is written as the range `[W + one scrape interval]`.** A Prometheus
+  range is open on its older side: `[5s]` over one sample a second holds five samples, which
+  span four seconds. "No token for 5 s" would become "no token for 4 s". With `[6s]` the range
+  holds the same six readings as the window here.
+- **A reading that failed is written `stale`, not `_`.** A series that drops out of a scrape is
+  marked stale and is absent for the rule at once, as here. A sample that is merely missing
+  would let Prometheus go on using the last value for five minutes.
+- **A ratio is written `a / (b > 0)`.** Without the filter Prometheus divides by zero, gets +Inf,
+  and the alert fires. Here a ratio without a denominator has no value.
+
+Known and not removed by the translation: `increase` and `rate` in Prometheus are extrapolated to
+the edges of the range, and for a counter near zero at the start of a series the extrapolation is
+cut short. A rule that compares an increase with a number other than zero, or a ratio of two
+counters that started at different times, can therefore come out differently. No rule here does
+the first; the second is what the comparison will show.
+
+The series in `rules_test.yaml` look like promtool's notation and **count differently**: `1x5` is
+five ticks here and six samples there. The generated tests write every value out, so the short
+form never reaches promtool.
+
+Not translated: the objectives (`slos`), and a condition with `missing: true` (no rule has one).
+For Prometheus to evaluate these rules on a live server, the collector would have to serve its
+signals as `gpubench_<signal>`; it writes them to a file only.
+
+The release is pinned in `fetch_prometheus.py`: Prometheus 3.13.6, the newest patch of the
+long-term-support line on 2026-12-07. The archive is taken only from the project's release page
+on GitHub and must have both the SHA-256 that the release's own `sha256sums.txt` lists and the
+one written in the script. Otherwise the download is deleted and nothing is unpacked.
 
 ## Limits
 
-- No Prometheus and no Grafana are involved. The rule semantics follow Prometheus (pending, `for`,
-  counter restarts, histogram quantiles) so that the rules can be moved there, but that move has
-  not been made or tested.
+- No Prometheus and no Grafana have run. The rule semantics follow Prometheus (pending, `for`,
+  counter restarts, histogram quantiles), and the rules exist as a Prometheus rule file, but
+  Prometheus has not evaluated them yet.
 - The collector polls once per interval (1 s by default). What happens between two ticks is seen
   only through counters and histograms.
 - vLLM has no general error counter, and a dead server reports nothing. Errors are therefore taken
