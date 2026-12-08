@@ -325,3 +325,29 @@ table.pick tr.fail td { color: var(--ink2); }
 .rule-look { margin: 0; font-size: 13px; color: var(--ink2); }
 .page-foot code, .plain code { font-size: 0.92em; }
 .eyebrow a { color: inherit; }
+
+/* ---------- drills.html: fault drills, one thin bar per drill ---------- */
+.drills { margin-top: 6px; }
+.drill { display: grid; grid-template-columns: 230px minmax(0, 1fr) 190px; gap: 6px 18px; align-items: center; padding: 14px 0; }
+.drill + .drill { border-top: 1px solid var(--grid); }
+.drill-name b { display: block; }
+.drill-name span { display: block; font-size: 13px; color: var(--ink2); }
+.drill-plot { position: relative; display: grid; gap: 3px; padding: 4px 0; }
+.drill-run { position: relative; display: flex; gap: 2px; height: 9px; outline-offset: 2px; }
+.drill-run::after { content: ""; position: absolute; inset: -2px 0; }          /* a larger target than the mark */
+.drill-run:focus-visible { outline: 2px solid var(--accent); }
+.d-wait, .d-fix { display: block; height: 100%; flex: none; }
+.d-wait { background: var(--ink2); border-radius: 0 2px 2px 0; }
+.d-fix { background: var(--accent); border-radius: 0 4px 4px 0; }
+.d-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.drill-val { font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.drill-val b { color: var(--ink); }
+.drill-axis { padding: 0 0 4px; border-top: 0 !important; align-items: start; }
+.drill-axis .drill-plot { height: 20px; padding: 0; display: block; }
+.d-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.d-tick:first-child { transform: none; }
+.drill-axis .drill-val { font-size: 12px; }
+@media (max-width: 760px) {
+  .drill { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .drill-axis .drill-name { display: none; }
+}

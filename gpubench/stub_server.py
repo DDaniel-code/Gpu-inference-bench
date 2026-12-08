@@ -12,6 +12,11 @@ come first served, like a server that is out of capacity. The wait comes before 
 /metrics serves counters and histograms in the Prometheus text format under the names vLLM uses
 (see observability/metrics.yaml), so the monitoring code can be developed against the stub.
 
+For fault drills (reliability/): POST /fault {"error_share": 0.5} makes that share of the requests
+fail with HTTP 500, {"extra_delay_s": 2} delays every first token, {} ends both. With
+--fail-start-file PATH the server refuses to start while that file exists, like a server that
+finds the GPU's memory taken.
+
     python -m gpubench.stub_server --port 8011
 """
 from __future__ import annotations
@@ -20,7 +25,9 @@ import argparse
 import asyncio
 import json
 import re
+import sys
 import time
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -62,6 +69,21 @@ def create_app(
     app.state.max_waiting = 0
     slots = asyncio.Semaphore(max_concurrent) if max_concurrent else None
     counters = {"finished": 0, "prompt_tokens": 0, "generation_tokens": 0}
+    fault = {"error_share": 0.0, "extra_delay_s": 0.0, "debt": 0.0}
+
+    @app.post("/fault")
+    async def set_fault(req: Request):
+        body = await req.json()
+        fault.update(error_share=float(body.get("error_share", 0.0)), extra_delay_s=float(body.get("extra_delay_s", 0.0)), debt=0.0)
+        return {"error_share": fault["error_share"], "extra_delay_s": fault["extra_delay_s"]}
+
+    def fails_now() -> bool:
+        """Exactly the configured share of requests fails, evenly spread, so drills repeat."""
+        fault["debt"] += fault["error_share"]
+        if fault["debt"] >= 1.0 - 1e-9:
+            fault["debt"] -= 1.0
+            return True
+        return False
     hist = {"ttft": Histogram(), "e2e": Histogram(), "queue": Histogram()}
 
     @app.get("/metrics")
@@ -113,12 +135,17 @@ def create_app(
         prompt_tokens = max(1, len(prompt) // 4)
         if fail_over_chars is not None and len(prompt) > fail_over_chars:
             return JSONResponse({"error": {"message": "stub: simulated out of memory"}}, status_code=500)
-        first_delay = ttft_base + ttft_per_char * len(prompt)
+        if fails_now():
+            return JSONResponse({"error": {"message": "stub: injected fault"}}, status_code=500)
+        first_delay = ttft_base + ttft_per_char * len(prompt) + fault["extra_delay_s"]
 
         if not body.get("stream"):
             # The quality test asks multiple-choice questions; the stub always answers "B".
             await asyncio.sleep(first_delay)
             answer = "B" if re.search(r"\bA\. ", prompt) else "stub"
+            counters["finished"] += 1              # counted like a streamed request, as a real server does
+            counters["generation_tokens"] += 1
+            counters["prompt_tokens"] += prompt_tokens
             return {
                 "choices": [{"index": 0, "message": {"role": "assistant", "content": answer},
                              "finish_reason": "stop"}],
@@ -178,7 +205,11 @@ def main() -> None:
     ap.add_argument("--token-interval", type=float, default=0.005)
     ap.add_argument("--fail-over-chars", type=int, default=None)
     ap.add_argument("--max-concurrent", type=int, default=None, help="serve at most this many requests at a time")
+    ap.add_argument("--fail-start-file", type=Path, default=None, help="refuse to start while this file exists")
     args = ap.parse_args()
+    if args.fail_start_file is not None and args.fail_start_file.exists():
+        print("stub: cannot start: simulated CUDA out of memory (another process holds the GPU)", file=sys.stderr)
+        sys.exit(1)
     app = create_app(args.ttft_base, args.ttft_per_char, args.token_interval, args.fail_over_chars, args.name,
                      args.max_concurrent)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")

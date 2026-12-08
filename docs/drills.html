@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breaking a server on purpose | gpu-inference-bench</title>
+<meta name="description" content="A server was broken on purpose in five different ways, several times each. How long until a program noticed, and how long until people got answers again.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · keeping a server running</p>
+  <h1>Breaking a server on purpose</h1>
+  <p class="lede">Every server fails at some point. What can be decided in advance is <b>how long
+    nobody notices</b> and <b>how long people wait</b> until it answers again. The way to find out
+    is to break it yourself, many times, and take the time. This page shows such a practice run.
+    <b>The server here is a stand-in</b>: a small program that behaves like an AI server, on a
+    laptop, with no GPU. So the times say how well the watching works, not how long a real model
+    takes to come back.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#drills">The drills</a>
+    <a href="#notice">How it is noticed</a>
+    <a href="#working">Running is not working</a>
+    <a href="#open">What is not shown</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="drills" class="panel" aria-labelledby="drills-h">
+  <p class="step">1 · What happened</p>
+  <h2 id="drills-h">Five ways to break it</h2>
+  <p class="finding" id="drills-finding"></p>
+  <p class="how" id="drills-how"></p>
+
+  <div class="legend" id="drills-legend"></div>
+  <div class="drills" id="drills-chart"></div>
+
+  <p class="caption" id="drills-caption"></p>
+  <details class="table-view">
+    <summary>Show every drill as a table</summary>
+    <div class="table-wrap"><table id="drills-table"></table></div>
+  </details>
+</section>
+
+<section id="notice" class="panel" aria-labelledby="notice-h">
+  <p class="step">2 · Noticing</p>
+  <h2 id="notice-h">A watcher that asks real questions</h2>
+  <p class="finding" id="notice-finding"></p>
+  <p class="how">A second program, the <b>supervisor</b>, does nothing but watch the server. It does
+    not ask the server "are you well?", because a broken server can still say yes. It sends a real,
+    very short question, the same kind a user would send, and checks that a real answer comes back
+    in time.</p>
+  <div class="tiles" id="notice-tiles"></div>
+  <p class="caption" id="notice-caption"></p>
+</section>
+
+<section id="working" class="panel" aria-labelledby="working-h">
+  <p class="step">3 · Recovering</p>
+  <h2 id="working-h">Running again is not the same as working again</h2>
+  <p class="finding" id="working-finding"></p>
+  <p class="how">The supervisor has one remedy: stop the server completely and start it again. A
+    program that has started is not yet a service that answers, so the incident stays open until
+    the new server has answered several real questions in a row. During the drills ordinary
+    requests kept arriving the whole time, like users who know nothing about the fault. They show
+    what the outage cost, and whether "recovered" was true.</p>
+  <div class="tiles" id="working-tiles"></div>
+  <p class="caption" id="working-caption"></p>
+</section>
+
+<section id="open" class="panel" aria-labelledby="open-h">
+  <p class="step">4 · Honesty</p>
+  <h2 id="open-h">What this does not show</h2>
+  <ul class="plain" id="open-list">
+    <li><b>No GPU and no real model were involved.</b> The stand-in server starts in about a
+      second. A real model takes minutes to load, so on a real server almost all of the time to
+      recover will be loading time. The time to notice should carry over, because it depends on the
+      watcher and not on the server. Neither has been measured on a GPU yet.</li>
+    <li><b>Only two of the five faults can be made on a real server today.</b> Killing and freezing
+      work on any program. Errors, slow answers and a start that fails are switches built into the
+      stand-in; making them on a real server needs tools this project does not have yet.</li>
+    <li><b>The supervisor knows one remedy.</b> It restarts. It does not look for the cause, it does
+      not tell a person, and when restarting does not help it stops and records that it gave up.</li>
+    <li><b>The faults are clean.</b> Each drill has one fault, at a known moment, on a server that was
+      healthy before. Real failures are often partial, slow to build up, or two at once.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>Built from the drill records in
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
+    <code>scripts/build_drills.py</code>. The supervisor and the faults are in <code>reliability/</code>.
+    Previous page: <a href="watch.html">what it looks like when a GPU server stalls</a>. Back to
+    <a href="index.html">how much the GPU matters</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/drills-data.js"></script>
+<script src="assets/drills.js"></script>
+</body>
+</html>
