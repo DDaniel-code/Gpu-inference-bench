@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
+import gc
 import json
 import signal
 import statistics
@@ -100,6 +101,17 @@ def read_once(model_path: str, limit_s: float = 0.0) -> dict:
             "mib_s": round(done / 2**20 / took) if took > 0.05 else None}
 
 
+def free_gpu(device: str) -> None:
+    """Give back what the last model held. A model is not always gone when the last name for it goes: its
+    parts can hold on to each other, and Python only clears such rings from time to time. In the first
+    A100 run the 4-bit model stayed on the card this way (5.4 GB) while the next method was measured."""
+    gc.collect()
+    if device.startswith("cuda"):
+        import torch
+
+        torch.cuda.empty_cache()
+
+
 def load_model(model_path: str, method: str, plan: dict, device: str):
     """The model prepared for `method`, and what was done to it."""
     import torch
@@ -138,7 +150,8 @@ def load_model(model_path: str, method: str, plan: dict, device: str):
 
 def token_stream(tokenizer, n_tokens: int) -> list[int]:
     """The first `n_tokens` tokens of the corpus (the corpus repeated if it is too short)."""
-    ids = tokenizer(prompts.corpus(), add_special_tokens=False)["input_ids"]
+    # verbose=False: the corpus is longer than the model's context, which is fine, it is cut into batches
+    ids = tokenizer(prompts.corpus(), add_special_tokens=False, verbose=False)["input_ids"]
     while len(ids) < n_tokens:
         ids = ids + ids
     return ids[:n_tokens]
@@ -248,7 +261,12 @@ def run_stage(method: str, plan: dict, models: dict, gpu: str, out: Path, monito
         log("  tokenizer ready")
         alive(stall_s)
         torch.manual_seed(plan["seed"])
+        free_gpu(device)
         if device.startswith("cuda"):
+            # what is on the card before this stage loads anything: has to be (close to) nothing
+            stage["allocated_before_mib"] = round(torch.cuda.memory_allocated() / 2**20)
+            if stage["allocated_before_mib"] > 64:
+                log(f"  NOTE: {stage['allocated_before_mib']} MiB from an earlier stage are still on the card")
             torch.cuda.reset_peak_memory_stats()
         t0 = time.time()
         model, info = load_model(path, method, plan, device)
@@ -274,8 +292,7 @@ def run_stage(method: str, plan: dict, models: dict, gpu: str, out: Path, monito
         traceback.print_exc()
     finally:
         del model
-        if device.startswith("cuda"):
-            torch.cuda.empty_cache()
+        free_gpu(device)
     (sdir / "stage.json").write_text(json.dumps(stage, indent=1))
     (sdir / "DONE").write_text(stage["status"] + "\n")
     log(f"stage {method}: {stage['status']}")

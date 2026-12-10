@@ -208,3 +208,27 @@ def test_the_stall_guard_is_set_again_at_every_step_and_taken_off_at_the_end(tin
 def test_without_a_stall_limit_no_guard_is_set(monkeypatch):
     monkeypatch.setattr(finetune.faulthandler, "dump_traceback_later", lambda *a, **k: pytest.fail("guard set"))
     finetune.alive(0)
+
+
+def test_a_model_whose_parts_hold_on_to_each_other_is_gone_after_its_stage(tiny, tmp_path, monkeypatch):
+    """The 4-bit model stayed on the card after its stage in the first A100 run. Without the garbage collector
+    running by itself, a model that refers to itself must still be gone when its stage ends."""
+    import gc
+    import weakref
+
+    real, seen = finetune.load_model, []
+
+    def load(path, method, plan, device):
+        model, info = real(path, method, plan, device)
+        model.__dict__["ring"] = [model]
+        seen.append(weakref.ref(model))
+        return model, info
+
+    monkeypatch.setattr(finetune, "load_model", load)
+    gc.collect()
+    gc.disable()
+    try:
+        run(tiny, tmp_path)
+        assert len(seen) == 2 and all(ref() is None for ref in seen)
+    finally:
+        gc.enable()
