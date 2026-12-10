@@ -1,0 +1,37 @@
+{
+ "gpu": "a100",
+ "model": "qwen2.5-7b",
+ "method": "qlora",
+ "repo": "Qwen/Qwen2.5-7B-Instruct",
+ "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+ "status": "ok",
+ "read_once": {
+  "files": 4,
+  "gib": 14.19,
+  "seconds": 21.26,
+  "mib_s": 683
+ },
+ "dtype": "bfloat16",
+ "gradient_checkpointing": false,
+ "quantization": {
+  "quant_type": "nf4",
+  "double_quant": true,
+  "bits": 4
+ },
+ "lora": {
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.0,
+  "target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj"
+  ]
+ },
+ "params_total": 4363064832,
+ "params_trainable": 10092544,
+ "download_s": 0.01,
+ "load_s": 10.73,
+ "loaded_allocated_mib": 7440
+}

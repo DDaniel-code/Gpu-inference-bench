@@ -23,8 +23,9 @@ Two guards keep a run on slow storage from using up a job's time limit without m
 --read-limit ends it if reading the weight files once takes too long (exit code 3), and --stall-limit
 ends it if nothing moves for that long, after writing where every thread stood (exit code 1).
 
-What is measured is the cost of a training step, not the quality of the result: the loss is recorded
-only to show that the steps train (it has to fall). Gradient checkpointing is off for every method.
+What is measured is the cost of a training step, not the quality of the result. The loss of every step
+is recorded, but every step trains on different text, so the losses of one run do not show by
+themselves that the steps train. Gradient checkpointing is off for every method.
 """
 from __future__ import annotations
 

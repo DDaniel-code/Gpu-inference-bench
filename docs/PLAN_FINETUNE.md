@@ -48,16 +48,26 @@ Charge per GPU hour as billed for the serving runs: A40 0.5 SU, A100 2.0 to 3.0 
 With every job submitted twice (one complete repeat) the limit is 16.2 SU. The module's budget is
 30 SU; if a third round were needed, that is decided before submitting it.
 
-**Spent so far: 2.0 SU, no measurement.** The first A100 job ran its full 60 minutes waiting for
-files on shared storage and was cut off before the first training step
-([what happened and what changed](../cluster/slurm/README.md#fine-tuning-measurement)). Jobs now
-stop at the first step that exceeds its own limit (10 minutes each for unpacking the environment,
-importing it and reading the weights, 15 minutes without progress after that) instead of at the
-job's time limit.
+**Spent so far: 2.2 SU; the A100 is measured, the A40 and the H200 are not yet.**
+
+- 2.0 SU, no measurement: the first A100 job ran its full 60 minutes waiting for files on shared
+  storage and was cut off before the first training step
+  ([what happened and what changed](../cluster/slurm/README.md#fine-tuning-measurement)). Jobs now
+  stop at the first step that exceeds its own limit (10 minutes each for unpacking the environment,
+  importing it and reading the weights, 15 minutes without progress after that) instead of at the
+  job's time limit.
+- 0.1 SU each: two complete A100 runs of 2 minutes 51 seconds. The first was set aside because the
+  program left one model on the card while it measured the next; the second is the result
+  ([records](../results/raw_finetune/README.md)).
+
+The whole plan takes under 3 minutes on the A100, not the 30 that were expected, so the time limits
+in the table above are far more than the jobs need.
 
 ## Not covered
 
-- The quality of the fine-tuned model. The loss is recorded only to show that the steps train.
+- The quality of the fine-tuned model. The loss of every step is recorded, but each step uses
+  different text, so the records of a run do not show by themselves that the steps train (seen in
+  the first results: [records](../results/raw_finetune/README.md)).
 - Gradient checkpointing, 8-bit optimizers, fp32 optimizer state, more than one GPU. Each would
   change memory and speed and is a separate measurement.
 - Data loading and tokenisation time: the batches are prepared before the timed steps.

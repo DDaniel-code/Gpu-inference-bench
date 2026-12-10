@@ -1,0 +1,22 @@
+{
+ "gpu": "a100",
+ "model": "qwen2.5-7b",
+ "method": "full",
+ "repo": "Qwen/Qwen2.5-7B-Instruct",
+ "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+ "status": "ok",
+ "read_once": {
+  "files": 4,
+  "gib": 14.19,
+  "seconds": 19.48,
+  "mib_s": 746
+ },
+ "allocated_before_mib": 16,
+ "dtype": "bfloat16",
+ "gradient_checkpointing": false,
+ "params_total": 7615616512,
+ "params_trainable": 7615616512,
+ "download_s": 0.01,
+ "load_s": 9.87,
+ "loaded_allocated_mib": 14542
+}
