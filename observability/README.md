@@ -5,9 +5,11 @@ recording with written-down objectives and alert rules. Separate from `gpubench/
 this watches.
 
 Status: developed and tested against the stub server and against the recorded runs in
-`results/raw/`. **Not yet run next to a real vLLM server.** Until then the names in
-[`metrics.yaml`](metrics.yaml) are taken from vLLM's source, not from a capture of the pinned
-version, and the thresholds in [`rules.yaml`](rules.yaml) are starting values.
+`results/raw/`, and **run once next to a real vLLM server**, for seven minutes on one A40 on
+2026-12-10 ([records](../results/reliability/README.md#a40-one-run-on-a-real-server)). That run
+confirmed the names in [`metrics.yaml`](metrics.yaml) against the pinned version and had one rule
+of twelve fire, `ServerDown`, for a frozen and for a killed server. The other eleven rules have not
+fired on a real server, and the thresholds in [`rules.yaml`](rules.yaml) are still starting values.
 
 | File | What it does |
 |---|---|
@@ -99,7 +101,8 @@ Prometheus counterpart; it is not an error-budget burn rate.
 
 Status: **checked with `promtool` 3.13.6 on 2026-12-08, and it agrees in every case.** The result
 is in [`results/observability/promtool.md`](../results/observability/promtool.md). The Prometheus
-server itself has not been started yet, so nothing here has been scraped or evaluated live.
+server itself has run once, inside the job on the A40, scraping `export.py` on localhost: it fired
+`ServerDown` for the same two events as `rules.py`, 4.8 s and 2.8 s later, and nothing else.
 
 `to_prometheus.py` writes the twelve rules as a Prometheus rule file, kept in
 [`prometheus/alerts.yml`](prometheus/alerts.yml), and the 33 cases of `rules_test.yaml` as unit
@@ -158,8 +161,11 @@ one written in the script. Otherwise the download is deleted and nothing is unpa
 
 ## Limits
 
-- No Prometheus server and no Grafana have run. Prometheus's own test tool agrees with the
-  evaluator here on the written cases (above); a live comparison has not been made.
+- Grafana has not run. A Prometheus server has run once, for one session in which one rule fired;
+  for the other eleven rules the agreement with Prometheus rests on its test tool and the written
+  cases (above).
+- A reading of a server that does not answer takes two timeouts (2 s with the defaults), so the
+  collector reads a frozen server every 3 s instead of every second.
 - The collector polls once per interval (1 s by default). What happens between two ticks is seen
   only through counters and histograms.
 - vLLM has no general error counter, and a dead server reports nothing. Errors are therefore taken

@@ -1,0 +1,33 @@
+{
+ "gpu": "h200",
+ "model": "qwen2.5-7b",
+ "method": "lora",
+ "repo": "Qwen/Qwen2.5-7B-Instruct",
+ "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+ "status": "ok",
+ "read_once": {
+  "files": 4,
+  "gib": 14.19,
+  "seconds": 24.05,
+  "mib_s": 604
+ },
+ "allocated_before_mib": 0,
+ "dtype": "bfloat16",
+ "gradient_checkpointing": false,
+ "lora": {
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.0,
+  "target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj"
+  ]
+ },
+ "params_total": 7625709056,
+ "params_trainable": 10092544,
+ "download_s": 0.14,
+ "load_s": 8.69,
+ "loaded_allocated_mib": 14565
+}

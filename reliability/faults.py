@@ -14,7 +14,7 @@ kill and hang use signals and work on any server. errors and slow use hooks of t
 (gpubench/stub_server.py); injecting them into a real server needs a proxy in front of it, which
 does not exist here. memory-held is simulated on the stub (it refuses to start while a marker file
 exists); on a real server it starts reliability/gpu_hog.py, which takes the memory of the job's own
-card only. That path is written and has not been tried on a GPU.
+card only. That path ran once on a GPU (results/reliability/a40/drills-memory-held/).
 """
 from __future__ import annotations
 

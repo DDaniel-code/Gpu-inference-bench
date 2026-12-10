@@ -80,9 +80,12 @@
       that program. The <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">review</a>
       lists the explanations, what speaks for and against each, and what would have to be recorded
       to decide.</li>
-    <li><b>The rules have not run next to a live GPU server yet.</b> They were written afterwards
-      and checked against this recording and against a stand-in server. The recorder that collects
-      the missing signals exists and is tested; its first real run is still to come.</li>
+    <li><b>The rule on this page has not fired next to a live GPU server.</b> The rules were
+      written afterwards and checked against this recording and against a stand-in server. They
+      have since run next to a live server once, for seven minutes
+      (<a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md#a40-one-run-on-a-real-server">the records</a>): the recorder worked and its counts matched the sender's,
+      but the only rule that fired was the one for a server that is down. A stall like the one
+      shown here did not happen in those minutes.</li>
     <li><b>The alert here is replayed.</b> At the time, a person noticed the problem after the job
       had ended, by seeing that one of three repeats of the same test had taken several times as
       long as the other two.</li>

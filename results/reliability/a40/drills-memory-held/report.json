@@ -1,0 +1,68 @@
+{
+  "setup": {
+    "policy": {
+      "interval_s": 1.0,
+      "probe_timeout_s": 10.0,
+      "fail_after": 2,
+      "slow_s": 5.0,
+      "verify_requests": 3,
+      "start_timeout_s": 900.0,
+      "max_restarts": 5,
+      "backoff_s": 1.0
+    },
+    "options": {
+      "engine": "vllm",
+      "model_name": "qwen2.5-7b",
+      "limit_s": 1500.0,
+      "load_rate": 1.0,
+      "hang_s": 30.0,
+      "hold_s": 240.0,
+      "slow_delay_s": 1.5,
+      "seed": 0,
+      "load_after_s": 480.0,
+      "load_timeout_s": 30.0
+    },
+    "repeats": 1
+  },
+  "faults": {
+    "memory-held": {
+      "repeats": 1,
+      "detected": 1,
+      "recovered": 1,
+      "gave_up": 0,
+      "mttd_s": {
+        "min": 3.32,
+        "median": 3.32,
+        "max": 3.32,
+        "values": [
+          3.32
+        ]
+      },
+      "mttr_s": {
+        "min": 342.69,
+        "median": 342.69,
+        "max": 342.69,
+        "values": [
+          342.69
+        ]
+      },
+      "restarts_failed": 1,
+      "phases_s": {
+        "detect_s": 3.32,
+        "failed_starts_s": 244.28,
+        "stop_s": 0.0,
+        "start_s": 93.06,
+        "first_answer_s": 0.03,
+        "verify_s": 2.0
+      },
+      "reasons": [
+        "process exited"
+      ],
+      "requests_due_during_incidents": 343,
+      "requests_failed_during_incidents": 337,
+      "requests_failed_before_injection": 0,
+      "requests_failed_after_recovery": 0,
+      "requests_due_after_recovery": 137
+    }
+  }
+}

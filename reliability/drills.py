@@ -3,7 +3,7 @@
     python -m reliability.drills --out drills/ --repeats 5                 # all faults, on the stub server
     python -m reliability.drills --out drills/ --faults kill,hang --repeats 3
 
-Against a real server (kill and hang only; written, not yet tried on a GPU):
+Against a real server (kill, hang and memory-held; run once on a GPU, results/reliability/a40/):
 
     python -m reliability.drills --out drills/ --faults kill,hang --repeats 3 --engine vllm \\
         --model-name NAME --model-path PATH --start-timeout 900 --limit 1200 --probe-timeout 10 --slow 5
@@ -269,7 +269,7 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0, help="for the moment of injection within the probe interval")
     ap.add_argument("--hang", type=float, default=30.0, help="seconds the hang fault lasts if nobody intervenes")
     ap.add_argument("--hold", type=float, default=5.0, help="seconds for which the GPU's memory is held in the memory-held fault")
-    real = ap.add_argument_group("a real server instead of the stub (kill and hang only; not yet tried on a GPU)")
+    real = ap.add_argument_group("a real server instead of the stub (kill, hang and memory-held; run once on a GPU)")
     real.add_argument("--engine", default="stub", choices=["stub", "vllm", "hf"])
     real.add_argument("--model-name", default="stub-model")
     real.add_argument("--model-path", default=None)

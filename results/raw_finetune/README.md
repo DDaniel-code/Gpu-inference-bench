@@ -3,9 +3,12 @@
 What `python -m gpubench.finetune` wrote, one directory per card, as described at the top of
 `gpubench/finetune.py`. The plan and what was expected beforehand: [docs/PLAN_FINETUNE.md](../../docs/PLAN_FINETUNE.md).
 
-**So far one card of three is measured: the A100 (40 GB).** The A40 and H200 jobs are waiting in
-the queue. There is no summary table, figure or page for this module yet; they are made when all
-three cards are in.
+**So far two cards of three are measured: the A100 (40 GB) and the H200 (141 GB).** The A40 job
+is waiting in the queue. There is no summary table, figure or page for this module yet; they are
+made when all three cards are in.
+
+These records say what one training step costs in time and memory. They do not say that the
+settings train well, and for full fine-tuning they say the opposite (see the H200 below).
 
 ## a100/ (2026-12-10, 03:54 to 03:56 UTC)
 
@@ -36,6 +39,44 @@ step. Every step trains on a different piece of text, so the two are not compara
 1 x 512 cells the last is higher than the first. These records therefore do not show by themselves
 that the steps train. The unit test does, on a tiny model; a check on a fixed batch before and
 after each cell is not part of this module yet.
+
+## h200/ (2026-12-10, 17:11 to 17:15 UTC)
+
+The same plan and program (`c2c04ea`). Before the three stages 0, 64 and 64 MiB were allocated on
+the card.
+
+| Method | Batch x tokens | Seconds per step | Training tokens per second | Peak memory (PyTorch) |
+|---|---|---|---|---|
+| LoRA | 1 x 512 | 0.073 | 6,998 | 18.1 GiB |
+| LoRA | 4 x 512 | 0.153 | 13,387 | 29.4 GiB |
+| LoRA | 16 x 512 | 0.575 | 14,247 | 74.5 GiB |
+| LoRA | 1 x 2048 | 0.157 | 13,051 | 29.4 GiB |
+| LoRA | 4 x 2048 | 0.593 | 13,821 | 74.5 GiB |
+| QLoRA (4-bit) | 1 x 512 | 0.121 | 4,236 | 12.3 GiB |
+| QLoRA (4-bit) | 4 x 512 | 0.300 | 6,829 | 27.1 GiB |
+| QLoRA (4-bit) | 16 x 512 | 1.093 | 7,492 | 86.1 GiB |
+| QLoRA (4-bit) | 1 x 2048 | 0.360 | 5,690 | 27.1 GiB |
+| QLoRA (4-bit) | 4 x 2048 | 1.304 | 6,282 | 86.1 GiB |
+| Full | 1 x 512 | 0.126 | 4,068 | 71.2 GiB |
+| Full | 4 x 512 | 0.249 | 8,234 | 71.2 GiB |
+| Full | 16 x 512 | 0.752 | 10,892 | 104.9 GiB |
+| Full | 1 x 2048 | 0.254 | 8,065 | 71.2 GiB |
+| Full | 4 x 2048 | 0.771 | 10,630 | 104.9 GiB |
+
+Out of memory: 16 x 2048 (32,768 tokens per step) for all three methods.
+
+- Full fine-tuning fits, as the plan expected for the largest card only. Its smallest cell already
+  needs 71.2 GiB: the weights, their gradients and two more copies for the optimizer.
+- With the same number of tokens in a step the peak memory is the same on both cards (LoRA
+  4 x 512: 29.4 GiB on each), and the H200 does the step 2.5 times as fast.
+- At 1 x 512 the card is not the limit for LoRA: it was busy 27 % of the time (`gpu_util_mean`).
+- At 8,192 tokens per step QLoRA has the higher peak (86.1 GiB against 74.5 for LoRA), the
+  opposite of the smaller cells. This is one run and has not been looked into.
+- **Full fine-tuning with these settings damages the model.** After three warm-up steps the first
+  timed loss is 4.79, where LoRA on the same text has 1.73, and four of the five cells end with a
+  loss above 3.1. The learning rate is the one chosen for LoRA (1e-4) and everything is in 16
+  bits. The step times and the memory are what such a step costs; they are not a recipe for
+  training all the weights.
 
 ## _disturbed/a100-first/ (2026-12-10, 02:50 to 02:52 UTC): full fine-tuning measured on a card that was not empty
 

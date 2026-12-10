@@ -39,11 +39,11 @@ how many servers does a promised waiting time need.
 | # | Part | Status | Where |
 |---|---|---|---|
 | A1 | **Incident reviews** of the two things that went wrong during the benchmark: a job that measured somebody else's server, and a server that stalled for up to 14.5 s while its GPU sat idle | done, from recorded data | [`incidents/`](../incidents/) |
-| A2 | **Open-loop load**: requests arrive at a set rate whether or not the server keeps up, so waiting time cannot hide | stand-in only | `gpubench/openloop.py` |
-| A3 | **Observability**: a collector for the server's own metrics and the GPU's, twelve alert rules with test cases, and written objectives for what "working" means. Prometheus' own test tool agrees with the rule evaluator in all 33 cases | stand-in only, plus a replay of one real recording | [`observability/`](../observability/), [page](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html) |
-| A4 | **Fault injection and recovery**: break the server on purpose in five ways, several times each; time to notice and time to recover as distributions; recovery is declared only after real requests are answered | stand-in only | [`reliability/`](../reliability/), [page](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) |
-| A5 | **One real run of A2 to A4 on one GPU**: a real vLLM server, real load, Prometheus inside the job, the same faults | prepared; the job is written and waits for the cluster | `cluster/slurm/job_reliability.sbatch` |
-| A6 | **GPU health**: what a job can read about its card and node without administrator rights (firmware, PCIe link, memory error counts, temperature, power limits, kernel log), and which of it is worth watching | a first look is part of A5; the rest is planned | `cluster/slurm/probe_hardware.sh` |
+| A2 | **Open-loop load**: requests arrive at a set rate whether or not the server keeps up, so waiting time cannot hide | stand-in, and one real run (A5) | `gpubench/openloop.py` |
+| A3 | **Observability**: a collector for the server's own metrics and the GPU's, twelve alert rules with test cases, and written objectives for what "working" means. Prometheus' own test tool agrees with the rule evaluator in all 33 cases | stand-in, a replay of one real recording, and one real run (A5) in which one rule of twelve fired | [`observability/`](../observability/), [page](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html) |
+| A4 | **Fault injection and recovery**: break the server on purpose in five ways, several times each; time to notice and time to recover as distributions; recovery is declared only after real requests are answered | stand-in for all five; three of them in one real run (A5) | [`reliability/`](../reliability/), [page](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) |
+| A5 | **One real run of A2 to A4 on one GPU**: a real vLLM server, real load, Prometheus inside the job, the same faults | measured once, on an A40 on 2026-12-10: one session and five drills | [`results/reliability/`](../results/reliability/README.md#a40-one-run-on-a-real-server) |
+| A6 | **GPU health**: what a job can read about its card and node without administrator rights (firmware, PCIe link, memory error counts, temperature, power limits, kernel log), and which of it is worth watching | planned; the first look did not happen in A5 (the job never called the script) | `cluster/slurm/probe_hardware.sh` |
 | A7 | **Runbooks**: for each fault in A4, what to check and what to do, written from what the real run shows | planned, after A5 | |
 | A8 | **Capacity planning to a promise**: given a waiting time that is promised and a number of users, how many cards of which kind, from open-loop measurements and not from peak throughput | planned, needs A5's data | |
 | A9 | **More than one server**, and failures that involve more than one | later | |
@@ -62,7 +62,7 @@ as four steps; a step lights up when its results are in the repository
 | # | Module | Status | Where |
 |---|---|---|---|
 | B1 | **Serve**: speed, waiting time, memory and cost per token for 7B-8B models on six GPUs, two serving engines | measured | [README](../README.md), [plan](PLAN.md) |
-| B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on the A100; A40 and H200 prepared, no table or page yet | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py` |
+| B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on the A100 and the H200; the A40 is prepared; no table or page yet | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py` |
 | B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | planned | |
 | B4 | **Model size**: the same family from 1.5 to 32 billion parameters | planned | |
 | B5 | **Train from scratch**: a small GPT, timed on each card | planned | |
@@ -75,7 +75,7 @@ as four steps; a step lights up when its results are in the repository
 |---|---|
 | [How much the GPU matters](https://ddaniel-code.github.io/Gpu-inference-bench/): the token race, why sharing a card makes tokens cheaper, memory, a card picker, the map, a glossary | published, from measured data |
 | [What it looks like when a GPU server stalls](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html) | published; the recording is real, the alert is replayed over it |
-| [Breaking a server on purpose](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) | published; stand-in server only, and the page says so |
+| [Breaking a server on purpose](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) | published; it shows the stand-in server and says so, and names the one real run |
 | Open-loop load: what a queue looks like when requests do not wait for the server | planned, with A5's data |
 | One page for each new module in line B | with the module |
 

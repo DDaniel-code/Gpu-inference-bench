@@ -1,0 +1,172 @@
+{
+  "engine": "vllm",
+  "model": "qwen2.5-7b",
+  "interval_s": 1.0,
+  "loads": [
+    {
+      "requests": 304,
+      "ok": 304,
+      "timeouts": 0,
+      "dropped": 0,
+      "other_errors": 0,
+      "peak_in_flight": 20,
+      "backlog_peak": 0,
+      "ttft_from_due_s": {
+        "p50": 0.0996,
+        "p95": 0.1416,
+        "p99": 0.1738,
+        "max": 0.1918
+      },
+      "slo": {
+        "ttft_from_due_s": 2.0,
+        "met": 304,
+        "share": 1.0
+      },
+      "rate": 2.0,
+      "seconds": 150.0
+    },
+    {
+      "requests": 1190,
+      "ok": 1190,
+      "timeouts": 0,
+      "dropped": 0,
+      "other_errors": 0,
+      "peak_in_flight": 65,
+      "backlog_peak": 0,
+      "ttft_from_due_s": {
+        "p50": 0.1343,
+        "p95": 0.2157,
+        "p99": 0.2693,
+        "max": 0.3491
+      },
+      "slo": {
+        "ttft_from_due_s": 2.0,
+        "met": 1190,
+        "share": 1.0
+      },
+      "rate": 8.0,
+      "seconds": 150.0
+    }
+  ],
+  "startup_s": 321.145,
+  "startup_phases": {
+    "startup_s": 321.1,
+    "before_first_line_s": 177.1,
+    "engine_process_s": 29.0,
+    "model_load_s": 24.9,
+    "weights_s": 11.6,
+    "engine_init_s": 60.6,
+    "compile_s": 20.0,
+    "other_s": 29.5
+  },
+  "fault_load": {
+    "rate": 1.0,
+    "requests": 100,
+    "failed": 23
+  },
+  "prometheus_alerts": [
+    {
+      "rule": "ServerDown",
+      "first_seen": 1796898730.301,
+      "last_seen": 1796898754.301
+    },
+    {
+      "rule": "ServerDown",
+      "first_seen": 1796898788.301,
+      "last_seen": 1796898801.301
+    }
+  ],
+  "ticks": 426,
+  "events": [
+    {
+      "t": 1796898356.301,
+      "what": "server ready",
+      "startup_s": 321.15,
+      "s": 0.0
+    },
+    {
+      "t": 1796898374.08,
+      "what": "prometheus ready",
+      "s": 17.8
+    },
+    {
+      "t": 1796898394.08,
+      "what": "load starts",
+      "rate": 2.0,
+      "seconds": 150.0,
+      "s": 37.8
+    },
+    {
+      "t": 1796898547.909,
+      "what": "load ended",
+      "s": 191.6
+    },
+    {
+      "t": 1796898547.909,
+      "what": "load starts",
+      "rate": 8.0,
+      "seconds": 150.0,
+      "s": 191.6
+    },
+    {
+      "t": 1796898701.803,
+      "what": "load ended",
+      "s": 345.5
+    },
+    {
+      "t": 1796898721.804,
+      "what": "frozen (SIGSTOP)",
+      "seconds": 30.0,
+      "s": 365.5
+    },
+    {
+      "t": 1796898781.804,
+      "what": "the freeze ended by itself",
+      "seconds_ago": 30.0,
+      "s": 425.5
+    },
+    {
+      "t": 1796898781.804,
+      "what": "killed (SIGKILL)",
+      "s": 425.5
+    }
+  ],
+  "alerts": [
+    {
+      "rule": "ServerDown",
+      "severity": "page",
+      "pending_at": 1796898722.497,
+      "fired_at": 1796898725.497,
+      "resolved_at": 1796898752.497,
+      "fired_s": 369.2,
+      "resolved_s": 396.2
+    },
+    {
+      "rule": "ServerDown",
+      "severity": "page",
+      "pending_at": 1796898782.497,
+      "fired_at": 1796898785.497,
+      "resolved_at": null,
+      "fired_s": 429.2,
+      "resolved_s": null
+    }
+  ],
+  "side_by_side": [
+    {
+      "rule": "ServerDown",
+      "rules_py_fired_s": 369.2,
+      "rules_py_resolved_s": 396.2,
+      "prometheus_first_s": 374.0,
+      "prometheus_last_s": 398.0,
+      "fired_later_in_prometheus_s": 4.8
+    },
+    {
+      "rule": "ServerDown",
+      "rules_py_fired_s": 429.2,
+      "rules_py_resolved_s": null,
+      "prometheus_first_s": 432.0,
+      "prometheus_last_s": 445.0,
+      "fired_later_in_prometheus_s": 2.8
+    }
+  ]
+}

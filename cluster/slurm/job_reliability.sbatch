@@ -13,9 +13,11 @@
 #                 scrapes the collector and evaluates the same alert rules.
 #   2. drills     kill, hang and memory-held with the supervisor repairing: time to detect, time to
 #                 recover and where the recovery time went, on a real server.
-# STEPS="session kill" runs only those. Nothing in this job has run on a GPU before.
+# STEPS="session kill" runs only those. The four steps ran on an A40 on 2026-12-10
+# (results/reliability/a40/).
 # Before the steps the job writes down what it can read about the node's hardware without root
 # (probe_hardware.sh): firmware versions, the PCIe link, memory error counts, power limits, the kernel log.
+# STEPS=hardware does only that. The job of 2026-12-10 did not do it: the call below was missing.
 #SBATCH --job-name=gpubench-rel
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -41,6 +43,9 @@ nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
 { echo "== dcgmi"; if command -v dcgmi >/dev/null; then timeout 20 dcgmi discovery -l 2>&1 | head -20; else echo "dcgmi: not on the PATH"; fi; } | tee "$OUT/dcgm.txt"
 cd "$GPUBENCH_ROOT/src" || exit 1
 cat VERSION 2>/dev/null
+# hardware.txt names serial numbers and device ids: it stays in the run directory, out of any repository
+bash cluster/slurm/probe_hardware.sh "$OUT/hardware" || echo "hardware probe: exit code $?"
+[ "$STEPS" = hardware ] && { echo "== end $(date -u +%FT%TZ)"; exit 0; }
 MODEL_PATH=$("$PY" -c "import yaml; from gpubench.runner import download_model; print(download_model(yaml.safe_load(open('configs/models.yaml'))['models']['$MODEL'])[0])") || exit 1
 
 step() { echo; echo "== $1 $(date -u +%FT%TZ)"; shift; "$@"; echo "== exit code $? $(date -u +%FT%TZ)"; }

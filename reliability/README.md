@@ -25,35 +25,44 @@ python -m reliability.drills --out drills/ --faults kill,hang --repeats 3
 ```
 
 The same command takes `--engine vllm --model-name ... --model-path ...` with longer time limits
-(`--start-timeout`, `--limit`, `--probe-timeout`) for a real server. That path is written and has
-not been tried on a GPU.
+(`--start-timeout`, `--limit`, `--probe-timeout`) for a real server. That path has run once on a
+GPU, for `kill`, `hang` and `memory-held`.
 
-## The job that has not run yet
+## The one run on a real server
 
-[`cluster/slurm/job_reliability.sbatch`](../cluster/slurm/job_reliability.sbatch) is the first run
-of all of this on a GPU: one job, one card, one real vLLM server. It is written and has been
-tried only as far as a laptop allows (the session and the drills on the stub server, the
-Prometheus handling against a stand-in script). **It has not run yet.** What it is to answer:
+[`cluster/slurm/job_reliability.sbatch`](../cluster/slurm/job_reliability.sbatch) ran once, on
+2026-12-10: one job, one A40, one real vLLM server, 61 minutes. Everything else in this directory
+is still tested on the stub server only. The records and all the numbers:
+[results/reliability/README.md](../results/reliability/README.md#a40-one-run-on-a-real-server).
+What it was to answer, and what came out:
 
-- what vLLM's `/metrics` page really serves in the pinned version (`observability/metrics.yaml`
-  was written from the source code, not from a running server);
-- what the collector records and which alert rules fire while a real server is loaded, frozen
-  (`SIGSTOP`) and killed. On the stub a frozen server is seen as `ServerDown` and not as
-  `GpuIdleWithWork`, because a frozen server does not serve its metrics either;
-- whether a live Prometheus, scraping the collector's readings on localhost, fires the same
-  alerts at the same times as `rules.py` (so far only its test tool has been asked);
-- time to detect and time to recover after `kill`, `hang` and `memory-held` on a real server, and
-  whether a restart on the same node is faster than the first start.
+- *What does vLLM's `/metrics` page really serve in the pinned version?* All nine names of
+  `observability/metrics.yaml`, and the collector's counts agree with the client's.
+- *Which alert rules fire while a real server is loaded, frozen (`SIGSTOP`) and killed?* None under
+  load; `ServerDown` 3.7 s after the freeze and 3.7 s after the kill. As on the stub, a frozen
+  server is seen as down and not as `GpuIdleWithWork`. The other eleven rules have not fired on a
+  real server.
+- *Does a live Prometheus, scraping the collector on localhost, fire the same alerts as
+  `rules.py`?* The same alert, twice, and no other; 4.8 s and 2.8 s later.
+- *Time to detect and to recover on a real server?* `kill`: about 1 s and 95 to 100 s. `hang`:
+  about 20 s (two probes with a 10 s timeout) and 117 s. `memory-held`: the first restart failed
+  with a real CUDA out-of-memory error and the second came up once the card was free. 2, 2 and 1
+  repeats: single values, not distributions.
+- *Is a restart on the same node faster than the first start?* Yes: 92 to 97 s against 321 s for
+  the first start of that job.
+
+What the run did not do: the hardware probe (the line that calls it was missing from the job
+script; it is there now), and `errors` and `slow`, which need a proxy.
 
 ## The faults
 
 | Fault | How it is made | Works on a real server |
 |---|---|---|
-| `kill` | `SIGKILL` to the server's process group | yes (not yet tried) |
-| `hang` | `SIGSTOP` to the process group, `SIGCONT` after a while: alive, holding its memory, answering nothing. The stall of the [second incident review](../incidents/2026-12-04-server-stalls.md), made on purpose | yes (not yet tried) |
+| `kill` | `SIGKILL` to the server's process group | yes, tried once (2 repeats) |
+| `hang` | `SIGSTOP` to the process group, `SIGCONT` after a while: alive, holding its memory, answering nothing. The stall of the [second incident review](../incidents/2026-12-04-server-stalls.md), made on purpose | yes, tried once (2 repeats) |
 | `errors` | the stub answers a set share of requests with HTTP 500 | no: needs a proxy in front of the server |
 | `slow` | the stub delays every first token | no: needs a proxy |
-| `memory-held` | the server is killed, and while it is restarted the GPU's memory is held by another process, so the first restarts fail. On the stub this is simulated: it refuses to start while a marker file exists | written (`gpu_hog.py`), not yet tried |
+| `memory-held` | the server is killed, and while it is restarted the GPU's memory is held by another process, so the first restarts fail. On the stub this is simulated: it refuses to start while a marker file exists | yes (`gpu_hog.py`), tried once (1 repeat) |
 
 `memory-held` is named for what it tests: a restart that finds the card taken. It is not the server
 running out of memory while it serves, which is a different failure and is not covered. On a real
@@ -95,10 +104,12 @@ The moment of injection falls on a different part of the probe interval in every
 Without that, every fault would be injected just before a probe and the time to detect would look
 better than it is.
 
-## What a restart will cost on a real server
+## What a restart costs on a real server
 
-Not measured by a drill yet. But every recorded benchmark stage began with one start of a vLLM
-server, and its log says where the time went. `python -m reliability.startup` reads the 19 recorded
+The one drill run on a real server had 92 to 97 s for a restart on a node that had already started
+the server once ([records](../results/reliability/README.md#a40-one-run-on-a-real-server)). That is
+one node on one day. The wider picture comes from the benchmark: every recorded stage began with
+one start of a vLLM server, and its log says where the time went. `python -m reliability.startup` reads the 19 recorded
 logs ([table](../results/reliability/startup-phases.md)):
 
 - **On the cluster a start took 212 to 379 s, on the rented cloud instances 64 to 154 s.** With the
@@ -142,5 +153,5 @@ tolerance. `tests/test_reliability.py` then runs the same against real stub proc
   the alert rules.
 - A fault is injected into a healthy server at a known time. Partial failures, slow degradation and
   two faults at once are not covered.
-- The stub starts in about a second. Time to recover on a real server will be dominated
-  by model loading, and the restart limit and timeouts here are not tuned for that.
+- The stub starts in about a second. On the real server of the one run, time to recover was one
+  start of the server (92 to 97 s); the restart limit and timeouts are not tuned for that.

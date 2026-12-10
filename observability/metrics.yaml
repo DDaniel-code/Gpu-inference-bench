@@ -1,8 +1,9 @@
 # Which metric of the server stands for which signal of the collector.
 #
-# The vLLM names were read from vllm/v1/metrics/loggers.py on vLLM's main branch on 2026-12-07.
-# They have NOT yet been compared with what the pinned version (0.34.0) serves: capture /metrics
-# once on a real server and correct this file before trusting a recording.
+# The vLLM names were read from vllm/v1/metrics/loggers.py on vLLM's main branch on 2026-12-07 and
+# compared on 2026-12-10 with what the pinned version (0.34.0) serves on a real server: all nine are
+# there (counters with the suffix _total), and the counts agree with the client's. The page as
+# served: results/reliability/a40/session/metrics-raw.txt.
 # The stub server (gpubench/stub_server.py) serves the same names, so the tests exercise this map.
 server:
   running:            {metric: "vllm:num_requests_running", kind: gauge}       # requests being generated

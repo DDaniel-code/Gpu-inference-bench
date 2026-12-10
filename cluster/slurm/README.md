@@ -65,7 +65,11 @@ repairing. See [reliability/README.md](../../reliability/README.md). If
 session: it listens on localhost only, on a port that was free, keeps its data in a temporary
 directory on the node and is stopped before the session ends. It is never started on a login node.
 
-Before those steps the job runs `probe_hardware.sh`, which writes down what a user without root
+The job ran once, on an A40 on 2026-12-10, 61 minutes; all four steps ended well
+([what it showed](../../results/reliability/README.md#a40-one-run-on-a-real-server)).
+
+Before those steps the job runs `probe_hardware.sh` (`STEPS=hardware` runs only that; the job of
+2026-12-10 did not run it, because the line that calls it was missing), which writes down what a user without root
 can read about the node's hardware: firmware versions, the PCIe link of the card, memory error
 counts, temperature and power limits, the board's BIOS version, and whether the kernel log can be
 read. It only looks. Its output names serial numbers and device ids, so it stays out of this
