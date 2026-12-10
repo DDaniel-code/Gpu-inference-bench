@@ -48,6 +48,13 @@ Charge per GPU hour as billed for the serving runs: A40 0.5 SU, A100 2.0 to 3.0 
 With every job submitted twice (one complete repeat) the limit is 16.2 SU. The module's budget is
 30 SU; if a third round were needed, that is decided before submitting it.
 
+**Spent so far: 2.0 SU, no measurement.** The first A100 job ran its full 60 minutes waiting for
+files on shared storage and was cut off before the first training step
+([what happened and what changed](../cluster/slurm/README.md#fine-tuning-measurement)). Jobs now
+stop at the first step that exceeds its own limit (10 minutes each for unpacking the environment,
+importing it and reading the weights, 15 minutes without progress after that) instead of at the
+job's time limit.
+
 ## Not covered
 
 - The quality of the fine-tuned model. The loss is recorded only to show that the steps train.

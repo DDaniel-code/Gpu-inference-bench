@@ -30,4 +30,10 @@ if [ ! -x "$P/venv-train/bin/python" ] || ! "$P/venv-train/bin/python" -c "impor
 fi
 "$P/venv-train/bin/python" -c "import torch, transformers, peft, bitsandbytes; print('import ok:', torch.__version__, transformers.__version__, peft.__version__, bitsandbytes.__version__, 'cuda build', torch.version.cuda)" \
   || { echo "FAILED import"; exit 1; }
+# one archive of the environment, for jobs to unpack onto the node's own disk (see job_finetune.sbatch)
+PACK=$P/packs/venv-train.tar
+if [ ! -f "$PACK" ] || [ "$P/venv-train/pyvenv.cfg" -nt "$PACK" ]; then
+  step "archive of the environment"
+  bash "$SRC/cluster/slurm/pack_env.sh" "$P/venv-train" "$PACK" || { echo "FAILED archive"; exit 1; }
+fi
 step "setup done"

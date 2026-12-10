@@ -19,12 +19,17 @@ Under <out>/<model>__<method>/:
 and <out>/env.json and <out>/gpu_samples_<time>.csv.gz as for the serving benchmark. A finished
 stage is not run again, so the command can be repeated.
 
+Two guards keep a run on slow storage from using up a job's time limit without measuring anything:
+--read-limit ends it if reading the weight files once takes too long (exit code 3), and --stall-limit
+ends it if nothing moves for that long, after writing where every thread stood (exit code 1).
+
 What is measured is the cost of a training step, not the quality of the result: the loss is recorded
 only to show that the steps train (it has to fall). Gradient checkpointing is off for every method.
 """
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import json
 import signal
 import statistics
@@ -43,6 +48,9 @@ ROOT = Path(__file__).resolve().parent.parent
 METHODS = ("lora", "qlora", "full")
 
 
+_READ: dict[str, dict] = {}     # model directories whose weight files this process has read once
+
+
 def stage_dir(out: Path, plan: dict, method: str) -> Path:
     return out / f"{plan['model']}__{method}"
 
@@ -50,6 +58,46 @@ def stage_dir(out: Path, plan: dict, method: str) -> Path:
 def stage_done(out: Path, plan: dict, method: str) -> bool:
     done = stage_dir(out, plan, method) / "DONE"
     return done.exists() and done.read_text().strip() == "ok"
+
+
+class SlowStorage(SystemExit):
+    """The model files could not be read in the time allowed. Ends the program with code 3."""
+
+    def __init__(self, message: str):
+        super().__init__(3)
+        self.message = message
+
+
+def alive(stall_s: float) -> None:
+    """Called whenever the run has made progress. If the next call does not come within `stall_s` seconds,
+    the program writes where every thread is standing and ends, so that a run that hangs costs minutes
+    and not its whole time limit, and the log says where it hung. It also works while Python itself is
+    stuck inside a library call."""
+    if stall_s > 0:
+        faulthandler.dump_traceback_later(stall_s, exit=True)
+
+
+def read_once(model_path: str, limit_s: float = 0.0) -> dict:
+    """Read the weight files from the first byte to the last, so that they are in the machine's memory
+    before the model is loaded.
+
+    Loading maps the files into memory and reads the pieces as they are touched, which is the slow way to
+    read shared storage. Reading each file in order is the fast way. Done first, it also gives the reading
+    its own line in the log and its own time limit: storage that is too slow ends the run here."""
+    t0 = time.time()
+    done = 0
+    buf = bytearray(32 << 20)
+    files = sorted(Path(model_path).rglob("*.safetensors")) + sorted(Path(model_path).rglob("*.bin"))
+    for f in files:
+        with f.open("rb", buffering=0) as fh:
+            while n := fh.readinto(buf):
+                done += n
+                if limit_s and time.time() - t0 > limit_s:
+                    raise SlowStorage(f"the weight files were not read in {limit_s:.0f} s "
+                                      f"({done / 2**30:.1f} GiB read, {done / 2**20 / limit_s:.0f} MiB/s)")
+    took = time.time() - t0
+    return {"files": len(files), "gib": round(done / 2**30, 2), "seconds": round(took, 2),
+            "mib_s": round(done / 2**20 / took) if took > 0.05 else None}
 
 
 def load_model(model_path: str, method: str, plan: dict, device: str):
@@ -96,7 +144,8 @@ def token_stream(tokenizer, n_tokens: int) -> list[int]:
     return ids[:n_tokens]
 
 
-def run_cell(model, ids: list[int], cell: dict, plan: dict, device: str, sdir: Path, monitor: GpuMonitor, base: dict) -> dict:
+def run_cell(model, ids: list[int], cell: dict, plan: dict, device: str, sdir: Path, monitor: GpuMonitor, base: dict,
+             stall_s: float = 0.0) -> dict:
     import torch
 
     batch, seq_len = cell["batch"], cell["seq_len"]
@@ -117,6 +166,7 @@ def run_cell(model, ids: list[int], cell: dict, plan: dict, device: str, sdir: P
     try:
         optimizer = torch.optim.AdamW(params, lr=opt["lr"], weight_decay=opt["weight_decay"])
         for step in range(steps):
+            alive(stall_s)
             # batch number `step` of this cell: consecutive windows of the token stream
             first = step * batch * seq_len
             x = torch.tensor([ids[first + i * seq_len: first + (i + 1) * seq_len] for i in range(batch)], device=device)
@@ -166,7 +216,7 @@ def run_cell(model, ids: list[int], cell: dict, plan: dict, device: str, sdir: P
 
 
 def run_stage(method: str, plan: dict, models: dict, gpu: str, out: Path, monitor: GpuMonitor, device: str,
-              model_path: str | None = None) -> None:
+              model_path: str | None = None, stall_s: float = 0.0, read_s: float = 0.0) -> None:
     import torch
 
     if stage_done(out, plan, method):
@@ -180,12 +230,23 @@ def run_stage(method: str, plan: dict, models: dict, gpu: str, out: Path, monito
     base = {"gpu": gpu, "model": plan["model"], "method": method}
     stage = {**base, "repo": spec.get("repo"), "revision": spec.get("revision"), "status": "failed"}
     log(f"stage {method}: loading {plan['model']}")
+    alive(stall_s)
     model = None
     try:
         from transformers import AutoTokenizer
 
         path, download_s = (model_path, 0.0) if model_path else download_model(spec)
+        if path not in _READ:
+            alive(max(stall_s, read_s + 60) if stall_s else 0)     # this step has its own, longer limit
+            _READ[path] = read_once(path, read_s)
+            r = _READ[path]
+            log(f"  weight files read once: {r['gib']} GiB in {r['seconds']:.0f} s"
+                + (f" ({r['mib_s']} MiB/s)" if r["mib_s"] else ""))
+            alive(stall_s)
+        stage["read_once"] = _READ[path]
         tokenizer = AutoTokenizer.from_pretrained(path)
+        log("  tokenizer ready")
+        alive(stall_s)
         torch.manual_seed(plan["seed"])
         if device.startswith("cuda"):
             torch.cuda.reset_peak_memory_stats()
@@ -194,10 +255,11 @@ def run_stage(method: str, plan: dict, models: dict, gpu: str, out: Path, monito
         stage.update(info, download_s=round(download_s, 2), load_s=round(time.time() - t0, 2))
         if device.startswith("cuda"):
             stage["loaded_allocated_mib"] = round(torch.cuda.memory_allocated() / 2**20)
-        log(f"  {info['params_trainable']:,} of {info['params_total']:,} parameters are trained")
+        log(f"  model ready in {stage['load_s']:.0f} s: {info['params_trainable']:,} of {info['params_total']:,} parameters are trained")
+        alive(stall_s)
         steps = plan["warmup_steps"] + plan["timed_steps"]
         ids = token_stream(tokenizer, max(steps * c["batch"] * c["seq_len"] for c in plan["cells"]))
-        cells = [run_cell(model, ids, c, plan, device, sdir, monitor, base) for c in plan["cells"]]
+        cells = [run_cell(model, ids, c, plan, device, sdir, monitor, base, stall_s) for c in plan["cells"]]
         # a load that fits nowhere is a result; a stage in which nothing could even be tried is not
         stage["status"] = "ok" if any(c["status"] in ("ok", "oom") for c in cells) else "failed"
     except torch.OutOfMemoryError as e:
@@ -227,8 +289,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--models", default=str(ROOT / "configs" / "models.yaml"))
     ap.add_argument("--device", default=None, help="default: cuda if there is one, else cpu")
     ap.add_argument("--model-path", default=None, help="a local model directory instead of the pinned download (tests)")
+    ap.add_argument("--stall-limit", type=float, default=0.0, metavar="SECONDS",
+                    help="end the run if nothing moves for this long, and write where it stood (0 = never)")
+    ap.add_argument("--read-limit", type=float, default=0.0, metavar="SECONDS",
+                    help="end the run if reading the weight files once takes longer than this (0 = no limit)")
     args = ap.parse_args(argv)
 
+    alive(args.stall_limit)                 # from here on, also while the libraries are being read
     import torch
 
     plan = yaml.safe_load(Path(args.plan).read_text())
@@ -252,8 +319,13 @@ def main(argv: list[str] | None = None) -> None:
     monitor = GpuMonitor().start()
     try:
         for method in methods:
-            run_stage(method, plan, models, args.gpu, out, monitor, device, args.model_path)
+            run_stage(method, plan, models, args.gpu, out, monitor, device, args.model_path,
+                      args.stall_limit, args.read_limit)
+    except SlowStorage as e:
+        log(f"STOPPED: {e.message}")
+        raise
     finally:
+        faulthandler.cancel_dump_traceback_later()
         monitor.stop()
         monitor.dump(out / f"gpu_samples_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.csv.gz")
     env["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

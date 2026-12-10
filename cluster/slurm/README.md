@@ -99,3 +99,19 @@ sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
 
 One job runs the whole plan (three methods, 18 cells). A method that finished is not run again, so a
 job that was cut off is simply submitted again with the same `RUN`.
+
+**The job does not read its environment from shared storage file by file.** The first fine-tuning
+job (one A100, 60 minutes) measured nothing: it used 76 seconds of processor time in the hour and
+waited for files the rest of it. 41 minutes had passed before the program started, and it was cut
+off before the first training step. The same import takes about 80 seconds on a login node, so that
+node read the shared storage far slower than usual during that hour; one run does not say whether
+the node or the hour was the reason. Since then:
+
+- `setup_finetune.sh` also writes the environment and its Python into one archive
+  (`pack_env.sh`, `$GPUBENCH_ROOT/packs/venv-train.tar`). A job unpacks it onto the node's own disk
+  (`local_env.sh`) and runs from there: one large file is what shared storage reads fast.
+- The weight files are read once from start to end before the model is loaded, with the time in the
+  log.
+- Every step prints how far into the job it began and has a time limit (`SETUP_LIMIT`, `READ_LIMIT`,
+  `STALL_LIMIT` in the job script). A node that cannot read its files ends the job after minutes
+  with exit code 3; a run that stops moving writes where every thread stood and ends.

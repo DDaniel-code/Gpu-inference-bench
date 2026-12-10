@@ -148,3 +148,63 @@ def test_qlora_stage_on_the_cpu_if_the_quantisation_library_allows_it(tiny, tmp_
         pytest.skip(f"4-bit loading does not work on this machine: {stage.get('error')}")
     assert stage["quantization"]["bits"] == 4
     assert read(tmp_path / "tiny__qlora" / "cells.jsonl")[0]["status"] == "ok"
+
+
+# ---------- slow storage ----------
+
+def test_the_weight_files_are_read_once_before_loading(tiny, result):
+    lora = json.loads((result / "tiny__lora" / "stage.json").read_text())
+    full = json.loads((result / "tiny__full" / "stage.json").read_text())
+    size = sum(f.stat().st_size for f in (tiny / "model").glob("*.safetensors"))
+    assert lora["read_once"]["files"] >= 1 and lora["read_once"]["gib"] == round(size / 2**30, 2)
+    assert full["read_once"] == lora["read_once"]               # read once for the whole run, not once per method
+
+
+def test_reading_that_takes_too_long_is_slow_storage(tiny, monkeypatch):
+    import types
+
+    clock = iter(range(0, 10_000, 10))                          # every look at the clock is 10 s later
+    monkeypatch.setattr(finetune, "time", types.SimpleNamespace(time=lambda: next(clock)))
+    with pytest.raises(finetune.SlowStorage) as e:
+        finetune.read_once(str(tiny / "model"), limit_s=5)
+    assert e.value.code == 3 and "not read in 5 s" in e.value.message
+    assert finetune.read_once(str(tiny / "model"), limit_s=0)["files"] >= 1      # no limit: it just reads
+
+
+def test_slow_storage_ends_the_run_and_leaves_the_stage_to_be_run_again(tiny, tmp_path, monkeypatch, capsys):
+    def too_slow(path, limit_s=0.0):
+        raise finetune.SlowStorage("the weight files were not read in 1 s (0.0 GiB read, 0 MiB/s)")
+
+    monkeypatch.setattr(finetune, "_READ", {})
+    monkeypatch.setattr(finetune, "read_once", too_slow)
+    with pytest.raises(SystemExit) as e:
+        finetune.main(["--plan", str(tiny / "plan.yaml"), "--gpu", "cpu", "--out", str(tmp_path), "--models", str(tiny / "models.yaml"),
+                       "--device", "cpu", "--model-path", str(tiny / "model"), "--read-limit", "1"])
+    assert e.value.code == 3
+    assert "STOPPED: the weight files were not read" in capsys.readouterr().out
+    assert not (tmp_path / "tiny__lora" / "DONE").exists() and not (tmp_path / "COMPLETE").exists()
+
+
+def test_the_stall_guard_is_set_again_at_every_step_and_taken_off_at_the_end(tiny, tmp_path, monkeypatch):
+    calls = []
+
+    class Guard:
+        @staticmethod
+        def dump_traceback_later(seconds, exit=False):
+            calls.append((seconds, exit))
+
+        @staticmethod
+        def cancel_dump_traceback_later():
+            calls.append("off")
+
+    monkeypatch.setattr(finetune, "faulthandler", Guard)
+    finetune.main(["--plan", str(tiny / "plan.yaml"), "--gpu", "cpu", "--out", str(tmp_path), "--models", str(tiny / "models.yaml"),
+                   "--device", "cpu", "--model-path", str(tiny / "model"), "--stall-limit", "300"])
+    steps = len(PLAN["stages"]) * len(PLAN["cells"]) * (PLAN["warmup_steps"] + PLAN["timed_steps"])
+    assert calls[-1] == "off" and calls.count("off") == 1
+    assert len(calls) - 1 >= steps and all(c == (300.0, True) for c in calls[:-1])
+
+
+def test_without_a_stall_limit_no_guard_is_set(monkeypatch):
+    monkeypatch.setattr(finetune.faulthandler, "dump_traceback_later", lambda *a, **k: pytest.fail("guard set"))
+    finetune.alive(0)
