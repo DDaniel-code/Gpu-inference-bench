@@ -54,7 +54,14 @@ def test_only_rented_cards_have_a_cost(published):
 
 def test_a_step_is_measured_only_with_results(published):
     measured = [s["id"] for s in published["roadmap"]["stages"] if s["status"] == "measured"]
-    assert measured == ["serve"], "a newly measured step needs its results and its own check here"
+    assert measured == ["finetune", "serve"], "a newly measured step needs its results and its own check here"
+    # fine-tune: every card of the page finished its run, and the map quotes the page's own counts
+    tune = build_site.build_tune.build()
+    raw = ROOT / "results" / "raw_finetune"
+    assert tune["cards"] and all((raw / c["id"] / "COMPLETE").exists() for c in tune["cards"])
+    step = next(s for s in published["roadmap"]["stages"] if s["id"] == "finetune")
+    assert f"{tune['say']['combinations']} combinations tried, {tune['say']['ran']} ran" in step["facts"][1]
+    assert step["links"][0]["href"] == "tune.html" and (ROOT / "docs" / "tune.html").exists()
     roadmap = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
     assert {s["status"] for s in roadmap["stages"]} <= {"measured", "next", "planned"}
 

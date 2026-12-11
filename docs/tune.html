@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a finished model something new | gpu-inference-bench</title>
+<meta name="description" content="One step of extra training for the same language model, three ways, on three GPUs: what fits in the card's memory and how fast it goes.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · a model's life, step two: fine-tune</p>
+  <h1>Teaching a finished model something new</h1>
+  <p class="lede">A finished language model can be given a short extra training, so that it learns
+    one particular job or style. This is called <b>fine-tuning</b>. Whether a GPU can do it at all
+    is a question of <b>memory</b>; how long it takes is a question of <b>speed</b>. Here the same
+    model took the same training steps on three cards, in three different ways. <b>Only the cost
+    of a step was measured</b>, not whether the model got better.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#ways">Three ways</a>
+    <a href="#fit">Does it fit?</a>
+    <a href="#speed">How fast?</a>
+    <a href="#open">What is not shown</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="ways" class="panel" aria-labelledby="ways-h">
+  <p class="step">1 · The idea</p>
+  <h2 id="ways-h">Three ways to train the same model</h2>
+  <p class="finding" id="ways-finding"></p>
+  <p class="how">A model is a very long list of numbers. In a training step it reads some text,
+    is told where its guesses were wrong, and every number that is being trained is corrected a
+    little. The three ways differ in how many numbers are corrected and in how the rest are
+    stored. The amount of text in a step is counted in <b>tokens</b>, pieces of words.</p>
+  <dl class="words" id="ways-list"></dl>
+  <p class="caption" id="ways-caption"></p>
+</section>
+
+<section id="fit" class="panel" aria-labelledby="fit-h">
+  <p class="step">2 · Memory</p>
+  <h2 id="fit-h">Does it fit on the card?</h2>
+  <p class="finding" id="fit-finding"></p>
+  <p class="how">Each bar is the most memory a training step needed, for one way of training and
+    one amount of text in the step. The upright lines are the three cards: a step fits on a card
+    when its bar ends before that card's line. A step that does not fit cannot be made slower
+    instead; it does not run at all.</p>
+
+  <div class="legend" id="fit-legend"></div>
+  <div class="tune" id="fit-chart"></div>
+
+  <p class="caption" id="fit-caption"></p>
+</section>
+
+<section id="speed" class="panel" aria-labelledby="speed-h">
+  <p class="step">3 · Speed</p>
+  <h2 id="speed-h">How fast does it train?</h2>
+  <p class="finding" id="speed-finding"></p>
+  <p class="how">Each bar is how much text a card works through in a second of training. A step
+    can hold one text or several at once; more texts in a step need more memory and usually make
+    better use of the card.</p>
+
+  <div class="controls">
+    <span class="field-label" id="speed-pick-label">Texts in one step</span>
+    <div class="seg" id="speed-pick" role="group" aria-labelledby="speed-pick-label"></div>
+  </div>
+  <div class="tune" id="speed-chart"></div>
+
+  <p class="caption" id="speed-caption"></p>
+  <details class="table-view">
+    <summary>Show every combination as a table</summary>
+    <div class="table-wrap"><table id="speed-table"></table></div>
+  </details>
+</section>
+
+<section id="open" class="panel" aria-labelledby="open-h">
+  <p class="step">4 · Honesty</p>
+  <h2 id="open-h">What this does not show</h2>
+  <ul class="plain" id="open-list">
+    <li><b>Whether the model learns anything.</b> The measurement is the time and the memory of a
+      training step. A handful of steps on plain text cannot show that a model got better at a
+      job, and nothing here claims it.</li>
+    <li id="open-full"></li>
+    <li><b>Each card was measured once.</b> There is no repeat, so nothing here says how much
+      the numbers move from one day to the next. A first attempt on one card was set aside
+      because the program had left an earlier model in the card's memory; it is kept in the
+      records and marked.</li>
+    <li><b>One model, one set of settings.</b> The texts are cut to a fixed length, the
+      added tables have one size, and no memory-saving options were used. Each of these changes
+      both memory and speed.</li>
+    <li><b>The three cards sit in a shared research cluster.</b> They cannot be rented by the
+      hour, so there is no price here, and this page cannot say what a fine-tuning run costs in
+      money.</li>
+    <li><b>No comparison with answering questions.</b> The <a href="index.html">first page</a>
+      measures how fast the same model answers. A training step and an answer are different
+      kinds of work, and their speeds are not set side by side here.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>Built from the fine-tuning records in
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
+    <code>scripts/build_tune.py</code>. The measuring program is <code>gpubench/finetune.py</code>;
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md">the records, with everything that went wrong</a>.
+    Back to <a href="index.html">how much the GPU matters</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/tune-data.js"></script>
+<script src="assets/tune.js"></script>
+</body>
+</html>

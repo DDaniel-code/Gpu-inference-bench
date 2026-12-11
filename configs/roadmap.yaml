@@ -18,10 +18,11 @@ stages:
     title: Fine-tune
     plain: >-
       A finished model gets a short extra training to learn one particular job or style.
-    status: next
+    status: measured
     scope: >-
       The same 7B model on three cards, trained three ways (LoRA, QLoRA, all weights): time per
-      step, memory needed, and which combinations do not fit.
+      step, memory needed, and which combinations do not fit. Whether the model gets better was
+      not measured.
   - id: compress
     title: Compress
     plain: >-

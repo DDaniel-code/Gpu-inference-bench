@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from gpubench.gpus import GPUS  # noqa: E402
 from readme_tables import num as table_num, usd as table_usd  # noqa: E402  (one way of rounding for README and page)
+import build_tune  # noqa: E402  (the fine-tuning page's data: the map's second step quotes its counts)
 
 SUMMARY = ROOT / "results" / "summary"
 DATA_JS = ROOT / "docs" / "data" / "site-data.js"
@@ -132,6 +133,12 @@ def build() -> dict:
             st["counts"] = {"gpus": int(cells.gpu.nunique()), "models": int(cells.model.nunique()),
                             "engines": int(cells.engine.nunique()), "cells": int(len(cells)),
                             "cells_ok": int(len(ok))}
+        if st["id"] == "finetune" and st["status"] == "measured":
+            tune = build_tune.build()
+            st["facts"] = [f"{len(tune['cards'])} GPUs, {len(tune['methods'])} ways of training",
+                           f"{tune['say']['combinations']} combinations tried, {tune['say']['ran']} ran, the others did not fit"]
+            st["links"] = [{"text": "See what fits", "href": "tune.html"},
+                           {"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md"}]
         stages.append(st)
 
     return {

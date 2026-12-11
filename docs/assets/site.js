@@ -326,6 +326,16 @@
         a2.href = "https://github.com/DDaniel-code/Gpu-inference-bench#findings";
         add(links, a1, " · ", a2);
         add(li, facts, links);
+      } else if (st.facts) {
+        var list2 = el("ul", "stage-facts");
+        st.facts.forEach(function (f) { list2.appendChild(el("li", null, f)); });
+        var more = el("p", "stage-links");
+        st.links.forEach(function (l, k) {
+          var a = el("a", null, l.text);
+          a.href = l.href;
+          add(more, k ? " · " : null, a);
+        });
+        add(li, list2, more);
       }
       list.appendChild(li);
     });

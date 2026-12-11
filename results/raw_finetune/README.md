@@ -3,8 +3,9 @@
 What `python -m gpubench.finetune` wrote, one directory per card, as described at the top of
 `gpubench/finetune.py`. The plan and what was expected beforehand: [docs/PLAN_FINETUNE.md](../../docs/PLAN_FINETUNE.md).
 
-**All three cards are measured: the A40 (48 GB), the A100 (40 GB) and the H200 (141 GB).** There
-is no figure or page for this module yet; the table below is the only summary.
+**All three cards are measured: the A40 (48 GB), the A100 (40 GB) and the H200 (141 GB).** The
+table below is the summary; [the page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html) shows the same records as charts
+(`scripts/build_tune.py`).
 
 ## The three cards side by side
 

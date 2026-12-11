@@ -351,3 +351,46 @@ table.pick tr.fail td { color: var(--ink2); }
   .drill { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .drill-axis .drill-name { display: none; }
 }
+
+/* ---------- tune.html: memory needed against the cards' memory, and training speed ---------- */
+.tune { margin-top: 6px; }
+.tune-row { display: grid; grid-template-columns: 150px 170px minmax(0, 1fr) 210px; column-gap: 16px; align-items: stretch; border-radius: 6px; outline-offset: 1px; }
+.tune-row.first { border-top: 1px solid var(--grid); border-top-left-radius: 0; border-top-right-radius: 0; }
+.tune-row:not(.tune-head):not(.tune-axis):hover { background: var(--accent-wash); }
+.tune-row:focus-visible { outline: 2px solid var(--accent); }
+.tune-name, .tune-sub, .tune-val { padding: 7px 0; font-size: 14px; line-height: 1.3; }
+.tune-name { padding-left: 6px; }
+.tune-sub, .tune-val { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.tune-sub b, .tune-val b { color: var(--ink); }
+.tune-plot { position: relative; display: flex; align-items: center; min-height: 32px; }
+.tune-bar { display: block; height: 14px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; position: relative; z-index: 1; }
+#speed-chart .tune-bar { transition: width 0.4s ease; }
+.tune-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink2); z-index: 2; }
+.tune-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.tune-none { font-size: 13px; font-style: italic; color: var(--ink2); padding-left: 8px; position: relative; z-index: 1; }
+.tune-head .tune-plot { min-height: 26px; }
+.tune-card { position: absolute; bottom: 4px; transform: translateX(calc(-100% - 5px)); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tune-card.after { transform: translateX(5px); }
+.tune-axis { border-top: 1px solid var(--base); }
+.tune-axis .tune-plot { min-height: 22px; display: block; }
+.tune-axis .tune-val { font-size: 12px; padding: 3px 0; }
+.tune-tick { position: absolute; top: 3px; transform: translateX(-50%); font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.tune-tick:first-child { transform: none; }
+.tune-tick:last-child { transform: translateX(-100%); }
+.tune-sw-line { width: 0; height: 14px; border-left: 2px dashed var(--ink2); border-radius: 0; margin: 0 5px; }
+#ways-list .word-fact + .word-fact { margin-top: 8px; }
+@media (max-width: 760px) {
+  .tune-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
+  .tune-row .tune-name { grid-column: 1 / -1; padding-bottom: 0; }
+  .tune-row .tune-name:empty { display: none; }
+  .tune-row .tune-sub { grid-column: 1; padding: 6px 0 0 6px; white-space: nowrap; }
+  .tune-row .tune-val { grid-column: 2; grid-row: auto; padding: 6px 6px 0 0; text-align: right; }
+  .tune-row .tune-plot { grid-column: 1 / -1; margin: 0 6px; order: 3; }
+  .tune-row .tune-sub { order: 1; }
+  .tune-row .tune-val { order: 2; }
+  .tune-head .tune-sub, .tune-head .tune-val, .tune-axis .tune-sub { display: none; }
+  .tune-axis .tune-val { grid-column: 1 / -1; text-align: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #speed-chart .tune-bar { transition: none; }
+}

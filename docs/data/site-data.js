@@ -1723,8 +1723,22 @@ window.SITE_DATA = {
     "id": "finetune",
     "title": "Fine-tune",
     "plain": "A finished model gets a short extra training to learn one particular job or style.",
-    "status": "next",
-    "scope": "The same 7B model on three cards, trained three ways (LoRA, QLoRA, all weights): time per step, memory needed, and which combinations do not fit."
+    "status": "measured",
+    "scope": "The same 7B model on three cards, trained three ways (LoRA, QLoRA, all weights): time per step, memory needed, and which combinations do not fit. Whether the model gets better was not measured.",
+    "facts": [
+     "3 GPUs, 3 ways of training",
+     "54 combinations tried, 27 ran, the others did not fit"
+    ],
+    "links": [
+     {
+      "text": "See what fits",
+      "href": "tune.html"
+     },
+     {
+      "text": "the records",
+      "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md"
+     }
+    ]
    },
    {
     "id": "compress",

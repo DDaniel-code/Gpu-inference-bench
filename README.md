@@ -17,8 +17,9 @@ report). Watching a server, breaking it on purpose and recovering it are written
 a stand-in server, and have run once on a real server on one GPU
 ([what that run showed](results/reliability/README.md#a40-one-run-on-a-real-server)); the pages
 about them still show the stand-in. Fine-tuning ([plan](docs/PLAN_FINETUNE.md)) is measured on all
-three cards, one run each ([table and records](results/raw_finetune/README.md)); there is no figure
-or page for it yet. Planned: capacity planning, compression (quantisation), smaller and
+three cards, one run each ([table and records](results/raw_finetune/README.md),
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html)): what a training step costs in time and memory, not whether the
+model gets better. Planned: capacity planning, compression (quantisation), smaller and
 larger models, training from scratch.
 
 The rest of this file is the technical report.
@@ -453,7 +454,8 @@ incidents/       reviews of the two things that went wrong on the cluster, and t
 notes/SPEND.md   what the runs cost
 tests/           harness tests that need no GPU
 docs/            the explanation page (index.html, assets/, data/ generated from results/summary/);
-                 watch.html (a recorded stall and the alert rules) and drills.html (the fault drills);
+                 watch.html (a recorded stall and the alert rules), drills.html (the fault drills) and
+                 tune.html (fine-tuning: what fits on which card and how fast);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module
@@ -500,6 +502,7 @@ python scripts/readme_tables.py --check # the tables in this file are the ones t
 python scripts/build_site.py            # data and animation of the page in docs/ (--check: are they current?)
 python scripts/build_watch.py           # data of docs/watch.html: the recorded stall and the alert rules
 python scripts/build_drills.py          # data of docs/drills.html: the fault drills
+python scripts/build_tune.py            # data of docs/tune.html: the fine-tuning records
 ```
 
 Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the

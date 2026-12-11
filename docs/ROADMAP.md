@@ -62,7 +62,7 @@ as four steps; a step lights up when its results are in the repository
 | # | Module | Status | Where |
 |---|---|---|---|
 | B1 | **Serve**: speed, waiting time, memory and cost per token for 7B-8B models on six GPUs, two serving engines | measured | [README](../README.md), [plan](PLAN.md) |
-| B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on all three cards, one run each; a table, no figure or page yet | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py` |
+| B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on all three cards, one run each, and published as a page; the comparison with serving is not made | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html) |
 | B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | planned | |
 | B4 | **Model size**: the same family from 1.5 to 32 billion parameters | planned | |
 | B5 | **Train from scratch**: a small GPT, timed on each card | planned | |
@@ -76,6 +76,7 @@ as four steps; a step lights up when its results are in the repository
 | [How much the GPU matters](https://ddaniel-code.github.io/Gpu-inference-bench/): the token race, why sharing a card makes tokens cheaper, memory, a card picker, the map, a glossary | published, from measured data |
 | [What it looks like when a GPU server stalls](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html) | published; the recording is real, the alert is replayed over it |
 | [Breaking a server on purpose](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) | published; it shows the stand-in server and says so, and names the one real run |
+| [Teaching a finished model something new](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html): three ways of fine-tuning, what fits on which card, how fast it trains | published, from measured data; one run per card, and it says that only the cost of a step was measured |
 | Open-loop load: what a queue looks like when requests do not wait for the server | planned, with A5's data |
 | One page for each new module in line B | with the module |
 
