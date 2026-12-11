@@ -50,7 +50,7 @@ nohup cluster/slurm/relay.sh a100 <partition[,partition...]> 00:59:00 > relay-a1
 - The time limit must be longer than the longest stage, or the chain never finishes it. On the cloud
   GPUs the longest stage took 24 minutes (L40S), 69 minutes (A10G) and 101 minutes (L4).
 
-## The reliability job (written, not yet run)
+## The reliability job (run once)
 
 ```bash
 sbatch --account=<account> --partition=<gpu partition> --time=02:00:00 \

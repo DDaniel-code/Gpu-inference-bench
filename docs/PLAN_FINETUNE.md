@@ -48,7 +48,7 @@ Charge per GPU hour as billed for the serving runs: A40 0.5 SU, A100 2.0 to 3.0 
 With every job submitted twice (one complete repeat) the limit is 16.2 SU. The module's budget is
 30 SU; if a third round were needed, that is decided before submitting it.
 
-**Spent so far: 2.6 SU; the A100 and the H200 are measured, the A40 is not yet.**
+**Spent: 2.6 SU; all three cards are measured.**
 
 - 2.0 SU, no measurement: the first A100 job ran its full 60 minutes waiting for files on shared
   storage and was cut off before the first training step
@@ -60,14 +60,17 @@ With every job submitted twice (one complete repeat) the limit is 16.2 SU. The m
   program left one model on the card while it measured the next; the second is the result
   ([records](../results/raw_finetune/README.md)).
 - 0.4 SU: the H200 run, 4 minutes 6 seconds.
+- 0.03 SU: the A40 run, 3 minutes 49 seconds.
 
-The whole plan takes about 3 minutes on the A100 and 4 on the H200, not the 30 and 25 that were
+The whole plan takes 3 to 4 minutes on every card, not the 25 to 40 that were
 expected, so the time limits in the table above are far more than the jobs need.
 
 Against what was expected above: full fine-tuning fits on the H200 and not on the A100 (expected);
 its smallest cell needs 71 GiB where the estimate for the four copies of the weights was 61 GB.
 The largest cell, 16 x 2048 tokens, does not fit on the H200 either, for any of the three methods
-(not expected).
+(not expected). On the A40 and the A100, LoRA and QLoRA fail from 8,192 tokens per step on, not
+only in the largest cell (not expected). QLoRA is slower per step than LoRA on every card
+(expected) and needs less memory in the cells that fit on the two smaller cards (expected).
 
 ## Not covered
 

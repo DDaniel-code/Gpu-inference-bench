@@ -3,12 +3,61 @@
 What `python -m gpubench.finetune` wrote, one directory per card, as described at the top of
 `gpubench/finetune.py`. The plan and what was expected beforehand: [docs/PLAN_FINETUNE.md](../../docs/PLAN_FINETUNE.md).
 
-**So far two cards of three are measured: the A100 (40 GB) and the H200 (141 GB).** The A40 job
-is waiting in the queue. There is no summary table, figure or page for this module yet; they are
-made when all three cards are in.
+**All three cards are measured: the A40 (48 GB), the A100 (40 GB) and the H200 (141 GB).** There
+is no figure or page for this module yet; the table below is the only summary.
+
+## The three cards side by side
+
+Training tokens per second (the tokens in one step divided by the median step time); `oom` is out
+of memory. One run per card.
+
+| Method | Batch x tokens | A40 | A100 | H200 |
+|---|---|---|---|---|
+| LoRA | 1 x 512 | 2,148 | 4,443 | 6,998 |
+| LoRA | 4 x 512 | 2,512 | 5,280 | 13,387 |
+| LoRA | 1 x 2048 | 2,437 | 5,088 | 13,051 |
+| LoRA | 16 x 512 | oom | oom | 14,247 |
+| LoRA | 4 x 2048 | oom | oom | 13,821 |
+| QLoRA (4-bit) | 1 x 512 | 1,232 | 2,164 | 4,236 |
+| QLoRA (4-bit) | 4 x 512 | 1,571 | 2,736 | 6,829 |
+| QLoRA (4-bit) | 1 x 2048 | 1,327 | 2,411 | 5,690 |
+| QLoRA (4-bit) | 16 x 512 | oom | oom | 7,492 |
+| QLoRA (4-bit) | 4 x 2048 | oom | oom | 6,282 |
+| Full | 1 x 512 | oom | oom | 4,068 |
+| Full | 4 x 512 | oom | oom | 8,234 |
+| Full | 1 x 2048 | oom | oom | 8,065 |
+| Full | 16 x 512 | oom | oom | 10,892 |
+| Full | 4 x 2048 | oom | oom | 10,630 |
+| every method | 16 x 2048 | oom | oom | oom |
+
+- The same cells fit on the A40 and on the A100, and with the same peak memory (it depends on the
+  tokens in a step, not on the card). The A40's larger memory (nominally 8 GB more than the A100) buys nothing in this plan:
+  the next cell needs 74.5 GiB.
+- Per step the A100 is about twice as fast as the A40 (1.7 to 2.1 times). The H200 is 2.4 to 2.6
+  times as fast as the A100 in the cells with 2,048 tokens per step, and less at 1 x 512 (1.6 and
+  2.0 times), where the card is not the limit (see the H200 below).
+- Full fine-tuning runs only on the H200.
 
 These records say what one training step costs in time and memory. They do not say that the
 settings train well, and for full fine-tuning they say the opposite (see the H200 below).
+
+## a40/ (2026-12-11, 20:58 to 21:01 UTC)
+
+The same plan, program `1233535` (the measuring code is the same as for the other two cards).
+Before the three stages 0, 16 and 16 MiB were allocated on the card. The card reports 44.4 GiB
+usable.
+
+| Method | Batch x tokens | Seconds per step | Training tokens per second | Peak memory (PyTorch) |
+|---|---|---|---|---|
+| LoRA | 1 x 512 | 0.238 | 2,148 | 18.1 GiB |
+| LoRA | 4 x 512 | 0.815 | 2,512 | 29.4 GiB |
+| LoRA | 1 x 2048 | 0.840 | 2,437 | 29.4 GiB |
+| QLoRA (4-bit) | 1 x 512 | 0.415 | 1,232 | 12.3 GiB |
+| QLoRA (4-bit) | 4 x 512 | 1.304 | 1,571 | 27.0 GiB |
+| QLoRA (4-bit) | 1 x 2048 | 1.544 | 1,327 | 27.0 GiB |
+
+Out of memory: LoRA and QLoRA at 16 x 512, 4 x 2048 and 16 x 2048; full fine-tuning in every cell.
+The plan expected LoRA to fail only at 16 x 2048 on this card.
 
 ## a100/ (2026-12-10, 03:54 to 03:56 UTC)
 

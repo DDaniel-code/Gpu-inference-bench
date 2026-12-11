@@ -16,9 +16,9 @@ really is: [docs/ROADMAP.md](docs/ROADMAP.md). In short: serving a finished mode
 report). Watching a server, breaking it on purpose and recovering it are written and tested against
 a stand-in server, and have run once on a real server on one GPU
 ([what that run showed](results/reliability/README.md#a40-one-run-on-a-real-server)); the pages
-about them still show the stand-in. Fine-tuning ([plan](docs/PLAN_FINETUNE.md)) is measured on two
-cards of three so far, the A100 and the H200 ([records](results/raw_finetune/README.md)); there is
-no table or page for it yet. Planned: capacity planning, compression (quantisation), smaller and
+about them still show the stand-in. Fine-tuning ([plan](docs/PLAN_FINETUNE.md)) is measured on all
+three cards, one run each ([table and records](results/raw_finetune/README.md)); there is no figure
+or page for it yet. Planned: capacity planning, compression (quantisation), smaller and
 larger models, training from scratch.
 
 The rest of this file is the technical report.
@@ -416,10 +416,10 @@ answer key the same way for every model (`gpubench/quality.py`, `data/quality/RE
 ## Repository layout
 
 ```
-gpubench/        client.py (load generator), arrivals.py and openloop.py (load with fixed arrival times, not
-                 yet run on a GPU), hf_server.py (Transformers baseline), runner.py (orchestration),
+gpubench/        client.py (load generator), arrivals.py and openloop.py (load with fixed arrival times, run
+                 on a GPU once), hf_server.py (Transformers baseline), runner.py (orchestration),
                  gpumon.py (nvidia-smi sampler), quality.py, summarize.py, plots.py, gpus.py (the measured
-                 GPUs), stub_server.py (for tests), finetune.py (fine-tuning measurement; run on one card of three so far),
+                 GPUs), stub_server.py (for tests), finetune.py (fine-tuning measurement, run once on each of three cards),
                  stalls.py (finds stalls with an idle GPU in recorded runs)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
@@ -436,8 +436,8 @@ configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
 cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (see its README.md)
-                 job_reliability.sbatch: the first run of observability/ and reliability/ on a GPU; written,
-                 not yet run. probe_hardware.sh: what a job can read about its node without root.
+                 job_reliability.sbatch: the run of observability/ and reliability/ on a GPU; run
+                 once. probe_hardware.sh: what a job can read about its node without root; not yet run.
                  job_finetune.sbatch with pack_env.sh and local_env.sh: the fine-tuning job, which runs
                  its environment from the node's own disk
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,
