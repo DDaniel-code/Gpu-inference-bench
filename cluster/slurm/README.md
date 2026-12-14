@@ -77,6 +77,19 @@ read. It only looks. Its output names serial numbers and device ids, so it stays
 repository; [what turned out to be readable](../../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look)
 will decide what a "GPU health" part can be built on.
 
+## The capacity sweep (not yet run)
+
+```bash
+sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
+       --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=capacity-YYYYMMDD,RATES=4,8,10,12,14,16,20,24 cluster/slurm/job_capacity.sbatch
+```
+
+One GPU, one vLLM server, open-loop load at the rates given (requests a second, rising), 120 s
+each, until the promise in `capacity/promise.yaml` has broken at two rates in a row
+([capacity/README.md](../../capacity/README.md)). Choose the rates around the card's
+peak-throughput rate, some below and some above. The server's live log is kept on the node's own
+disk during the sweep and copied to the run directory at the end.
+
 ## What differs from the cloud runs
 
 - The node is shared. The job gets one whole GPU and 4 CPU cores, but other jobs use the same

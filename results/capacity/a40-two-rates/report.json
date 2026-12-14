@@ -1,0 +1,76 @@
+{
+  "promise": {
+    "first_token_s": 2.0,
+    "answer_s": 10.0,
+    "share": 0.95,
+    "unanswered": 0.01
+  },
+  "runs": [
+    {
+      "rate": 2.027,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 304,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 93,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.992,
+      "asked_rate": 2.0,
+      "seconds": 150.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 0.1416,
+      "answer_p95_s": 4.1311,
+      "peak_in_flight": 20,
+      "output_tok_s": 253.09,
+      "run": "load-1"
+    },
+    {
+      "rate": 7.933,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 1190,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 395,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.963,
+      "asked_rate": 8.0,
+      "seconds": 150.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 0.2157,
+      "answer_p95_s": 5.778,
+      "peak_in_flight": 65,
+      "output_tok_s": 990.16,
+      "run": "load-2"
+    }
+  ],
+  "kept_rate": 7.933,
+  "broke_rate": null,
+  "kept_above_broken": [],
+  "plan": {
+    "demand": 40.0,
+    "to_keep_the_promise": 6,
+    "spare": 1,
+    "cards": 7,
+    "share_of_kept_rate_used": 0.84
+  }
+}

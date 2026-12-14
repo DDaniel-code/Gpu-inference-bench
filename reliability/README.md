@@ -4,11 +4,11 @@ Break one inference server on purpose, notice it, act, check with real requests 
 again, and keep a record. Repeated several times per fault, so that time to detect and time to
 recover are distributions and not single lucky numbers.
 
-Status: developed and tested against the stub server (`gpubench/stub_server.py`) on a laptop.
-**Not yet run against a real vLLM server or on a GPU.** The numbers in
-[`results/reliability/stub/`](../results/reliability/stub/report.md) therefore describe the
+Status: developed and tested against the stub server (`gpubench/stub_server.py`) on a laptop, and
+run once against a real vLLM server on one GPU ([below](#the-one-run-on-a-real-server)). The
+numbers in [`results/reliability/stub/`](../results/reliability/stub/report.md) describe the
 supervisor's logic and timing. They say nothing about how long a real model takes to come back,
-which is minutes of loading that the stub does not have.
+which is minutes of loading that the stub does not have; the real run does.
 
 | File | What it does |
 |---|---|

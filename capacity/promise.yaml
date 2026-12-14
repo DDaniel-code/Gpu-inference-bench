@@ -1,0 +1,10 @@
+# What a caller is promised, for one shape of request: a short question (about 250 tokens) and an
+# answer of 128 tokens. A longer question or answer needs its own measurement and its own numbers.
+#
+# These are starting values, chosen here and not taken from any real service. first_token_s is the
+# value of the first-token objective in observability/rules.yaml.
+promise:
+  first_token_s: 2.0    # the first token arrives within this many seconds of the request
+  answer_s: 10.0        # the whole answer has arrived within this many seconds of the request
+  share: 0.95           # ... for at least this share of the requests; a request without an answer counts as late
+  unanswered: 0.01      # at most this share of the requests gets no answer at all (error, timeout, turned away)

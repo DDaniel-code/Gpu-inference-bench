@@ -45,11 +45,11 @@ how many servers does a promised waiting time need.
 | A5 | **One real run of A2 to A4 on one GPU**: a real vLLM server, real load, Prometheus inside the job, the same faults | measured once, on an A40 on 2026-12-10: one session and five drills | [`results/reliability/`](../results/reliability/README.md#a40-one-run-on-a-real-server) |
 | A6 | **GPU health**: what a job can read about its card and node without administrator rights (firmware, PCIe link, memory error counts, temperature, power limits, kernel log), and which of it is worth watching | one look taken (an idle A40 node, 2026-12-12): [what was readable](../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look); nothing is built on it yet | `cluster/slurm/probe_hardware.sh` |
 | A7 | **Runbooks**: for each fault in A4, what to check and what to do, written from what the real run shows | planned, after A5 | |
-| A8 | **Capacity planning to a promise**: given a waiting time that is promised and a number of users, how many cards of which kind, from open-loop measurements and not from peak throughput | planned, needs A5's data | |
+| A8 | **Capacity planning to a promise**: given a waiting time that is promised and a number of users, how many cards of which kind, from open-loop measurements and not from peak throughput | written; checked on the stand-in, whose limit it finds; of a real card only two rates are on record, both below its limit. The sweep that finds a card's limit has not run | [`capacity/`](../capacity/), [records](../results/capacity/README.md) |
 | A9 | **More than one server**, and failures that involve more than one | later | |
 | A10 | **An AI assistant for operations**: does a language model, given the records of an incident, find the cause that the review found | later | |
 
-After A5 there is one decision to take: whether A8 (capacity planning) or B2 (fine-tuning) comes next.
+After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 came first, A8 is being worked on now.
 
 **Deliberately not planned for now:** Kubernetes, more GPU types only to make the table longer.
 

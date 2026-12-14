@@ -1,0 +1,65 @@
+{
+  "schedule": {
+    "pattern": "poisson",
+    "rate": 18.0,
+    "duration_s": 20.0,
+    "seed": 4,
+    "requests": 337,
+    "mean_rate": 16.85,
+    "peak_rate_1s": 23
+  },
+  "prompt": "short",
+  "output_tokens": 16,
+  "model": "stub-model",
+  "started_unix": 1797276470.578,
+  "limits": {
+    "request_timeout_s": 60.0,
+    "max_in_flight": 256,
+    "max_backlog": 1024
+  },
+  "requests": 337,
+  "ok": 337,
+  "errors": 0,
+  "timeouts": 0,
+  "dropped": 0,
+  "other_errors": 0,
+  "first_error": null,
+  "duration_s": 20.0,
+  "wall_s": 20.192,
+  "offered_rate": 16.85,
+  "completed_rate": 16.69,
+  "output_tok_s": 267.04,
+  "ttft_from_due_s": {
+    "p50": 0.0594,
+    "p95": 0.2237,
+    "p99": 0.3023,
+    "max": 0.3559
+  },
+  "e2e_from_due_s": {
+    "p50": 0.2102,
+    "p95": 0.374,
+    "p99": 0.4529,
+    "max": 0.5053
+  },
+  "ttft_from_send_s": {
+    "p50": 0.0588,
+    "p95": 0.2229,
+    "p99": 0.3021,
+    "max": 0.3557
+  },
+  "send_delay_s": {
+    "p50": 0.0004,
+    "p95": 0.0012,
+    "p99": 0.0019,
+    "max": 0.0031
+  },
+  "peak_in_flight": 12,
+  "backlog_peak": 0,
+  "backlog_at_end": 4,
+  "drain_s": 0.192,
+  "slo": {
+    "ttft_from_due_s": 2.0,
+    "met": 337,
+    "share": 1.0
+  }
+}

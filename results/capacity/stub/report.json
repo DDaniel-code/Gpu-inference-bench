@@ -1,0 +1,187 @@
+{
+  "promise": {
+    "first_token_s": 2.0,
+    "answer_s": 10.0,
+    "share": 0.95,
+    "unanswered": 0.01
+  },
+  "runs": [
+    {
+      "rate": 6.05,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 121,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 39,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.997,
+      "asked_rate": 6.0,
+      "seconds": 20.0,
+      "prompt": "short",
+      "output_tokens": 16,
+      "model": "stub-model",
+      "first_token_p95_s": 0.0494,
+      "answer_p95_s": 0.2012,
+      "peak_in_flight": 5,
+      "output_tok_s": 97.19,
+      "run": "rate-6"
+    },
+    {
+      "rate": 9.8,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 196,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 78,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 1.004,
+      "asked_rate": 10.0,
+      "seconds": 20.0,
+      "prompt": "short",
+      "output_tokens": 16,
+      "model": "stub-model",
+      "first_token_p95_s": 0.1547,
+      "answer_p95_s": 0.3054,
+      "peak_in_flight": 9,
+      "output_tok_s": 155.89,
+      "run": "rate-10"
+    },
+    {
+      "rate": 13.85,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 277,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 95,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 1.009,
+      "asked_rate": 14.0,
+      "seconds": 20.0,
+      "prompt": "short",
+      "output_tokens": 16,
+      "model": "stub-model",
+      "first_token_p95_s": 0.1468,
+      "answer_p95_s": 0.2971,
+      "peak_in_flight": 9,
+      "output_tok_s": 219.84,
+      "run": "rate-14"
+    },
+    {
+      "rate": 16.85,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 337,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 108,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.877,
+      "asked_rate": 18.0,
+      "seconds": 20.0,
+      "prompt": "short",
+      "output_tokens": 16,
+      "model": "stub-model",
+      "first_token_p95_s": 0.2237,
+      "answer_p95_s": 0.374,
+      "peak_in_flight": 12,
+      "output_tok_s": 267.04,
+      "run": "rate-18"
+    },
+    {
+      "rate": 21.3,
+      "kept": false,
+      "why": [
+        "falling behind"
+      ],
+      "whole": {
+        "requests": 426,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 160,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 2.573,
+      "asked_rate": 22.0,
+      "seconds": 20.0,
+      "prompt": "short",
+      "output_tokens": 16,
+      "model": "stub-model",
+      "first_token_p95_s": 1.2502,
+      "answer_p95_s": 1.4015,
+      "peak_in_flight": 34,
+      "output_tok_s": 316.51,
+      "run": "rate-22"
+    },
+    {
+      "rate": 24.9,
+      "kept": false,
+      "why": [
+        "first_token (whole run)",
+        "first_token (last third)",
+        "falling behind"
+      ],
+      "whole": {
+        "requests": 498,
+        "unanswered": 0.0,
+        "first_token": 0.4458,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 160,
+        "unanswered": 0.0,
+        "first_token": 0.0,
+        "answer": 1.0
+      },
+      "end_over_start": 4.113,
+      "asked_rate": 26.0,
+      "seconds": 20.0,
+      "prompt": "short",
+      "output_tokens": 16,
+      "model": "stub-model",
+      "first_token_p95_s": 3.8503,
+      "answer_p95_s": 4.0023,
+      "peak_in_flight": 89,
+      "output_tok_s": 330.77,
+      "run": "rate-26"
+    }
+  ],
+  "kept_rate": 16.85,
+  "broke_rate": 21.3,
+  "kept_above_broken": []
+}
