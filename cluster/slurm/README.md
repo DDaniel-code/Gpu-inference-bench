@@ -77,12 +77,16 @@ read. It only looks. Its output names serial numbers and device ids, so it stays
 repository; [what turned out to be readable](../../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look)
 will decide what a "GPU health" part can be built on.
 
-## The capacity sweep (not yet run)
+## The capacity sweep (no result yet)
 
 ```bash
+export RATES=4,8,10,12,14,16,20,24
 sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
-       --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=capacity-YYYYMMDD,RATES=4,8,10,12,14,16,20,24 cluster/slurm/job_capacity.sbatch
+       --export=ALL,GPUBENCH_ROOT,RATES,GPU=a40,RUN=capacity-YYYYMMDD cluster/slurm/job_capacity.sbatch
 ```
+
+The rates are set in the environment and only named in `--export`: written there as
+`RATES=4,8,...` the list is split at its commas and the job gets `RATES=4`.
 
 One GPU, one vLLM server, open-loop load at the rates given (requests a second, rising), 120 s
 each, until the promise in `capacity/promise.yaml` has broken at two rates in a row

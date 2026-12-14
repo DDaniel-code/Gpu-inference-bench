@@ -4,14 +4,15 @@
 # partition and time limit come from the command line, e.g.
 #
 #   export GPUBENCH_ROOT=/path/on/shared/storage      # holds src/ venv/ hf/ runs/
+#   export RATES=4,8,10,12,14,16,20,24                 # not inside --export: its list is split at commas and the job would get RATES=4
 #   sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
-#          --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=capacity-YYYYMMDD,RATES=4,8,10,12,14,16,20,24 cluster/slurm/job_capacity.sbatch
+#          --export=ALL,GPUBENCH_ROOT,RATES,GPU=a40,RUN=capacity-YYYYMMDD cluster/slurm/job_capacity.sbatch
 #
 # RATES are requests a second and must rise; choose them around the card's peak-throughput rate
 # (python -m capacity.plan has peak_rate, from results/summary/cells.csv), some below and some above.
 # Each rate is SECONDS of arrivals (default 120) and then waits for its last answers, so a sweep of
 # eight rates takes about 25 minutes after the server has started.
-# Not yet run.
+# Submitted once, on 2026-12-14, for an A40; no result yet.
 #SBATCH --job-name=gpubench-cap
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

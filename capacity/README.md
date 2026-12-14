@@ -25,7 +25,7 @@ python -m capacity.sweep --out sweep/ --rates 6,10,14,18,22,26,30 --seconds 20  
 python -m capacity.plan --runs sweep/rate-* --demand 40 --spare 1                  # cards for 40 requests a second
 ```
 
-On a cluster: `cluster/slurm/job_capacity.sbatch` (one GPU, one vLLM server, one sweep; not yet run).
+On a cluster: `cluster/slurm/job_capacity.sbatch` (one GPU, one vLLM server, one sweep; submitted for an A40, no result yet).
 
 ## How a run is judged
 

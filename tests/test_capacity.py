@@ -163,4 +163,7 @@ def test_the_cluster_job_runs_one_sweep_on_a_real_server():
     call = code[code.index("-m capacity.sweep"):]
     for part in ("--engine vllm", '--rates "$RATES"', "--plan configs/plan_full.yaml", "--output-tokens 128", "--stop-after 2"):
         assert part in call
+    # the documented way to submit does not put the comma list into --export, where it would be cut at the first comma
+    for text in (code, (ROOT / "cluster" / "slurm" / "README.md").read_text()):
+        assert "RATES=4,8" in text and not any("--export=" in line and "RATES=" in line for line in text.splitlines())
     assert "#SBATCH --gpus=1" in code and "--account" not in code.split("set -uo pipefail")[1]     # account and partition come from the command line
