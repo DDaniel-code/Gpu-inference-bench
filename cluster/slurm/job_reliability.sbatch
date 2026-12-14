@@ -18,6 +18,7 @@
 # Before the steps the job writes down what it can read about the node's hardware without root
 # (probe_hardware.sh): firmware versions, the PCIe link, memory error counts, power limits, the kernel log.
 # STEPS=hardware does only that. The job of 2026-12-10 did not do it: the call below was missing.
+# It ran on its own on 2026-12-12 (results/reliability/README.md has what was readable).
 #SBATCH --job-name=gpubench-rel
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

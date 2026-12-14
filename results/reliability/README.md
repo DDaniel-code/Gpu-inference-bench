@@ -13,7 +13,9 @@ estimate of what a restart costs before any drill had run on a real server.
 
 The times in `stub/` describe the supervisor (how fast it notices, whether it declares recovery
 correctly); the stub restarts in about a second, which a real model does not. `a40/` is the one
-run on a real server so far, described [below](#a40-one-run-on-a-real-server).
+run on a real server so far, described [below](#a40-one-run-on-a-real-server). The last section
+is not a drill: [what a job can read about its hardware](#what-a-job-can-read-about-its-hardware-one-look),
+from one look at an A40 node.
 
 Each directory holds:
 
@@ -103,11 +105,53 @@ correct answers in a row; a background load of 1 request a second.
 
 ### What this run did not do
 
-- **The hardware probe did not run.** The job's header described `probe_hardware.sh` and the line
-  that calls it was missing. It is there now, with a test; nothing is known yet about what a job
-  can read of its node's hardware.
+- **The hardware probe did not run in this job.** The job's header described `probe_hardware.sh`
+  and the line that calls it was missing. It is there now, with a test, and the script ran two days
+  later on its own: [what a job can read about its hardware](#what-a-job-can-read-about-its-hardware-one-look).
 - NVIDIA's own monitoring: `dcgmi discovery -l` answered for a normal user and listed all four
   cards of the node, not only the job's. Reading values through it was not tried.
 - `errors` and `slow` still exist only on the stub; they need a proxy in front of a real server.
 - Server logs are kept (`work/`, compressed), with the site's directories replaced by `<root>`
   and `<home>`.
+
+## What a job can read about its hardware: one look
+
+`cluster/slurm/probe_hardware.sh` ran once on its own, on 2026-12-12, in a job with one NVIDIA A40
+of a four-card node (HPE ProLiant XL645d Gen10 Plus, AMD EPYC 7763), as a normal user without
+administrator rights. It took 8 seconds and the card was idle. The output names device ids and, in
+the kernel log, other users' programs, so it is not in this repository; this is what it showed.
+
+| Source | Readable? | What it gave |
+|---|---|---|
+| `nvidia-smi` | yes, for the job's own card only | driver, VBIOS and InfoROM versions; memory error correction (ECC) is on, and all four error counters are 0; rows of memory replaced after errors: 0, none pending, no failure; power 21 W of a 300 W limit that can be set between 100 and 300 W; 33 °C; the bits that say why the card is slowed down; the PCIe link |
+| `/proc/driver/nvidia/` | yes | model, firmware and ids of all four cards of the node, also the three the job was not given |
+| `/sys/bus/pci/devices/<card>/` | yes | link speed and width now and at most; the three PCIe error counters (correctable, non-fatal, fatal), all 0; the NUMA node |
+| `lspci -vv` | no | the link status is "access denied" |
+| `/sys/class/dmi/id/` | partly | maker and model of the board, BIOS version and date; serial numbers and the UUID are not readable |
+| `dmesg` (the kernel log) | yes | 4,091 lines, 648 of them from the NVIDIA driver or an Xid error |
+| `journalctl -k` | no | needs membership of an administrative group |
+| the kernel's count of main memory errors (EDAC) | yes | 0 corrected, 0 uncorrected |
+| the kernel's temperature sensors (hwmon) | yes | processor and network cards; none for the GPU |
+| `dcgmi discovery -l` | answers | the node's cards in the node's own numbering: its "GPU 0" was not the job's card |
+
+Not available on this card: the temperature of the memory and the older retired-pages counters
+(this card replaces rows instead). The fan speed reads 0 %: the card has no fan of its own.
+`ipmitool` and `dmidecode` are installed; the script only checks that and does not call them.
+
+What stands out:
+
+- **Xid errors can be read without root here.** The kernel log is open to every user, and its last
+  NVIDIA lines were Xid 13 and Xid 43 on another card of the same node, caused by another user's
+  program. A job can therefore see driver errors on its own card, and has to filter by the card's
+  bus id, because the log covers the whole node.
+- **The link was at the slowest speed while the card was idle**: 2.5 GT/s of a possible 16 GT/s, at
+  full width (16 lanes). Whether it rises under load was not read; the run that loaded a card did
+  not run this script.
+- **DCGM's numbering is the node's, not the job's.** `nvidia-smi` inside the job shows one card,
+  `dcgmi` shows four and puts a different one first. A collector that mixes the two would watch the
+  wrong card.
+- **Nothing was wrong with this card**: every error counter that could be read was 0.
+
+What this is not: one node of one partition at one moment, with an idle card. It says which sources
+exist for a "GPU health" part ([A6 in the roadmap](../../docs/ROADMAP.md)); nothing is built on
+them yet, and other nodes may be set up differently.

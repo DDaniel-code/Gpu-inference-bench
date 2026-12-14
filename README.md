@@ -438,7 +438,8 @@ data/            prompt corpus and the 450-question set, with sources and licenc
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
 cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (see its README.md)
                  job_reliability.sbatch: the run of observability/ and reliability/ on a GPU; run
-                 once. probe_hardware.sh: what a job can read about its node without root; not yet run.
+                 once. probe_hardware.sh: what a job can read about its node without root; run once, the
+                 summary is in results/reliability/README.md.
                  job_finetune.sbatch with pack_env.sh and local_env.sh: the fine-tuning job, which runs
                  its environment from the node's own disk
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,

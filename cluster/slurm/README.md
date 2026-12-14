@@ -69,11 +69,13 @@ The job ran once, on an A40 on 2026-12-10, 61 minutes; all four steps ended well
 ([what it showed](../../results/reliability/README.md#a40-one-run-on-a-real-server)).
 
 Before those steps the job runs `probe_hardware.sh` (`STEPS=hardware` runs only that; the job of
-2026-12-10 did not run it, because the line that calls it was missing), which writes down what a user without root
+2026-12-10 did not run it, because the line that calls it was missing; it ran on its own on
+2026-12-12), which writes down what a user without root
 can read about the node's hardware: firmware versions, the PCIe link of the card, memory error
 counts, temperature and power limits, the board's BIOS version, and whether the kernel log can be
 read. It only looks. Its output names serial numbers and device ids, so it stays out of this
-repository; what turns out to be readable will decide what a "GPU health" part can be built on.
+repository; [what turned out to be readable](../../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look)
+will decide what a "GPU health" part can be built on.
 
 ## What differs from the cloud runs
 

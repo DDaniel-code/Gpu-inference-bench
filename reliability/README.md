@@ -52,7 +52,9 @@ What it was to answer, and what came out:
   the first start of that job.
 
 What the run did not do: the hardware probe (the line that calls it was missing from the job
-script; it is there now), and `errors` and `slow`, which need a proxy.
+script; it ran on its own two days later, see
+[what a job can read about its hardware](../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look)),
+and `errors` and `slow`, which need a proxy.
 
 ## The faults
 
