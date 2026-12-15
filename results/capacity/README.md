@@ -26,4 +26,6 @@ python -m capacity.plan --runs results/reliability/a40/session/load-1 results/re
     --demand 40 --write results/capacity/a40-two-rates
 ```
 
-There is no sweep of a real card yet.
+There is no sweep of a real card yet. One was tried on an A40 on 2026-12-14 and ended before any
+load was sent ([what happened](../../cluster/slurm/README.md#the-capacity-sweep-no-result-yet)), so
+it left no record here.

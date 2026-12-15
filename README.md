@@ -20,7 +20,8 @@ about them still show the stand-in. Fine-tuning ([plan](docs/PLAN_FINETUNE.md)) 
 three cards, one run each ([table and records](results/raw_finetune/README.md),
 [explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html)): what a training step costs in time and memory, not whether the
 model gets better. Capacity planning to a promise about waiting time ([capacity/](capacity/)) is
-written and finds the limit of the stand-in server; no real card has been swept yet. Planned:
+written and finds the limit of the stand-in server; no real card has been swept yet (one attempt ended before
+any load was sent). Planned:
 compression (quantisation), smaller and larger models, training from scratch.
 
 The rest of this file is the technical report.
@@ -446,7 +447,7 @@ cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (
                  summary is in results/reliability/README.md.
                  job_finetune.sbatch with pack_env.sh and local_env.sh: the fine-tuning job, which runs
                  its environment from the node's own disk
-                 job_capacity.sbatch: a sweep of capacity/ on a GPU; submitted for an A40, no result yet
+                 job_capacity.sbatch: a sweep of capacity/ on a GPU; tried once on an A40, no result
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,
                  raw/_disturbed/ records kept but not summarised; reliability/stub/ fault drills on the
                  stub server (no GPU) and reliability/a40/ the run on a real server; raw_finetune/<gpu>/

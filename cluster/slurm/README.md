@@ -81,7 +81,7 @@ will decide what a "GPU health" part can be built on.
 
 ```bash
 export RATES=4,8,10,12,14,16,20,24
-sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
+sbatch --account=<account> --partition=<gpu partition> --time=01:15:00 \
        --export=ALL,GPUBENCH_ROOT,RATES,GPU=a40,RUN=capacity-YYYYMMDD cluster/slurm/job_capacity.sbatch
 ```
 
@@ -93,6 +93,13 @@ each, until the promise in `capacity/promise.yaml` has broken at two rates in a 
 ([capacity/README.md](../../capacity/README.md)). Choose the rates around the card's
 peak-throughput rate, some below and some above. The server's live log is kept on the node's own
 disk during the sweep and copied to the run directory at the end.
+
+One attempt, on an A40 on 2026-12-14, gave no result: the server was allowed 900 s to start and
+was not ready in them, so no load was sent and the job ended after 16 minutes. The server log shows
+about ten minutes spent loading Python libraries from the shared file system before the server
+printed its first line; four days earlier the whole start had taken 321 s on the same partition
+([the reliability run](../../results/reliability/README.md#a40-one-run-on-a-real-server)). The job
+now allows 1800 s (`START_TIMEOUT`), and the time limit above covers that and the sweep.
 
 ## What differs from the cloud runs
 

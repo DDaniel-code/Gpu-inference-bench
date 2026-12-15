@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -161,8 +162,11 @@ def test_a_sweep_against_the_stub(tmp_path):
 def test_the_cluster_job_runs_one_sweep_on_a_real_server():
     code = (ROOT / "cluster" / "slurm" / "job_capacity.sbatch").read_text()
     call = code[code.index("-m capacity.sweep"):]
-    for part in ("--engine vllm", '--rates "$RATES"', "--plan configs/plan_full.yaml", "--output-tokens 128", "--stop-after 2"):
+    for part in ("--engine vllm", '--rates "$RATES"', "--plan configs/plan_full.yaml", "--output-tokens 128", "--stop-after 2",
+                 '--start-timeout "$START_TIMEOUT"'):
         assert part in call
+    # a start has taken more than 900 s on a shared file system; the server gets twice that
+    assert int(re.search(r"START_TIMEOUT=\$\{START_TIMEOUT:-(\d+)\}", code).group(1)) >= 1800
     # the documented way to submit does not put the comma list into --export, where it would be cut at the first comma
     for text in (code, (ROOT / "cluster" / "slurm" / "README.md").read_text()):
         assert "RATES=4,8" in text and not any("--export=" in line and "RATES=" in line for line in text.splitlines())

@@ -12,7 +12,8 @@ only if the promise was kept at it.
 Status: written and tested against the stub server (`gpubench/stub_server.py`) on a laptop. Of a
 real server there are two rates on record, from the reliability run on an A40; both kept the
 promise, so that card's limit is **not known**. **The sweep that finds a card's limit has not run
-on a GPU.** No plan for a real card can be read from this directory yet.
+on a GPU**: one attempt on an A40 ended before any load was sent, because the server was not ready
+in the time the job allowed. No plan for a real card can be read from this directory yet.
 
 | File | What it does |
 |---|---|
@@ -25,7 +26,8 @@ python -m capacity.sweep --out sweep/ --rates 6,10,14,18,22,26,30 --seconds 20  
 python -m capacity.plan --runs sweep/rate-* --demand 40 --spare 1                  # cards for 40 requests a second
 ```
 
-On a cluster: `cluster/slurm/job_capacity.sbatch` (one GPU, one vLLM server, one sweep; submitted for an A40, no result yet).
+On a cluster: `cluster/slurm/job_capacity.sbatch` (one GPU, one vLLM server, one sweep; tried once on an A40,
+no result: [what happened](../cluster/slurm/README.md#the-capacity-sweep-no-result-yet)).
 
 ## How a run is judged
 

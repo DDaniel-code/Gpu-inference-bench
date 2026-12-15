@@ -5,14 +5,18 @@
 #
 #   export GPUBENCH_ROOT=/path/on/shared/storage      # holds src/ venv/ hf/ runs/
 #   export RATES=4,8,10,12,14,16,20,24                 # not inside --export: its list is split at commas and the job would get RATES=4
-#   sbatch --account=<account> --partition=<gpu partition> --time=01:00:00 \
+#   sbatch --account=<account> --partition=<gpu partition> --time=01:15:00 \
 #          --export=ALL,GPUBENCH_ROOT,RATES,GPU=a40,RUN=capacity-YYYYMMDD cluster/slurm/job_capacity.sbatch
 #
 # RATES are requests a second and must rise; choose them around the card's peak-throughput rate
 # (python -m capacity.plan has peak_rate, from results/summary/cells.csv), some below and some above.
 # Each rate is SECONDS of arrivals (default 120) and then waits for its last answers, so a sweep of
 # eight rates takes about 25 minutes after the server has started.
-# Submitted once, on 2026-12-14, for an A40; no result yet.
+# The server may take START_TIMEOUT seconds (default 1800) to answer its first request; the time
+# limit has to cover that and the sweep.
+# Run once, on 2026-12-14, for an A40: no result. The server was allowed 900 s and was not ready in
+# them (its Python libraries took about ten minutes to load from the shared file system that day),
+# so no load was sent.
 #SBATCH --job-name=gpubench-cap
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -23,6 +27,7 @@ set -uo pipefail
 : "${GPUBENCH_ROOT:?directory with src/ venv/ hf/ runs/}" "${GPU:?label for the results, e.g. a40}" "${RUN:?run name}" "${RATES:?rising rates, e.g. 4,8,12,16}"
 MODEL=${MODEL:-qwen2.5-7b}
 SECONDS_PER_RATE=${SECONDS_PER_RATE:-120}
+START_TIMEOUT=${START_TIMEOUT:-1800}
 OUT=$GPUBENCH_ROOT/runs/$RUN/$GPU
 mkdir -p "$OUT"
 
@@ -39,7 +44,7 @@ MODEL_PATH=$("$PY" -c "import yaml; from gpubench.runner import download_model; 
 
 "$PY" -m capacity.sweep --out "$OUT/sweep-short" --engine vllm --model "$MODEL" --model-path "$MODEL_PATH" --plan configs/plan_full.yaml \
   --rates "$RATES" --seconds "$SECONDS_PER_RATE" --prompt short --output-tokens 128 \
-  --request-timeout 60 --start-timeout 900 --pause 10 --stop-after 2
+  --request-timeout 60 --start-timeout "$START_TIMEOUT" --pause 10 --stop-after 2
 echo "== exit code $? $(date -u +%FT%TZ)"
 # the card after the sweep: memory given back, and any error the driver counted
 nvidia-smi --query-gpu=memory.used,ecc.errors.uncorrected.volatile.total,temperature.gpu --format=csv,noheader
