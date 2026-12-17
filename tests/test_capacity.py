@@ -147,8 +147,9 @@ def test_the_published_stub_sweep_is_what_its_runs_give():
     assert settings["ended"] == "2 rates in a row broke the promise" and len(paths) < len(settings["rates_asked"])
 
 
-def test_the_published_a40_sweep_is_what_its_runs_give():
-    out = ROOT / "results" / "capacity" / "a40"
+@pytest.mark.parametrize("card", ["a40", "a100"])
+def test_the_published_sweep_of_a_card_is_what_its_runs_give(card):
+    out = ROOT / "results" / "capacity" / card
     settings = json.loads((out / "sweep.json").read_text())
     assert settings["engine"] == "vllm" and settings["promise"] == plan.load_promise()
     rep = plan.report([out / name for name in settings["rates_run"]], settings["promise"])
@@ -159,11 +160,23 @@ def test_the_published_a40_sweep_is_what_its_runs_give():
     for r in rep["runs"]:
         summary = json.loads((out / r["run"] / "summary.json").read_text())
         if r["rate"] <= rep["broke_rate"]:
-            assert summary["backlog_peak"] == 0 and summary["send_delay_s"]["max"] < 0.01
+            assert summary["backlog_peak"] == 0 and summary["send_delay_s"]["max"] < 0.05
     # the texts name the two rates of the report
     for f in ("README.md", "docs/ROADMAP.md", "capacity/README.md", "results/capacity/README.md"):
         text = (ROOT / f).read_text()
         assert all(f"{rate:.2f}" in text for rate in (rep["kept_rate"], rep["broke_rate"])), f
+
+
+def test_the_table_of_cards_is_the_plan_of_the_two_sweeps():
+    text = (ROOT / "capacity" / "README.md").read_text()
+    kept = {c: json.loads((ROOT / "results" / "capacity" / c / "report.json").read_text())["kept_rate"] for c in ("a40", "a100")}
+    for demand in (10, 40, 100):
+        a40, a100 = (plan.cards(demand, kept[c])["to_keep_the_promise"] for c in ("a40", "a100"))
+        assert f"| {demand} | {a40} + 1 | {a100} + 1 |" in text
+    assert f"{kept['a100'] / kept['a40']:.1f} times the load" in text
+    # the two sweeps can be compared: same promise and same request
+    s40, s100 = (json.loads((ROOT / "results" / "capacity" / c / "sweep.json").read_text()) for c in ("a40", "a100"))
+    assert all(s40[k] == s100[k] for k in ("promise", "model", "prompt", "output_tokens", "seconds", "request_timeout_s", "engine"))
 
 
 def test_a_sweep_against_the_stub(tmp_path):

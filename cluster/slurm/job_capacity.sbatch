@@ -14,7 +14,8 @@
 # eight rates takes about 25 minutes after the server has started.
 # The server may take START_TIMEOUT seconds (default 1800) to answer its first request; the time
 # limit has to cover that and the sweep.
-# Run on an A40 on 2026-12-16 (results/capacity/a40/): 17 minutes, 307 s of them for the start. An
+# Run on an A40 on 2026-12-16 (results/capacity/a40/): 17 minutes, 307 s of them for the start;
+# on an A100 on 2026-12-17 (results/capacity/a100/, rates 18 to 41): 17 minutes, 282 s for the start. An
 # attempt on 2026-12-14 allowed the server 900 s, which was not enough that day: its Python libraries
 # took about ten minutes to load from the shared file system.
 #SBATCH --job-name=gpubench-cap

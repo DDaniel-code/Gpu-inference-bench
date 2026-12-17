@@ -99,7 +99,9 @@ requests the server works on at once, and the highest rate reached it; with more
 forms in the server, where a real caller would meet it.
 
 Run on an A40 on 2026-12-16: the server was ready after 307 s, five rates were run, and the job took
-17 minutes ([result](../../results/capacity/README.md#a40-the-sweep-of-a-real-card)).
+17 minutes ([result](../../results/capacity/README.md#a40-the-sweep-of-an-a40)). Run on an A100 on
+2026-12-17 with `RATES=18,22,26,30,35,41`: ready after 282 s, five rates, 17 minutes
+([result](../../results/capacity/README.md#a100-the-sweep-of-an-a100)).
 
 An earlier attempt, on 2026-12-14, gave no result: the server was allowed 900 s to start and
 was not ready in them, so no load was sent and the job ended after 16 minutes. The server log shows

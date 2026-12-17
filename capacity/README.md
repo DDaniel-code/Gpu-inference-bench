@@ -10,10 +10,10 @@ number. Here the load arrives at fixed times whether or not the server keeps up
 only if the promise was kept at it.
 
 Status: checked against the stub server (`gpubench/stub_server.py`), whose limit is known, and run
-once on a real one. With Qwen2.5-7B on vLLM, short questions and answers of 128 tokens, **one A40
-kept the promise at 10.07 requests a second and broke it at 11.72**
-([records](../results/capacity/README.md#a40-the-sweep-of-a-real-card)). No other card and no other
-request shape has been swept.
+once on each of two real cards. With Qwen2.5-7B on vLLM, short questions and answers of 128 tokens,
+**one A40 kept the promise at 10.07 requests a second and broke it at 11.72; one A100 kept it at
+26.12 and broke it at 30.32** ([records](../results/capacity/README.md)). The H200 and other request
+shapes have not been swept.
 
 | File | What it does |
 |---|---|
@@ -66,24 +66,34 @@ real runs that kept the promise are between 0.86 and 0.99, and the first one tha
 - [`results/capacity/stub/`](../results/capacity/stub/report.md): a sweep of the stub. Kept at
   16.85 requests a second, broken at 21.30; the stub's limit of 20 lies between, which is the check
   that the method finds a limit where one is known.
-- [`results/capacity/a40/`](../results/capacity/a40/report.md): a sweep of a real card. Kept at
+- [`results/capacity/a40/`](../results/capacity/a40/report.md): a sweep of an A40. Kept at
   10.07, broken at 11.72.
+- [`results/capacity/a100/`](../results/capacity/a100/report.md): the same sweep of an A100 (40 GB).
+  Kept at 26.12, broken at 30.32.
 - [`results/capacity/a40-two-rates/`](../results/capacity/a40-two-rates/report.md): the two loads
   of the reliability run on an A40 (2.03 and 7.93 requests a second, 150 s each), judged before the
   sweep existed. Both kept the promise, which fits the sweep.
 
-For 40 requests a second of this shape, the sweep gives 4 A40 cards and one spare. The four would
-run at 99 % of the kept rate, so a demand that is only roughly known needs more.
+Cards for a demand of this one request shape, each with one spare:
 
-For comparison, the closed-loop table gives the same card a peak of 10.26 requests a second for the
-same request, with 64 requests kept in flight. Here that shortcut lands close to the kept rate. It
-could not have said so by itself: in that cell the first token's 95th percentile was 2.27 s, over
-the promise; at 10.07 requests a second arriving at their own times it was 0.29 s. Nor is 10.26 the most the card can do: under the overload of 14.62 it finished 12.3 requests
-a second, nearly all of them too late.
+| Requests a second | A40 | A100 |
+|---|---|---|
+| 10 | 1 + 1 | 1 + 1 |
+| 40 | 4 + 1 | 2 + 1 |
+| 100 | 10 + 1 | 4 + 1 |
+
+One A100 carries 2.6 times the load of one A40. How full the cards are differs: at 40 requests a
+second the four A40 run at 99 % of the kept rate and the two A100 at 77 %, so the A40 count has no
+room for a demand that is only roughly known.
+
+For comparison, the closed-loop table with 64 requests kept in flight gives a peak of 10.26 requests
+a second for the A40 and 22.16 for the A100. Dividing a demand by that peak comes close to the kept
+rate on the A40 and misses it on the A100, which kept the promise at a higher rate than its "peak":
+64 in flight does not fill that card. The shortcut gives no sign of which case one is in.
 
 ## What is not here
 
-- Any card but the A40, and any repeat of its sweep: one run per rate.
+- The H200, and any repeat of a sweep: one run per rate, on one card of each kind.
 - More than one shape of request. Longer questions or answers need their own sweeps.
 - More than one card behind a balancer. The count assumes that requests spread evenly over the
   cards, which nothing here has measured.

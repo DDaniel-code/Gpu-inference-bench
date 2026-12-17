@@ -1,0 +1,33 @@
+{
+  "engine": "vllm",
+  "model": "qwen2.5-7b",
+  "prompt": "short",
+  "output_tokens": 128,
+  "seconds": 120.0,
+  "rates_asked": [
+    18.0,
+    22.0,
+    26.0,
+    30.0,
+    35.0,
+    41.0
+  ],
+  "request_timeout_s": 60.0,
+  "max_in_flight": 2048,
+  "stop_after": 2,
+  "promise": {
+    "first_token_s": 2.0,
+    "answer_s": 10.0,
+    "share": 0.95,
+    "unanswered": 0.01
+  },
+  "startup_s": 282.12,
+  "ended": "2 rates in a row broke the promise",
+  "rates_run": [
+    "rate-18",
+    "rate-22",
+    "rate-26",
+    "rate-30",
+    "rate-35"
+  ]
+}
