@@ -147,6 +147,25 @@ def test_the_published_stub_sweep_is_what_its_runs_give():
     assert settings["ended"] == "2 rates in a row broke the promise" and len(paths) < len(settings["rates_asked"])
 
 
+def test_the_published_a40_sweep_is_what_its_runs_give():
+    out = ROOT / "results" / "capacity" / "a40"
+    settings = json.loads((out / "sweep.json").read_text())
+    assert settings["engine"] == "vllm" and settings["promise"] == plan.load_promise()
+    rep = plan.report([out / name for name in settings["rates_run"]], settings["promise"])
+    assert json.loads((out / "report.json").read_text()) == json.loads(json.dumps(rep))
+    assert (out / "report.md").read_text() == plan.markdown(rep)
+    assert [r["kept"] for r in rep["runs"]] == [True, True, True, False, False]
+    # the load generator was not what broke the promise: up to the broke rate no request waited on its side
+    for r in rep["runs"]:
+        summary = json.loads((out / r["run"] / "summary.json").read_text())
+        if r["rate"] <= rep["broke_rate"]:
+            assert summary["backlog_peak"] == 0 and summary["send_delay_s"]["max"] < 0.01
+    # the texts name the two rates of the report
+    for f in ("README.md", "docs/ROADMAP.md", "capacity/README.md", "results/capacity/README.md"):
+        text = (ROOT / f).read_text()
+        assert all(f"{rate:.2f}" in text for rate in (rep["kept_rate"], rep["broke_rate"])), f
+
+
 def test_a_sweep_against_the_stub(tmp_path):
     """Limit of the stub: 20 requests a second. 6 is kept; 32 and 40 are not, and after one broken rate the sweep stops."""
     rep = sweep.run(tmp_path, [6, 32, 40], 5.0, PROMISE, stop_after=1, pause_s=0.2)

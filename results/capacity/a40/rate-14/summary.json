@@ -1,0 +1,65 @@
+{
+  "schedule": {
+    "pattern": "poisson",
+    "rate": 14.0,
+    "duration_s": 120.0,
+    "seed": 5,
+    "requests": 1755,
+    "mean_rate": 14.625,
+    "peak_rate_1s": 24
+  },
+  "prompt": "short",
+  "output_tokens": 128,
+  "model": "qwen2.5-7b",
+  "started_unix": 1797423597.338,
+  "limits": {
+    "request_timeout_s": 60.0,
+    "max_in_flight": 256,
+    "max_backlog": 1024
+  },
+  "requests": 1755,
+  "ok": 1755,
+  "errors": 0,
+  "timeouts": 0,
+  "dropped": 0,
+  "other_errors": 0,
+  "first_error": null,
+  "duration_s": 120.0,
+  "wall_s": 142.972,
+  "offered_rate": 14.625,
+  "completed_rate": 12.275,
+  "output_tok_s": 1571.22,
+  "ttft_from_due_s": {
+    "p50": 8.7734,
+    "p95": 18.1165,
+    "p99": 18.6223,
+    "max": 18.8973
+  },
+  "e2e_from_due_s": {
+    "p50": 27.6897,
+    "p95": 34.8204,
+    "p99": 35.2972,
+    "max": 35.5039
+  },
+  "ttft_from_send_s": {
+    "p50": 0.52,
+    "p95": 0.793,
+    "p99": 0.8837,
+    "max": 4.5297
+  },
+  "send_delay_s": {
+    "p50": 8.138,
+    "p95": 17.4977,
+    "p99": 18.0146,
+    "max": 18.5934
+  },
+  "peak_in_flight": 256,
+  "backlog_peak": 243,
+  "backlog_at_end": 475,
+  "drain_s": 22.972,
+  "slo": {
+    "ttft_from_due_s": 2.0,
+    "met": 480,
+    "share": 0.2735
+  }
+}

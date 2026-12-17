@@ -77,7 +77,7 @@ read. It only looks. Its output names serial numbers and device ids, so it stays
 repository; [what turned out to be readable](../../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look)
 will decide what a "GPU health" part can be built on.
 
-## The capacity sweep (no result yet)
+## The capacity sweep
 
 ```bash
 export RATES=4,8,10,12,14,16,20,24
@@ -94,7 +94,10 @@ each, until the promise in `capacity/promise.yaml` has broken at two rates in a 
 peak-throughput rate, some below and some above. The server's live log is kept on the node's own
 disk during the sweep and copied to the run directory at the end.
 
-One attempt, on an A40 on 2026-12-14, gave no result: the server was allowed 900 s to start and
+Run on an A40 on 2026-12-16: the server was ready after 307 s, five rates were run, and the job took
+17 minutes ([result](../../results/capacity/README.md#a40-the-sweep-of-a-real-card)).
+
+An earlier attempt, on 2026-12-14, gave no result: the server was allowed 900 s to start and
 was not ready in them, so no load was sent and the job ended after 16 minutes. The server log shows
 about ten minutes spent loading Python libraries from the shared file system before the server
 printed its first line; four days earlier the whole start had taken 321 s on the same partition

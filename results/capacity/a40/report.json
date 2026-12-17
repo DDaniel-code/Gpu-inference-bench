@@ -1,0 +1,162 @@
+{
+  "promise": {
+    "first_token_s": 2.0,
+    "answer_s": 10.0,
+    "share": 0.95,
+    "unanswered": 0.01
+  },
+  "runs": [
+    {
+      "rate": 4.017,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 482,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 158,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.995,
+      "asked_rate": 4.0,
+      "seconds": 120.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 0.1489,
+      "answer_p95_s": 4.3771,
+      "peak_in_flight": 34,
+      "output_tok_s": 498.67,
+      "run": "rate-4"
+    },
+    {
+      "rate": 7.883,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 946,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 320,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.995,
+      "asked_rate": 8.0,
+      "seconds": 120.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 0.2116,
+      "answer_p95_s": 5.6411,
+      "peak_in_flight": 65,
+      "output_tok_s": 978.42,
+      "run": "rate-8"
+    },
+    {
+      "rate": 10.075,
+      "kept": true,
+      "why": [],
+      "whole": {
+        "requests": 1209,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "last_third": {
+        "requests": 383,
+        "unanswered": 0.0,
+        "first_token": 1.0,
+        "answer": 1.0
+      },
+      "end_over_start": 0.857,
+      "asked_rate": 10.0,
+      "seconds": 120.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 0.2905,
+      "answer_p95_s": 8.0965,
+      "peak_in_flight": 110,
+      "output_tok_s": 1250.68,
+      "run": "rate-10"
+    },
+    {
+      "rate": 11.725,
+      "kept": false,
+      "why": [
+        "answer (whole run)",
+        "answer (last third)",
+        "falling behind"
+      ],
+      "whole": {
+        "requests": 1407,
+        "unanswered": 0.0,
+        "first_token": 0.9993,
+        "answer": 0.6923
+      },
+      "last_third": {
+        "requests": 492,
+        "unanswered": 0.0,
+        "first_token": 0.998,
+        "answer": 0.1524
+      },
+      "end_over_start": 1.867,
+      "asked_rate": 12.0,
+      "seconds": 120.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 0.4687,
+      "answer_p95_s": 13.9187,
+      "peak_in_flight": 189,
+      "output_tok_s": 1429.24,
+      "run": "rate-12"
+    },
+    {
+      "rate": 14.625,
+      "kept": false,
+      "why": [
+        "first_token (whole run)",
+        "answer (whole run)",
+        "first_token (last third)",
+        "answer (last third)"
+      ],
+      "whole": {
+        "requests": 1755,
+        "unanswered": 0.0,
+        "first_token": 0.2735,
+        "answer": 0.0775
+      },
+      "last_third": {
+        "requests": 610,
+        "unanswered": 0.0,
+        "first_token": 0.0,
+        "answer": 0.0
+      },
+      "end_over_start": 1.477,
+      "asked_rate": 14.0,
+      "seconds": 120.0,
+      "prompt": "short",
+      "output_tokens": 128,
+      "model": "qwen2.5-7b",
+      "first_token_p95_s": 18.1165,
+      "answer_p95_s": 34.8204,
+      "peak_in_flight": 256,
+      "output_tok_s": 1571.22,
+      "run": "rate-14"
+    }
+  ],
+  "kept_rate": 10.075,
+  "broke_rate": 11.725,
+  "kept_above_broken": []
+}

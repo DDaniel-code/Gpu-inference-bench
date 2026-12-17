@@ -9,11 +9,11 @@ number. Here the load arrives at fixed times whether or not the server keeps up
 (`gpubench/openloop.py`), the wait is counted from the moment a request was due, and a rate counts
 only if the promise was kept at it.
 
-Status: written and tested against the stub server (`gpubench/stub_server.py`) on a laptop. Of a
-real server there are two rates on record, from the reliability run on an A40; both kept the
-promise, so that card's limit is **not known**. **The sweep that finds a card's limit has not run
-on a GPU**: one attempt on an A40 ended before any load was sent, because the server was not ready
-in the time the job allowed. No plan for a real card can be read from this directory yet.
+Status: checked against the stub server (`gpubench/stub_server.py`), whose limit is known, and run
+once on a real one. With Qwen2.5-7B on vLLM, short questions and answers of 128 tokens, **one A40
+kept the promise at 10.07 requests a second and broke it at 11.72**
+([records](../results/capacity/README.md#a40-the-sweep-of-a-real-card)). No other card and no other
+request shape has been swept.
 
 | File | What it does |
 |---|---|
@@ -26,8 +26,8 @@ python -m capacity.sweep --out sweep/ --rates 6,10,14,18,22,26,30 --seconds 20  
 python -m capacity.plan --runs sweep/rate-* --demand 40 --spare 1                  # cards for 40 requests a second
 ```
 
-On a cluster: `cluster/slurm/job_capacity.sbatch` (one GPU, one vLLM server, one sweep; tried once on an A40,
-no result: [what happened](../cluster/slurm/README.md#the-capacity-sweep-no-result-yet)).
+On a cluster: `cluster/slurm/job_capacity.sbatch` (one GPU, one vLLM server, one sweep;
+[how to submit it](../cluster/slurm/README.md#the-capacity-sweep)).
 
 ## How a run is judged
 
@@ -46,7 +46,7 @@ long as the load lasts. A run that is short enough ends before any wait has pass
 and its totals look fine. On the stub, whose limit is 20 requests a second by construction, a
 20-second run at 21.3 answered every request within the promised times, and its answers at the end
 took 2.6 times as long as at the start: it is counted as broken. The limit of 1.5 is a choice; the
-two real runs on record are at 0.96 and 0.99.
+real runs that kept the promise are between 0.86 and 0.99, and the first one that did not is at 1.87.
 
 ## From runs to cards
 
@@ -66,19 +66,24 @@ two real runs on record are at 0.96 and 0.99.
 - [`results/capacity/stub/`](../results/capacity/stub/report.md): a sweep of the stub. Kept at
   16.85 requests a second, broken at 21.30; the stub's limit of 20 lies between, which is the check
   that the method finds a limit where one is known.
+- [`results/capacity/a40/`](../results/capacity/a40/report.md): a sweep of a real card. Kept at
+  10.07, broken at 11.72.
 - [`results/capacity/a40-two-rates/`](../results/capacity/a40-two-rates/report.md): the two loads
-  of the reliability run on an A40 (2.03 and 7.93 requests a second, 150 s each), judged. Both kept
-  the promise. From this alone, 40 requests a second would need at most 6 cards and one spare; how
-  many fewer is not known, because the card's limit was not reached.
+  of the reliability run on an A40 (2.03 and 7.93 requests a second, 150 s each), judged before the
+  sweep existed. Both kept the promise, which fits the sweep.
 
-For comparison, the closed-loop table gives the same card a peak of 10.3 requests a second for the
-same request (64 requests kept in flight). In that cell the first token's 95th percentile was
-2.27 s, above what the promise allows. Whether the card keeps the promise at 10 requests a second
-when they arrive at their own times is what the sweep is for.
+For 40 requests a second of this shape, the sweep gives 4 A40 cards and one spare. The four would
+run at 99 % of the kept rate, so a demand that is only roughly known needs more.
+
+For comparison, the closed-loop table gives the same card a peak of 10.26 requests a second for the
+same request, with 64 requests kept in flight. Here that shortcut lands close to the kept rate. It
+could not have said so by itself: in that cell the first token's 95th percentile was 2.27 s, over
+the promise; at 10.07 requests a second arriving at their own times it was 0.29 s. Nor is 10.26 the most the card can do: under the overload of 14.62 it finished 12.3 requests
+a second, nearly all of them too late.
 
 ## What is not here
 
-- A sweep on a real card, and so any real kept rate with a broke rate above it.
+- Any card but the A40, and any repeat of its sweep: one run per rate.
 - More than one shape of request. Longer questions or answers need their own sweeps.
 - More than one card behind a balancer. The count assumes that requests spread evenly over the
   cards, which nothing here has measured.
