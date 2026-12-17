@@ -21,7 +21,8 @@ three cards, one run each ([table and records](results/raw_finetune/README.md),
 [explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html)): what a training step costs in time and memory, not whether the
 model gets better. Capacity planning to a promise about waiting time ([capacity/](capacity/)) has
 the limits of two cards: one A40 kept the promise at 10.07 requests a second and broke it at 11.72,
-one A100 kept it at 26.12 and broke it at 30.32 ([records](results/capacity/README.md)). Planned:
+one A100 kept it at 26.12 and broke it at 30.32 ([records](results/capacity/README.md),
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html)). Planned:
 compression (quantisation), smaller and larger models, training from scratch.
 
 The rest of this file is the technical report.
@@ -462,8 +463,9 @@ incidents/       reviews of the two things that went wrong on the cluster, and t
 notes/SPEND.md   what the runs cost
 tests/           harness tests that need no GPU
 docs/            the explanation page (index.html, assets/, data/ generated from results/summary/);
-                 watch.html (a recorded stall and the alert rules), drills.html (the fault drills) and
-                 tune.html (fine-tuning: what fits on which card and how fast);
+                 watch.html (a recorded stall and the alert rules), drills.html (the fault drills),
+                 tune.html (fine-tuning: what fits on which card and how fast) and capacity.html (how
+                 many cards a promise about waiting time needs);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module
@@ -511,6 +513,7 @@ python scripts/build_site.py            # data and animation of the page in docs
 python scripts/build_watch.py           # data of docs/watch.html: the recorded stall and the alert rules
 python scripts/build_drills.py          # data of docs/drills.html: the fault drills
 python scripts/build_tune.py            # data of docs/tune.html: the fine-tuning records
+python scripts/build_capacity.py        # data of docs/capacity.html: the capacity sweeps
 ```
 
 Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the

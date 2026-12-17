@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many GPUs does a promise need? | gpu-inference-bench</title>
+<meta name="description" content="A promise about waiting time, the load at which one GPU can no longer keep it, and how many cards a given number of requests a second then needs. Measured on two GPUs.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · running a model for other people</p>
+  <h1>How many GPUs does a promise need?</h1>
+  <p class="lede">People who ask a language model something do not care how busy the GPU is. They
+    care how long they wait. So begin with <b>a promise about the wait</b>, find out how much work
+    <b>one card</b> can take before it breaks that promise, and only then count cards. Here that was
+    done with the same model and the same kind of question on two cards.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#promise">The promise</a>
+    <a href="#limit">One card's limit</a>
+    <a href="#cards">How many cards?</a>
+    <a href="#breaking">How it breaks</a>
+    <a href="#peak">Why not peak speed</a>
+    <a href="#open">What is not shown</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="promise" class="panel" aria-labelledby="promise-h">
+  <p class="step">1 · The promise</p>
+  <h2 id="promise-h">What are people promised?</h2>
+  <p class="finding" id="promise-finding"></p>
+  <p class="how">The answer appears word by word, so there are two waits: until the first word is
+    there, and until the last one is. The promise sets a limit for each. It speaks of most requests
+    and not of all, because a few slow ones are hard to avoid.</p>
+  <dl class="words" id="promise-list"></dl>
+  <p class="caption" id="promise-caption"></p>
+</section>
+
+<section id="limit" class="panel" aria-labelledby="limit-h">
+  <p class="step">2 · One card</p>
+  <h2 id="limit-h">How much can one card take?</h2>
+  <p class="finding" id="limit-finding"></p>
+  <p class="how">One card is sent more and more requests a second, one step after the other. They
+    arrive whether or not the card keeps up, as they would from real people. Each bar is the share
+    of requests that got their whole answer in time. Once a bar ends before the dashed line, the
+    promise is broken.</p>
+
+  <div class="legend" id="limit-legend"></div>
+  <div class="tune" id="limit-chart"></div>
+
+  <p class="caption" id="limit-caption"></p>
+  <details class="table-view">
+    <summary>Show every step as a table</summary>
+    <div class="table-wrap"><table id="limit-table"></table></div>
+  </details>
+</section>
+
+<section id="cards" class="panel" aria-labelledby="cards-h">
+  <p class="step">3 · Counting cards</p>
+  <h2 id="cards-h">How many cards do you need?</h2>
+  <p class="finding" id="cards-finding" aria-live="polite"></p>
+  <p class="how">Move the slider to the number of requests that arrive each second. Each card is
+    given at most the load at which it was measured to keep the promise. One more card is added as
+    a spare, so that the others can carry on while one of them restarts.</p>
+
+  <div class="cap-pick">
+    <label for="demand">Requests arriving each second</label>
+    <input type="range" id="demand" min="1" step="1">
+    <output id="demand-out" for="demand"></output>
+  </div>
+  <div class="legend" id="cards-legend"></div>
+  <div id="cards-chart"></div>
+
+  <p class="caption" id="cards-caption"></p>
+</section>
+
+<section id="breaking" class="panel" aria-labelledby="breaking-h">
+  <p class="step">4 · Beyond the limit</p>
+  <h2 id="breaking-h">What does it look like when a card has too much to do?</h2>
+  <p class="finding" id="breaking-finding"></p>
+  <p class="how">Each bar is an average request near the end of a step: first the wait for the first
+    word, then the time in which the answer is written. For each card there are two steps, the last
+    one that kept the promise and the first one that broke it.</p>
+
+  <div class="legend" id="breaking-legend"></div>
+  <div class="tune" id="breaking-chart"></div>
+
+  <ul class="plain cap-notes" id="breaking-notes"></ul>
+  <p class="caption" id="breaking-caption"></p>
+</section>
+
+<section id="peak" class="panel" aria-labelledby="peak-h">
+  <p class="step">5 · A tempting shortcut</p>
+  <h2 id="peak-h">Why not divide by the card's peak speed?</h2>
+  <p class="finding" id="peak-finding"></p>
+  <p class="how">Benchmarks usually report a peak: a fixed number of requests is kept open all the
+    time, and the finished ones are counted. That says how much leaves the card. It does not say
+    whether anybody waited too long, and it depends on how many requests were kept open.</p>
+
+  <div class="tune" id="peak-chart"></div>
+
+  <p class="caption" id="peak-caption"></p>
+</section>
+
+<section id="open" class="panel" aria-labelledby="open-h">
+  <p class="step">6 · Honesty</p>
+  <h2 id="open-h">What this does not show</h2>
+  <ul class="plain" id="open-list">
+    <li><b>Which card is the better deal.</b> Both cards sit in a shared research cluster and cannot
+      be rented by the hour, so there is no price here. Fewer cards does not mean less money.</li>
+    <li><b>How much the limit moves.</b> Every step was run once, on one card of each kind. A second
+      day or a second card could give a somewhat different limit.</li>
+    <li><b>Several cards working together.</b> Only one card was ever measured at a time. The
+      count assumes that requests are spread evenly over the cards; if they are not, more cards may
+      be needed.</li>
+    <li><b>Other questions.</b> All requests were one kind: a short question and an answer of a fixed
+      length. Longer texts need their own measurement.</li>
+    <li><b>Sudden crowds.</b> Requests came at random moments, but at the same rate on average from
+      start to end. A rush at noon was not tried.</li>
+    <li><b>The H200.</b> It is on the <a href="index.html">first page</a>, but this measurement has
+      not been made on it.</li>
+    <li><b>Whether this is the right promise.</b> The limits were chosen for this project and are not
+      taken from a real service. A stricter promise needs more cards.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>Built from the capacity records in
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
+    <code>scripts/build_capacity.py</code>.
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/capacity/README.md">How a step is judged</a>;
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/capacity/README.md">the records</a>.
+    What a restart looks like has its own page: <a href="drills.html">breaking a server on purpose</a>.
+    Back to <a href="index.html">how much the GPU matters</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/capacity-data.js"></script>
+<script src="assets/capacity.js"></script>
+</body>
+</html>

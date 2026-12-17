@@ -38,7 +38,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 TERMS = ("unanswered", "first_token", "answer")
 # A server that keeps up answers as fast at the end of a run as at its start. The limit is a choice:
-# the real runs that kept the promise are at 0.86 to 0.99, the first that did not at 1.87, the stub above its limit at 2 and more.
+# the real runs that kept the promise are at 0.85 to 1.03, the first that did not at 1.87 and 2.83, the stub above its limit at 2 and more.
 DRIFT_LIMIT = 1.5
 
 

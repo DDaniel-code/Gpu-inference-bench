@@ -13,7 +13,8 @@ Status: checked against the stub server (`gpubench/stub_server.py`), whose limit
 once on each of two real cards. With Qwen2.5-7B on vLLM, short questions and answers of 128 tokens,
 **one A40 kept the promise at 10.07 requests a second and broke it at 11.72; one A100 kept it at
 26.12 and broke it at 30.32** ([records](../results/capacity/README.md)). The H200 and other request
-shapes have not been swept.
+shapes have not been swept. For readers without a GPU background the result is
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html).
 
 | File | What it does |
 |---|---|
@@ -46,7 +47,8 @@ long as the load lasts. A run that is short enough ends before any wait has pass
 and its totals look fine. On the stub, whose limit is 20 requests a second by construction, a
 20-second run at 21.3 answered every request within the promised times, and its answers at the end
 took 2.6 times as long as at the start: it is counted as broken. The limit of 1.5 is a choice; the
-real runs that kept the promise are between 0.86 and 0.99, and the first one that did not is at 1.87.
+real runs that kept the promise are between 0.85 and 1.03, and the first ones that did not are at
+1.87 (A40) and 2.83 (A100).
 
 ## From runs to cards
 

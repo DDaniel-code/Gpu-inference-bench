@@ -45,11 +45,11 @@ how many servers does a promised waiting time need.
 | A5 | **One real run of A2 to A4 on one GPU**: a real vLLM server, real load, Prometheus inside the job, the same faults | measured once, on an A40 on 2026-12-10: one session and five drills | [`results/reliability/`](../results/reliability/README.md#a40-one-run-on-a-real-server) |
 | A6 | **GPU health**: what a job can read about its card and node without administrator rights (firmware, PCIe link, memory error counts, temperature, power limits, kernel log), and which of it is worth watching | one look taken (an idle A40 node, 2026-12-12): [what was readable](../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look); nothing is built on it yet | `cluster/slurm/probe_hardware.sh` |
 | A7 | **Runbooks**: for each fault in A4, what to check and what to do, written from what the real run shows | planned, after A5 | |
-| A8 | **Capacity planning to a promise**: given a waiting time that is promised and a number of users, how many cards of which kind, from open-loop measurements and not from peak throughput | run on two cards: an A40 keeps the promise at 10.07 requests a second and breaks it at 11.72 (2026-12-16), an A100 at 26.12 and 30.32 (2026-12-17); one request shape, one run per rate. H200 not swept, no page yet | [`capacity/`](../capacity/), [records](../results/capacity/README.md) |
+| A8 | **Capacity planning to a promise**: given a waiting time that is promised and a number of users, how many cards of which kind, from open-loop measurements and not from peak throughput | run on two cards: an A40 keeps the promise at 10.07 requests a second and breaks it at 11.72 (2026-12-16), an A100 at 26.12 and 30.32 (2026-12-17); one request shape, one run per rate; published as a page. H200 not swept, several cards together not measured | [`capacity/`](../capacity/), [records](../results/capacity/README.md), [page](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html) |
 | A9 | **More than one server**, and failures that involve more than one | later | |
 | A10 | **An AI assistant for operations**: does a language model, given the records of an incident, find the cause that the review found | later | |
 
-After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 came first, A8 is being worked on now.
+After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 came first, then A8, whose first two cards and page are done.
 
 **Deliberately not planned for now:** Kubernetes, more GPU types only to make the table longer.
 
@@ -77,6 +77,7 @@ as four steps; a step lights up when its results are in the repository
 | [What it looks like when a GPU server stalls](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html) | published; the recording is real, the alert is replayed over it |
 | [Breaking a server on purpose](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) | published; it shows the stand-in server and says so, and names the one real run |
 | [Teaching a finished model something new](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html): three ways of fine-tuning, what fits on which card, how fast it trains | published, from measured data; one run per card, and it says that only the cost of a step was measured |
+| [How many GPUs does a promise need?](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html): a promise about waiting time, the load at which one card breaks it, a slider for the number of cards, why peak speed is the wrong number to divide by | published, from measured data on an A40 and an A100; one run per step, and it says that the number of cards is arithmetic, not a measurement of several cards |
 | Open-loop load: what a queue looks like when requests do not wait for the server | planned, with A5's data |
 | One page for each new module in line B | with the module |
 
