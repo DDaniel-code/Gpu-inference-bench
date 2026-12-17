@@ -15,6 +15,10 @@ from pathlib import Path
 from . import gpumon
 
 
+class Stuck(RuntimeError):
+    """Nothing came back in the time that was allowed. Trying the next thing would most likely wait as long again."""
+
+
 def http_json(url: str, payload: dict | None = None, timeout: float = 10.0) -> dict | None:
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"},
@@ -47,7 +51,9 @@ class Server:
     def command(self) -> list[str]:
         py = sys.executable
         if self.engine == "vllm":
-            return [str(Path(py).parent / "vllm"), "serve", str(self.model_path),
+            # The script is given to this Python instead of being started by its first line: that line names
+            # the environment it was installed in, not the copy a job unpacked onto the node's own disk.
+            return [py, str(Path(py).parent / "vllm"), "serve", str(self.model_path),
                     "--served-model-name", self.model_name, "--host", "127.0.0.1",
                     "--port", str(self.port), f"--max-model-len={self.plan['max_model_len']}",
                     *self.plan.get("vllm_args", [])]
@@ -81,7 +87,7 @@ class Server:
                 return
             time.sleep(1.0 if self.engine != "stub" else 0.1)
         self.stop()
-        raise RuntimeError(f"server not ready after {timeout_s:.0f}s: {self.log_tail()}")
+        raise Stuck(f"server not ready after {timeout_s:.0f}s: {self.log_tail()}")
 
     def is_ours(self) -> bool:
         """The server that answers serves our model name (all three engines list it at /v1/models)."""

@@ -154,3 +154,18 @@ the node or the hour was the reason. Since then:
 - Every step prints how far into the job it began and has a time limit (`SETUP_LIMIT`, `READ_LIMIT`,
   `STALL_LIMIT` in the job script). A node that cannot read its files ends the job after minutes
   with exit code 3; a run that stops moving writes where every thread stood and ends.
+
+## Compression measurement (prepared, not run)
+
+The same 7B model with 16-, 8- and 4-bit weights, one after the other in one job
+([plan](../../docs/PLAN_COMPRESS.md)). It uses the serving environment, from the node's own disk:
+
+```bash
+cd $GPUBENCH_ROOT/src && cluster/slurm/setup_compress.sh     # once, on a login node: downloads 14.4 GB, packs the environment
+sbatch --account=<account> --partition=<gpu partition> --time=02:00:00 \
+       --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=compress-YYYYMMDD cluster/slurm/job_compress.sbatch
+```
+
+The job ends with code 3 when the environment cannot be read in 10 minutes, when a server is not
+ready after 30, or when a round of requests does not end in 5. At the end it writes `report.md` and
+`report.json` next to the records (`python -m gpubench.compress --run DIR` prints the same).

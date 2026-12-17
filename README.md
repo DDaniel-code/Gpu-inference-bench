@@ -424,7 +424,8 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  on a GPU once), hf_server.py (Transformers baseline), runner.py (orchestration),
                  gpumon.py (nvidia-smi sampler), quality.py, summarize.py, plots.py, gpus.py (the measured
                  GPUs), stub_server.py (for tests), finetune.py (fine-tuning measurement, run once on each of three cards),
-                 stalls.py (finds stalls with an idle GPU in recorded runs)
+                 stalls.py (finds stalls with an idle GPU in recorded runs), compress.py (compares the same
+                 model in 16, 8 and 4 bits; prepared, not run on a GPU)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
@@ -439,7 +440,8 @@ reliability/     faults.py (five faults to inject), supervisor.py (probes with r
 capacity/        promise.yaml (what a caller is promised), plan.py (which rates kept it, and the cards
                  for a demand), sweep.py (open-loop load at rising rates); run on the stub server
                  and once each on an A40 and an A100, see its README.md
-configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml
+configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml;
+                 plan_compress.yaml and models_compress.yaml (prepared, not run)
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
 cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (see its README.md)
@@ -449,6 +451,8 @@ cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (
                  job_finetune.sbatch with pack_env.sh and local_env.sh: the fine-tuning job, which runs
                  its environment from the node's own disk
                  job_capacity.sbatch: a sweep of capacity/ on a GPU; run on an A40 and an A100
+                 setup_compress.sh and job_compress.sbatch: the same model with 16-, 8- and 4-bit
+                 weights; prepared, not run
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,
                  raw/_disturbed/ records kept but not summarised; reliability/stub/ fault drills on the
                  stub server (no GPU) and reliability/a40/ the run on a real server; raw_finetune/<gpu>/
@@ -468,7 +472,7 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  many cards a promise about waiting time needs);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
-                 for the fine-tuning module
+                 for the fine-tuning module; PLAN_COMPRESS.md, for the compression module (not run yet)
 ```
 
 ## Reproduce

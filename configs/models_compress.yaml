@@ -1,0 +1,31 @@
+# The models of the compression module (configs/plan_compress.yaml), all published by Qwen, without a
+# login (checked through the Hub API on 2026-12-17: gated = false) and pinned to an exact commit.
+# A file of its own, because setup.sh downloads everything in models.yaml.
+# download_gb: the safetensors files in GB of 10^9 bytes, from the same API.
+models:
+  qwen2.5-7b:                      # the baseline: the same entry as in models.yaml, already on the cluster
+    repo: Qwen/Qwen2.5-7B-Instruct
+    revision: a09a35458c702b33eeacc393d103063234e8bc28
+    license: Apache-2.0
+    params_b: 7.62
+    kv_bytes_per_token: 57344
+    bits: 16
+    download_gb: 15.23
+  qwen2.5-7b-gptq-int8:
+    repo: Qwen/Qwen2.5-7B-Instruct-GPTQ-Int8
+    revision: 6711f2b6fc95545efe6018c469eca6832e28cefd
+    license: Apache-2.0
+    params_b: 7.62
+    kv_bytes_per_token: 57344      # the cache is not compressed: 16 bits for every variant
+    bits: 8
+    download_gb: 8.86
+  qwen2.5-7b-gptq-int4:
+    repo: Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4
+    revision: e9c932ac1893a49ae0fc497ad6e1e86e2e39af20
+    license: Apache-2.0
+    params_b: 7.62
+    kv_bytes_per_token: 57344
+    bits: 4
+    download_gb: 5.58
+# Not in the plan: another 4-bit method (AWQ) is Qwen/Qwen2.5-7B-Instruct-AWQ at
+# b25037543e9394b818fdfca67ab2a00ecc7dd641, 5.57 GB (docs/PLAN_COMPRESS.md says why it is left out).

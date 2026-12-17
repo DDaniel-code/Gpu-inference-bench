@@ -1744,7 +1744,7 @@ window.SITE_DATA = {
     "id": "compress",
     "title": "Compress",
     "plain": "The model's numbers are stored with fewer bits (quantisation), so that it fits on a smaller and cheaper card.",
-    "status": "planned",
+    "status": "next",
     "scope": "4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions."
    },
    {

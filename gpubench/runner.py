@@ -23,6 +23,13 @@ complete; that is how a plan is run on a batch queue whose time limit is shorter
 --min-left-min minutes before it, and a stage that is cut off is run again from its start by the next
 call. --one-stage runs only the next unfinished stage. When every stage has finished, <out>/COMPLETE
 is written.
+
+Optional keys of a plan, all off by default:
+  start_timeout_s   seconds the server may take to answer (1500)
+  stuck_after_s     no warm-up round, timed repeat or quality pass takes this long unless the server hangs: end
+                    the whole run with exit code 3 when one does, or when the server is not ready in time
+  quality.passes    ask the questions this many times; later passes go to quality_pass<n>.jsonl
+  stages[].overrides  plan values that differ for one stage
 """
 from __future__ import annotations
 
@@ -44,7 +51,7 @@ import yaml
 from . import envinfo, prompts, quality
 from .client import RequestSpec, run_load
 from .gpumon import GpuMonitor
-from .servers import Server
+from .servers import Server, Stuck
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -70,6 +77,21 @@ def download_model(spec: dict) -> tuple[str, float]:
     return path, time.time() - t0
 
 
+def limited(coro, plan: dict, what: str):
+    """Run `coro`; if the plan has a limit and it passes, the server is taken to hang."""
+    limit = plan.get("stuck_after_s")
+    if not limit:
+        return asyncio.run(coro)
+
+    async def inner():
+        return await asyncio.wait_for(coro, limit)
+
+    try:
+        return asyncio.run(inner())
+    except asyncio.TimeoutError:
+        raise Stuck(f"{what} did not finish in {limit} s") from None
+
+
 def cell_specs(label: str, n: int, out_tokens: int, warmup: bool = False) -> list[RequestSpec]:
     first = prompts.MEASURE_POOL if warmup else 0
     return [RequestSpec(prompts.prompt_id(label, first + i), prompts.messages(label, first + i),
@@ -83,6 +105,8 @@ def stage_done(stage: dict, out: Path) -> bool:
 
 def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monitor: GpuMonitor) -> None:
     name, engine = stage["model"], stage["engine"]
+    plan = {**plan, **stage.get("overrides", {})}
+    stuck: Stuck | None = None
     sdir = out / f"{name}__{engine}"
     if stage_done(stage, out):
         log(f"stage {name}/{engine}: already done, skipping")   # lets a relaunched instance resume
@@ -106,7 +130,7 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
     base = {"gpu": gpu, "model": name, "engine": engine}
     out_tokens = plan["output_tokens"]
     try:
-        server.start()
+        server.start(plan.get("start_timeout_s", 1500.0))
         meta["startup_s"] = round(server.startup_s, 1)
         log(f"server ready after {server.startup_s:.0f}s")
         for label in stage.get("prompt_lengths", plan["prompt_lengths"]):
@@ -127,6 +151,8 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
     except Exception as exc:  # noqa: BLE001 - one broken stage must not stop the others
         meta["status"] = "failed"
         meta["error"] = f"{type(exc).__name__}: {exc}"[:3000]
+        if isinstance(exc, Stuck) and plan.get("stuck_after_s"):
+            stuck = exc
         log(f"stage {name}/{engine} FAILED: {meta['error'][:500]}")
         traceback.print_exc()
     finally:
@@ -139,6 +165,8 @@ def run_stage(stage: dict, plan: dict, models: dict, gpu: str, out: Path, monito
                 shutil.copyfileobj(src, dst)
         shutil.rmtree(live_dir, ignore_errors=True)
         (sdir / "DONE").write_text(meta["status"] + "\n")
+    if stuck:
+        raise stuck
 
 
 def run_cell(server: Server, plan: dict, cell: dict, out_tokens: int, sdir: Path, monitor: GpuMonitor) -> None:
@@ -149,8 +177,8 @@ def run_cell(server: Server, plan: dict, cell: dict, out_tokens: int, sdir: Path
     tag = f"{cell['model']}/{cell['engine']} {label} c={conc}"
 
     t0 = time.time()
-    warm, warm_wall = asyncio.run(run_load(server.base_url, cell["model"], cell_specs(label, conc, out_tokens, True),
-                                           conc, timeout))
+    warm, warm_wall = limited(run_load(server.base_url, cell["model"], cell_specs(label, conc, out_tokens, True),
+                                       conc, timeout), plan, f"{tag}: the warm-up round")
     errors = [r.error for r in warm if not r.ok]
     status = {"warmup_s": round(warm_wall, 2), "started_unix": t0}
     if errors:
@@ -166,8 +194,8 @@ def run_cell(server: Server, plan: dict, cell: dict, out_tokens: int, sdir: Path
     for rep in range(plan["repeats"]):
         server.stats(reset=True)
         t_start = time.time()
-        results, wall = asyncio.run(run_load(server.base_url, cell["model"], cell_specs(label, n, out_tokens),
-                                             conc, timeout))
+        results, wall = limited(run_load(server.base_url, cell["model"], cell_specs(label, n, out_tokens),
+                                         conc, timeout), plan, f"{tag}: repeat {rep}")
         t_end = time.time()
         ok = [r for r in results if r.ok]
         first_error = first_error or next((r.error for r in results if not r.ok), None)
@@ -196,15 +224,17 @@ def run_quality_stage(server: Server, plan: dict, base: dict, sdir: Path, monito
     cfg = plan["quality"]
     questions = quality.load_questions(cfg.get("limit"))
     server.configure(max_batch_size=cfg["concurrency"])
-    t0 = time.time()
-    records, wall = asyncio.run(quality.run_quality(server.base_url, base["model"], questions,
-                                                    cfg["concurrency"], cfg["max_tokens"]))
-    append_jsonl(sdir / "quality.jsonl", [{**base, **r} for r in records])
-    correct = sum(r["correct"] for r in records)
-    (sdir / "quality_run.json").write_text(json.dumps(
-        {**base, "n": len(records), "correct": correct, "wall_s": round(wall, 2),
-         "concurrency": cfg["concurrency"], **monitor.window(t0, time.time())}, indent=1))
-    log(f"quality {base['model']}: {correct}/{len(records)} correct in {wall:.1f}s")
+    for n in range(1, cfg.get("passes", 1) + 1):
+        suffix = "" if n == 1 else f"_pass{n}"          # the summary tables read the first pass only
+        t0 = time.time()
+        records, wall = limited(quality.run_quality(server.base_url, base["model"], questions,
+                                                    cfg["concurrency"], cfg["max_tokens"]), plan, f"quality pass {n}")
+        append_jsonl(sdir / f"quality{suffix}.jsonl", [{**base, **r} for r in records])
+        correct = sum(r["correct"] for r in records)
+        (sdir / f"quality_run{suffix}.json").write_text(json.dumps(
+            {**base, "n": len(records), "correct": correct, "wall_s": round(wall, 2),
+             "concurrency": cfg["concurrency"], **monitor.window(t0, time.time())}, indent=1))
+        log(f"quality {base['model']}{suffix}: {correct}/{len(records)} correct in {wall:.1f}s")
 
 
 def main() -> None:
@@ -240,6 +270,7 @@ def main() -> None:
     # stopped and the GPU samples collected so far are written
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     monitor = GpuMonitor().start()
+    code = 0
     try:
         for stage in plan["stages"]:
             unfinished = stage in todo
@@ -249,6 +280,9 @@ def main() -> None:
             run_stage(stage, plan, models, args.gpu, out, monitor)
             if unfinished and args.one_stage:
                 break
+    except Stuck as exc:
+        log(f"STOPPED: {exc}")
+        code = 3
     finally:
         monitor.stop()
         monitor.dump(out / f"gpu_samples_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.csv.gz")
@@ -261,6 +295,8 @@ def main() -> None:
     else:
         (out / "COMPLETE").write_text(env["finished_utc"] + "\n")
         log("all stages finished")
+    if code:
+        sys.exit(code)
 
 
 if __name__ == "__main__":
