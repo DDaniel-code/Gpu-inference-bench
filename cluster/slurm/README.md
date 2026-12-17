@@ -94,6 +94,10 @@ each, until the promise in `capacity/promise.yaml` has broken at two rates in a 
 peak-throughput rate, some below and some above. The server's live log is kept on the node's own
 disk during the sweep and copied to the run directory at the end.
 
+The load generator may keep 2,048 requests open. In the A40 run it was 256, which is also how many
+requests the server works on at once, and the highest rate reached it; with more room the queue
+forms in the server, where a real caller would meet it.
+
 Run on an A40 on 2026-12-16: the server was ready after 307 s, five rates were run, and the job took
 17 minutes ([result](../../results/capacity/README.md#a40-the-sweep-of-a-real-card)).
 

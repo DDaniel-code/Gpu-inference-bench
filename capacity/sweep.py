@@ -33,7 +33,8 @@ STUB_ARGS = ["--ttft-base", "0.04", "--token-interval", "0.01", "--max-concurren
 
 def run(out: Path, rates: list[float], seconds: float, promise: dict, *, engine: str = "stub", model_name: str = "stub-model",
         model_path: str | None = None, plan: dict | None = None, prompt: str = "short", output_tokens: int = 16,
-        request_timeout_s: float = 60.0, start_timeout_s: float = 60.0, pause_s: float = 2.0, stop_after: int = 2) -> dict:
+        request_timeout_s: float = 60.0, start_timeout_s: float = 60.0, pause_s: float = 2.0, stop_after: int = 2,
+        max_in_flight: int = 256) -> dict:
     if sorted(rates) != list(rates) or len(set(rates)) != len(rates) or not rates or rates[0] <= 0:
         raise ValueError("rates must be positive and rising")
     out.mkdir(parents=True, exist_ok=True)
@@ -42,7 +43,8 @@ def run(out: Path, rates: list[float], seconds: float, promise: dict, *, engine:
     live = Path(tempfile.mkdtemp(prefix="gpubench-", dir=os.environ.get("GPUBENCH_LIVE_LOG_DIR") or None))
     server = Server(engine, model_name, model_path, {"stub_args": STUB_ARGS, **(plan or {})}, live / "server.log")
     settings = {"engine": engine, "model": model_name, "prompt": prompt, "output_tokens": output_tokens, "seconds": seconds,
-                "rates_asked": list(rates), "request_timeout_s": request_timeout_s, "stop_after": stop_after, "promise": promise}
+                "rates_asked": list(rates), "request_timeout_s": request_timeout_s, "max_in_flight": max_in_flight,
+                "stop_after": stop_after, "promise": promise}
     done: list[Path] = []
     try:
         server.start(timeout_s=start_timeout_s)
@@ -55,7 +57,7 @@ def run(out: Path, rates: list[float], seconds: float, promise: dict, *, engine:
             path = out / f"rate-{rate:g}"
             openloop.run(server.base_url, model_name, {"pattern": "poisson", "rate": rate, "duration_s": seconds, "seed": i},
                          prompt=prompt, output_tokens=output_tokens, request_timeout_s=request_timeout_s,
-                         slo_ttft_s=promise["first_token_s"], out=path)
+                         max_in_flight=max_in_flight, slo_ttft_s=promise["first_token_s"], out=path)
             done.append(path)
             verdict = planning.read_run(path, promise)
             print(f"rate {verdict['rate']:.2f}: {'kept' if verdict['kept'] else 'broken: ' + ', '.join(verdict['why'])}", flush=True)
@@ -96,6 +98,8 @@ def main() -> int:
     ap.add_argument("--output-tokens", type=int, default=16)
     ap.add_argument("--request-timeout", type=float, default=60.0)
     ap.add_argument("--start-timeout", type=float, default=60.0)
+    ap.add_argument("--max-in-flight", type=int, default=256,
+                    help="most requests the load generator keeps open; set it above what the server works on at once, so that a queue forms in the server")
     ap.add_argument("--pause", type=float, default=2.0, help="seconds between two rates")
     ap.add_argument("--stop-after", type=int, default=2, help="stop after this many rates in a row that broke the promise")
     a = ap.parse_args()
@@ -105,7 +109,8 @@ def main() -> int:
         ap.error("--engine vllm needs --model-path and a --plan with max_model_len")
     rep = run(a.out, [float(x) for x in a.rates.split(",")], a.seconds, planning.load_promise(a.promise), engine=a.engine,
               model_name=a.model, model_path=a.model_path, plan=plan, prompt=a.prompt, output_tokens=a.output_tokens,
-              request_timeout_s=a.request_timeout, start_timeout_s=a.start_timeout, pause_s=a.pause, stop_after=a.stop_after)
+              request_timeout_s=a.request_timeout, start_timeout_s=a.start_timeout, pause_s=a.pause, stop_after=a.stop_after,
+              max_in_flight=a.max_in_flight)
     print(planning.markdown(rep), end="")
     return 0
 

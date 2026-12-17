@@ -168,11 +168,12 @@ def test_the_published_a40_sweep_is_what_its_runs_give():
 
 def test_a_sweep_against_the_stub(tmp_path):
     """Limit of the stub: 20 requests a second. 6 is kept; 32 and 40 are not, and after one broken rate the sweep stops."""
-    rep = sweep.run(tmp_path, [6, 32, 40], 5.0, PROMISE, stop_after=1, pause_s=0.2)
+    rep = sweep.run(tmp_path, [6, 32, 40], 5.0, PROMISE, stop_after=1, pause_s=0.2, max_in_flight=500)
     assert [r["kept"] for r in rep["runs"]] == [True, False] and rep["kept_rate"] < 20 < rep["broke_rate"]
     assert "falling behind" in rep["runs"][1]["why"]
     settings = json.loads((tmp_path / "sweep.json").read_text())
     assert settings["rates_run"] == ["rate-6", "rate-32"] and settings["ended"] == "1 rates in a row broke the promise"
+    assert settings["max_in_flight"] == json.loads((tmp_path / "rate-32" / "summary.json").read_text())["limits"]["max_in_flight"] == 500
     assert not (tmp_path / "rate-40").exists() and (tmp_path / "report.md").read_text() == plan.markdown(rep)
     with pytest.raises(ValueError, match="rising"):
         sweep.run(tmp_path / "x", [8, 4], 5.0, PROMISE)
@@ -182,7 +183,7 @@ def test_the_cluster_job_runs_one_sweep_on_a_real_server():
     code = (ROOT / "cluster" / "slurm" / "job_capacity.sbatch").read_text()
     call = code[code.index("-m capacity.sweep"):]
     for part in ("--engine vllm", '--rates "$RATES"', "--plan configs/plan_full.yaml", "--output-tokens 128", "--stop-after 2",
-                 '--start-timeout "$START_TIMEOUT"'):
+                 '--start-timeout "$START_TIMEOUT"', "--max-in-flight 2048"):
         assert part in call
     # a start has taken more than 900 s on a shared file system; the server gets twice that
     assert int(re.search(r"START_TIMEOUT=\$\{START_TIMEOUT:-(\d+)\}", code).group(1)) >= 1800

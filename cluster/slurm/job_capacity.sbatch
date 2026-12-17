@@ -35,6 +35,7 @@ export HF_HOME=$GPUBENCH_ROOT/hf HF_HUB_OFFLINE=1          # the model was downl
 export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 HF_HUB_DISABLE_TELEMETRY=1 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
 PY=$GPUBENCH_ROOT/venv/bin/python
+ulimit -n 8192 2>/dev/null || echo "open files: limit stays at $(ulimit -n)"     # one connection per open request, on both sides
 
 echo "== job ${SLURM_JOB_ID:-?} partition ${SLURM_JOB_PARTITION:-?} $(date -u +%FT%TZ) rates: $RATES, $SECONDS_PER_RATE s each"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
@@ -44,7 +45,7 @@ MODEL_PATH=$("$PY" -c "import yaml; from gpubench.runner import download_model; 
 
 "$PY" -m capacity.sweep --out "$OUT/sweep-short" --engine vllm --model "$MODEL" --model-path "$MODEL_PATH" --plan configs/plan_full.yaml \
   --rates "$RATES" --seconds "$SECONDS_PER_RATE" --prompt short --output-tokens 128 \
-  --request-timeout 60 --start-timeout "$START_TIMEOUT" --pause 10 --stop-after 2
+  --request-timeout 60 --start-timeout "$START_TIMEOUT" --pause 10 --stop-after 2 --max-in-flight 2048
 echo "== exit code $? $(date -u +%FT%TZ)"
 # the card after the sweep: memory given back, and any error the driver counted
 nvidia-smi --query-gpu=memory.used,ecc.errors.uncorrected.volatile.total,temperature.gpu --format=csv,noheader
