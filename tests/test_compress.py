@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PLAN = yaml.safe_load((ROOT / "configs" / "plan_compress.yaml").read_text())
 MODELS = yaml.safe_load((ROOT / "configs" / "models_compress.yaml").read_text())["models"]
 NAMES = ["qwen2.5-7b", "qwen2.5-7b-gptq-int8", "qwen2.5-7b-gptq-int4"]
+RAW = ROOT / "results" / "raw_compress"
+CARDS = ["a40", "a100"]
 
 
 # ---------- plan and models ----------
@@ -117,10 +119,13 @@ def test_the_plan_s_table_of_smallest_differences():
 def test_memory_is_read_from_a_real_log():
     text = gzip.open(ROOT / "results" / "raw" / "a40" / "qwen2.5-7b__vllm" / "server.log.gz", "rt").read()
     m = compress.memory(text)
-    assert m == {"weights_gib": 14.29, "working_gib": 1.04, "cache_tokens": 447488, "cache_gib": 23.9, "kernel": None}
-    # the line vLLM 0.34.0 writes for a GPTQ model (its source, auto_gptq.py); no such log has been recorded yet
+    assert m == {"graph": "compiled", "weights_gib": 14.29, "working_gib": 1.04, "cache_tokens": 447488, "cache_gib": 23.9, "kernel": None}
     assert compress.memory("INFO x Using MarlinLinearKernel for AutoGPTQLinearMethod\n")["kernel"] == "MarlinLinearKernel"
-    assert compress.memory("")["weights_gib"] is None
+    assert compress.memory("")["weights_gib"] is None and compress.memory("")["graph"] is None
+    # a later start of the same model finds its compiled graph on disk and sets less working memory aside
+    later = compress.memory(gzip.open(RAW / "a40" / "qwen2.5-7b__vllm" / "server.log.gz", "rt").read())
+    assert (later["graph"], later["working_gib"], later["weights_gib"]) == ("loaded", 0.53, 14.29)
+    assert later["cache_tokens"] > m["cache_tokens"]
 
 
 def test_speed_verdicts():
@@ -241,9 +246,100 @@ def test_job_script():
         assert line in job and line in full                             # the job shape of the serving runs
 
 
-def test_nothing_is_claimed_before_it_is_measured():
-    """Until results exist, the plan says so and the map does not show the step as measured."""
+def test_measured_means_the_records_are_here():
+    """The map calls the step measured only with complete records of every card the README names."""
     roadmap = {s["id"]: s for s in yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())["stages"]}
-    if not (ROOT / "results" / "raw_compress").exists():
-        assert roadmap["compress"]["status"] != "measured"
-        assert "nothing has run" in (ROOT / "docs" / "PLAN_COMPRESS.md").read_text()
+    assert roadmap["compress"]["status"] == "measured"
+    assert sorted(p.name for p in RAW.iterdir() if p.is_dir()) == sorted(CARDS)
+    for card in CARDS:
+        assert (RAW / card / "COMPLETE").exists()
+        assert all((RAW / card / f"{n}__vllm" / "DONE").exists() for n in NAMES)
+    assert "nothing has run" not in (ROOT / "docs" / "PLAN_COMPRESS.md").read_text()
+
+
+@pytest.fixture(scope="module")
+def reports():
+    return {card: compress.report(RAW / card, PLAN) for card in CARDS}
+
+
+def test_the_stored_reports_are_what_the_program_makes_of_the_records(reports):
+    for card in CARDS:
+        assert json.loads((RAW / card / "report.json").read_text()) == json.loads(json.dumps(reports[card]))
+        assert (RAW / card / "report.md").read_text() == compress.markdown(reports[card])
+
+
+def test_the_three_checks_of_the_plan(reports):
+    kernels = set()
+    for card in CARDS:
+        rep, env = reports[card], json.loads((RAW / card / "env.json").read_text())
+        assert rep["complete"] and env["invocations"] == 1                      # one job, started once
+        for v in rep["variants"]:
+            assert v["revision"] == MODELS[v["model"]]["revision"]
+            assert v["prompts_compared"] == 610 and v["prompts_cut_differently"] == 0   # 1: the same work
+            requests = compress.jsonl(RAW / card / f"{v['model']}__vllm" / "requests.jsonl")
+            assert len(requests) == 864 and all(r["ok"] and r["completion_tokens"] == 128 for r in requests)   # 3: nothing failed
+            for name in ("quality.jsonl", "quality_pass2.jsonl"):
+                replies = compress.jsonl(RAW / card / f"{v['model']}__vllm" / name)
+                assert len(replies) == 450 and not any(r["error"] or r["predicted"] is None for r in replies)
+            if v["model"] != rep["baseline"]:
+                kernels.add(v["kernel"])
+    assert kernels == {"MarlinLinearKernel"}                                    # 2: the same routine on both cards
+
+
+def test_the_baseline_repeats_the_published_serving_runs(reports):
+    """The 16-bit model of these jobs against results/raw/ of the same card: the conditions were the same."""
+    for card in CARDS:
+        old = {}
+        for r in compress.jsonl(ROOT / "results" / "raw" / card / "qwen2.5-7b__vllm" / "repeats.jsonl"):
+            old.setdefault(f"{r['prompt']}/{r['concurrency']}", []).append(r["agg_output_tok_s"])
+        for cell, s in reports[card]["variants"][0]["cells"].items():
+            assert s["tok_s"] == pytest.approx(sorted(old[cell])[1], rel=0.011)
+
+
+def test_the_readme_of_the_records_quotes_the_reports(reports):
+    text = (RAW / "README.md").read_text()
+    row = {line.split("|")[1].strip(): [c.strip() for c in line.split("|")[2:-1]] for line in text.splitlines() if line.startswith("| ")}
+    by = {card: {v["model"]: v for v in reports[card]["variants"]} for card in CARDS}
+    for card, label in (("a40", "A40"), ("a100", "A100")):
+        assert row[f"{label}: room for conversations, tokens"] == [f"{by[card][n]['cache_tokens']:,}" for n in NAMES]
+        assert row[f"{label}: the same in GiB"] == [str(by[card][n]["cache_gib"]) for n in NAMES]
+    assert row["Weights in memory, GiB"] == [str(by["a40"][n]["weights_gib"]) for n in NAMES] == [str(by["a100"][n]["weights_gib"]) for n in NAMES]
+    for cell in by["a40"][NAMES[0]]["cells"]:
+        prompt, users = cell.split("/")
+        want = [f"{by[card][n]['cells'][cell]['ratio']:.2f}" for n in NAMES[1:] for card in CARDS]
+        speeds = [f"{by[card][n]['cells'][cell]['tok_s']:,.0f}" for card in CARDS for n in NAMES]
+        assert f"| {prompt} / {users} | {' | '.join(want)} |" in text and f"| {prompt} / {users} | {' | '.join(speeds)} |" in text
+    for card, label in (("a40", "A40"), ("a100", "A100")):
+        for n, bits in zip(NAMES[1:], ("8 bit", "4 bit")):
+            a = by[card][n]["answers"]
+            lo, hi = (100 * x for x in a["interval"])
+            assert (f"| {label} | {bits} | {a['correct_before']} | {a['correct_after']} | {a['lost']} | {a['gained']} | {a['net_lost']} | "
+                    f"{lo:.1f} to {hi:.1f} | {a['p']:.3f} | {a['letter_changed']} |") in text
+            assert not a["seen"]                                                # "No loss was seen"
+    # the first start of the 16-bit model, which the README compares the room with
+    import pandas as pd
+    stages = pd.read_csv(ROOT / "results" / "summary" / "stages.csv")
+    stages = stages[(stages.model == "qwen2.5-7b") & (stages.engine == "vllm")].set_index("gpu")
+    for card in CARDS:
+        first = int(stages.loc[card, "kv_cache_tokens"])
+        for n in NAMES[1:]:
+            more = by[card][n]["cache_tokens"] - first
+            assert f"{more:,}" in text and f"({100 * more / first:.0f} %)" in text
+        assert f"{first:,}" in text and by[card][NAMES[0]]["graph"] == "loaded" and by[card][NAMES[1]]["graph"] == "compiled"
+
+
+def test_the_report_says_when_the_room_is_not_compared_like_for_like(reports):
+    text = compress.markdown(reports["a40"])
+    assert "not compared like for like" in text and "0.53 GiB" in text and "1.03 GiB" in text
+    even = json.loads(json.dumps(reports["a40"]))
+    for v in even["variants"]:
+        v["graph"] = "compiled"
+    assert "not compared like for like" not in compress.markdown(even)
+
+
+def test_published_records_name_no_user_and_no_site_path():
+    words = re.compile("|".join(["/proj" + "ects/", "/work" + "/hdd", "/" + "u/", "/t" + "mp/", "/Use" + "rs/", r"\bgpu[a-e][0-9]{2,3}\b", "@gm" + "ail"]))
+    for path in sorted(RAW.rglob("*")):
+        if path.is_file() and not path.name.startswith("gpu_samples"):
+            text = (gzip.open(path, "rt", errors="replace") if path.suffix == ".gz" else path.open(errors="replace")).read()
+            assert not words.search(text), path

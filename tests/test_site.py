@@ -54,7 +54,14 @@ def test_only_rented_cards_have_a_cost(published):
 
 def test_a_step_is_measured_only_with_results(published):
     measured = [s["id"] for s in published["roadmap"]["stages"] if s["status"] == "measured"]
-    assert measured == ["finetune", "serve"], "a newly measured step needs its results and its own check here"
+    assert measured == ["finetune", "compress", "serve"], "a newly measured step needs its results and its own check here"
+    # compress: the map's lines come from the reports of complete runs
+    squeeze = next(s for s in published["roadmap"]["stages"] if s["id"] == "compress")
+    reports = sorted((ROOT / "results" / "raw_compress").glob("*/report.json"))
+    assert reports and all((p.parent / "COMPLETE").exists() for p in reports)
+    weights = [v["weights_gib"] for v in json.loads(reports[0].read_text())["variants"]]
+    assert squeeze["facts"][0].startswith(f"{len(reports)} GPUs") and all(f"{w} GiB" in squeeze["facts"][1] for w in weights)
+    assert squeeze["links"][0]["href"].endswith("results/raw_compress/README.md")
     # fine-tune: every card of the page finished its run, and the map quotes the page's own counts
     tune = build_site.build_tune.build()
     raw = ROOT / "results" / "raw_finetune"

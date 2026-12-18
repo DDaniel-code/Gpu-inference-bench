@@ -1,0 +1,32 @@
+{
+ "gpu": "a100",
+ "model": "qwen2.5-7b-gptq-int4",
+ "engine": "vllm",
+ "started_unix": 1797608485.29566,
+ "repo": "Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4",
+ "revision": "e9c932ac1893a49ae0fc497ad6e1e86e2e39af20",
+ "license": "Apache-2.0",
+ "download_s": 0.45279574394226074,
+ "server_command": [
+  "<tmp>/gpubench-25437336/venv/bin/python",
+  "<tmp>/gpubench-25437336/venv/bin/vllm",
+  "serve",
+  "<model snapshot>",
+  "--served-model-name",
+  "qwen2.5-7b-gptq-int4",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "40599",
+  "--max-model-len=10240",
+  "--dtype=bfloat16",
+  "--gpu-memory-utilization=0.90",
+  "--no-enable-prefix-caching",
+  "--generation-config=vllm",
+  "--seed=0"
+ ],
+ "startup_s": 71.0,
+ "server_stats": null,
+ "status": "ok",
+ "finished_unix": 1797608729.8008082
+}

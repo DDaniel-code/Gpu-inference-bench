@@ -1,0 +1,501 @@
+{
+ "gpu": "a40",
+ "baseline": "qwen2.5-7b",
+ "alpha": 0.025,
+ "speed_margin": 0.05,
+ "complete": true,
+ "variants": [
+  {
+   "model": "qwen2.5-7b",
+   "status": "ok",
+   "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+   "startup_s": 58.0,
+   "weights_gib": 14.29,
+   "working_gib": 0.53,
+   "cache_tokens": 455680,
+   "cache_gib": 24.34,
+   "kernel": null,
+   "graph": "loaded",
+   "cells": {
+    "short/1": {
+     "tok_s": 35.4,
+     "low": 35.446,
+     "high": 35.449,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    },
+    "short/4": {
+     "tok_s": 135.0,
+     "low": 135.031,
+     "high": 135.064,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    },
+    "short/16": {
+     "tok_s": 471.3,
+     "low": 471.033,
+     "high": 471.484,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    },
+    "short/32": {
+     "tok_s": 849.4,
+     "low": 849.325,
+     "high": 849.462,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    },
+    "short/64": {
+     "tok_s": 1317.0,
+     "low": 1316.114,
+     "high": 1318.072,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    },
+    "long/1": {
+     "tok_s": 27.9,
+     "low": 27.874,
+     "high": 27.893,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    },
+    "long/16": {
+     "tok_s": 101.5,
+     "low": 101.463,
+     "high": 101.479,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference"
+    }
+   },
+   "prompts_compared": 610,
+   "prompts_cut_differently": 0,
+   "changed_by_itself": {
+    "questions": 450,
+    "correct_before": 387,
+    "correct_after": 387,
+    "lost": 0,
+    "gained": 0,
+    "net_lost": 0,
+    "letter_changed": 0,
+    "p": 1.0,
+    "interval": [
+     -0.005,
+     0.005
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     }
+    },
+    "lost_ids": [],
+    "gained_ids": [],
+    "errors": 0
+   }
+  },
+  {
+   "model": "qwen2.5-7b-gptq-int8",
+   "status": "ok",
+   "revision": "6711f2b6fc95545efe6018c469eca6832e28cefd",
+   "startup_s": 75.0,
+   "weights_gib": 8.33,
+   "working_gib": 1.03,
+   "cache_tokens": 559104,
+   "cache_gib": 29.86,
+   "kernel": "MarlinLinearKernel",
+   "graph": "compiled",
+   "cells": {
+    "short/1": {
+     "tok_s": 66.7,
+     "low": 66.733,
+     "high": 66.75,
+     "repeats": 3,
+     "ratio": 1.883,
+     "verdict": "faster"
+    },
+    "short/4": {
+     "tok_s": 246.1,
+     "low": 246.115,
+     "high": 246.139,
+     "repeats": 3,
+     "ratio": 1.823,
+     "verdict": "faster"
+    },
+    "short/16": {
+     "tok_s": 736.6,
+     "low": 736.34,
+     "high": 736.83,
+     "repeats": 3,
+     "ratio": 1.563,
+     "verdict": "faster"
+    },
+    "short/32": {
+     "tok_s": 1098.2,
+     "low": 1097.741,
+     "high": 1098.651,
+     "repeats": 3,
+     "ratio": 1.293,
+     "verdict": "faster"
+    },
+    "short/64": {
+     "tok_s": 1425.6,
+     "low": 1424.558,
+     "high": 1426.475,
+     "repeats": 3,
+     "ratio": 1.082,
+     "verdict": "faster"
+    },
+    "long/1": {
+     "tok_s": 39.7,
+     "low": 39.64,
+     "high": 39.691,
+     "repeats": 3,
+     "ratio": 1.422,
+     "verdict": "faster"
+    },
+    "long/16": {
+     "tok_s": 84.4,
+     "low": 84.303,
+     "high": 84.471,
+     "repeats": 3,
+     "ratio": 0.832,
+     "verdict": "slower"
+    }
+   },
+   "prompts_compared": 610,
+   "prompts_cut_differently": 0,
+   "changed_by_itself": {
+    "questions": 450,
+    "correct_before": 386,
+    "correct_after": 386,
+    "lost": 0,
+    "gained": 0,
+    "net_lost": 0,
+    "letter_changed": 1,
+    "p": 1.0,
+    "interval": [
+     -0.005,
+     0.005
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     }
+    },
+    "lost_ids": [],
+    "gained_ids": [],
+    "errors": 0
+   },
+   "answers": {
+    "questions": 450,
+    "correct_before": 387,
+    "correct_after": 386,
+    "lost": 2,
+    "gained": 1,
+    "net_lost": 1,
+    "letter_changed": 3,
+    "p": 1.0,
+    "interval": [
+     -0.0077,
+     0.0121
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 1,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 1,
+      "gained": 1,
+      "questions": 150
+     }
+    },
+    "lost_ids": [
+     "arc-challenge/MCAS_2000_4_30",
+     "mmlu/miscellaneous/7965"
+    ],
+    "gained_ids": [
+     "mmlu/moral_scenarios/8875"
+    ],
+    "errors": 0,
+    "would_show": 0.024
+   },
+   "expected": [
+    {
+     "what": "weights_gib",
+     "low": 8.1,
+     "high": 8.7,
+     "measured": 8.33,
+     "as_expected": true
+    },
+    {
+     "what": "speed short/1",
+     "low": 1.2,
+     "high": 1.6,
+     "measured": 1.883,
+     "as_expected": false
+    },
+    {
+     "what": "speed short/64",
+     "low": 0.9,
+     "high": 1.4,
+     "measured": 1.082,
+     "as_expected": true
+    },
+    {
+     "what": "speed long/16",
+     "low": 0.7,
+     "high": 1.2,
+     "measured": 0.832,
+     "as_expected": true
+    },
+    {
+     "what": "net_lost",
+     "low": -4,
+     "high": 5,
+     "measured": 1,
+     "as_expected": true
+    }
+   ]
+  },
+  {
+   "model": "qwen2.5-7b-gptq-int4",
+   "status": "ok",
+   "revision": "e9c932ac1893a49ae0fc497ad6e1e86e2e39af20",
+   "startup_s": 75.1,
+   "weights_gib": 5.29,
+   "working_gib": 1.03,
+   "cache_tokens": 615424,
+   "cache_gib": 32.87,
+   "kernel": "MarlinLinearKernel",
+   "graph": "compiled",
+   "cells": {
+    "short/1": {
+     "tok_s": 106.5,
+     "low": 106.484,
+     "high": 106.505,
+     "repeats": 3,
+     "ratio": 3.004,
+     "verdict": "faster"
+    },
+    "short/4": {
+     "tok_s": 388.5,
+     "low": 388.475,
+     "high": 388.572,
+     "repeats": 3,
+     "ratio": 2.877,
+     "verdict": "faster"
+    },
+    "short/16": {
+     "tok_s": 1099.9,
+     "low": 1099.06,
+     "high": 1100.855,
+     "repeats": 3,
+     "ratio": 2.334,
+     "verdict": "faster"
+    },
+    "short/32": {
+     "tok_s": 1555.8,
+     "low": 1541.772,
+     "high": 1562.94,
+     "repeats": 3,
+     "ratio": 1.832,
+     "verdict": "faster"
+    },
+    "short/64": {
+     "tok_s": 1893.0,
+     "low": 1891.614,
+     "high": 1894.458,
+     "repeats": 3,
+     "ratio": 1.437,
+     "verdict": "faster"
+    },
+    "long/1": {
+     "tok_s": 57.7,
+     "low": 57.678,
+     "high": 57.796,
+     "repeats": 3,
+     "ratio": 2.07,
+     "verdict": "faster"
+    },
+    "long/16": {
+     "tok_s": 109.0,
+     "low": 108.68,
+     "high": 109.474,
+     "repeats": 3,
+     "ratio": 1.075,
+     "verdict": "faster"
+    }
+   },
+   "prompts_compared": 610,
+   "prompts_cut_differently": 0,
+   "changed_by_itself": {
+    "questions": 450,
+    "correct_before": 389,
+    "correct_after": 389,
+    "lost": 0,
+    "gained": 0,
+    "net_lost": 0,
+    "letter_changed": 0,
+    "p": 1.0,
+    "interval": [
+     -0.005,
+     0.005
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     }
+    },
+    "lost_ids": [],
+    "gained_ids": [],
+    "errors": 0
+   },
+   "answers": {
+    "questions": 450,
+    "correct_before": 387,
+    "correct_after": 389,
+    "lost": 8,
+    "gained": 10,
+    "net_lost": -2,
+    "letter_changed": 22,
+    "p": 0.81453,
+    "interval": [
+     -0.026,
+     0.0172
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 1,
+      "gained": 3,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 2,
+      "gained": 1,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 5,
+      "gained": 6,
+      "questions": 150
+     }
+    },
+    "lost_ids": [
+     "arc-challenge/MEA_2016_5_4",
+     "arc-challenge/Mercury_7133245",
+     "arc-easy/Mercury_7041213",
+     "mmlu/computer_security/1515",
+     "mmlu/high_school_macroeconomics/4063",
+     "mmlu/miscellaneous/7965",
+     "mmlu/philosophy/9836",
+     "mmlu/professional_accounting/10492"
+    ],
+    "gained_ids": [
+     "arc-challenge/Mercury_7016765",
+     "arc-easy/AKDE&ED_2012_8_15",
+     "arc-easy/Mercury_404086",
+     "arc-easy/Mercury_7001348",
+     "mmlu/high_school_geography/3538",
+     "mmlu/high_school_statistics/5540",
+     "mmlu/moral_scenarios/8539",
+     "mmlu/moral_scenarios/8875",
+     "mmlu/moral_scenarios/9314",
+     "mmlu/professional_law/11999"
+    ],
+    "errors": 0,
+    "would_show": 0.044
+   },
+   "expected": [
+    {
+     "what": "weights_gib",
+     "low": 5.0,
+     "high": 5.7,
+     "measured": 5.29,
+     "as_expected": true
+    },
+    {
+     "what": "speed short/1",
+     "low": 1.6,
+     "high": 2.2,
+     "measured": 3.004,
+     "as_expected": false
+    },
+    {
+     "what": "speed short/64",
+     "low": 0.9,
+     "high": 1.6,
+     "measured": 1.437,
+     "as_expected": true
+    },
+    {
+     "what": "speed long/16",
+     "low": 0.7,
+     "high": 1.3,
+     "measured": 1.075,
+     "as_expected": true
+    },
+    {
+     "what": "net_lost",
+     "low": 0,
+     "high": 13,
+     "measured": -2,
+     "as_expected": false
+    }
+   ]
+  }
+ ]
+}

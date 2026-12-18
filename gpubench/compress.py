@@ -114,7 +114,9 @@ def memory(text: str) -> dict:
 
     tokens = number(r"GPU KV cache size: ([\d,]+) tokens")
     kernel = re.search(r"Using (\w+) for AutoGPTQLinearMethod", text)
-    return {"weights_gib": number(r"Model loading took ([\d.]+) GiB memory"), "working_gib": number(r"([\d.]+) GiB for peak activation"),
+    # a server that finds its compiled graph on disk skips compiling and sets less working memory aside
+    graph = "loaded" if "Directly load AOT compilation" in text else "compiled" if "Compiling a graph" in text else None
+    return {"graph": graph, "weights_gib": number(r"Model loading took ([\d.]+) GiB memory"), "working_gib": number(r"([\d.]+) GiB for peak activation"),
             "cache_tokens": None if tokens is None else int(tokens),
             "cache_gib": None if tokens is None else round(tokens * KV_BYTES / 2**30, 2), "kernel": kernel.group(1) if kernel else None}
 
@@ -151,7 +153,7 @@ def report(run: Path, plan: dict) -> dict:
     out = {"gpu": json.loads((run / "env.json").read_text())["gpu_label"], "baseline": base["model"], "alpha": cfg["alpha"],
            "speed_margin": cfg["speed_margin"], "complete": all(v["status"] == "ok" for v in variants), "variants": []}
     for v in variants:
-        row = {k: v[k] for k in ("model", "status", "revision", "startup_s", "weights_gib", "working_gib", "cache_tokens", "cache_gib", "kernel")}
+        row = {k: v[k] for k in ("model", "status", "revision", "startup_s", "weights_gib", "working_gib", "cache_tokens", "cache_gib", "kernel", "graph")}
         row["cells"] = {k: speed_ratio(base["speeds"][k], s, cfg["speed_margin"]) for k, s in v["speeds"].items() if k in base["speeds"]}
         # the variants' tokenizer files differ: if one cuts a text differently, the work was not the same
         shared = {i for i, _ in v["sizes"]} & {i for i, _ in base["sizes"]}
@@ -179,9 +181,18 @@ def against(expected: dict, row: dict) -> list[dict]:
 def markdown(rep: dict) -> str:
     val = lambda x, form="{}": "not stated" if x is None else form.format(x)  # noqa: E731
     lines = [f"Card: {rep['gpu']}. Baseline: {rep['baseline']}, measured in the same run." + ("" if rep["complete"] else " **The run is not complete.**"), "",
-             "| Variant | Status | Weights in memory, GiB | Room for conversations, tokens | Same, GiB | Routine |", "|---|---|---|---|---|---|"]
+             "| Variant | Status | Weights in memory, GiB | Working memory, GiB | Compiled graph | Room for conversations, tokens | Same, GiB | Routine |",
+             "|---|---|---|---|---|---|---|---|"]
+    how = {"loaded": "loaded from an earlier run", "compiled": "compiled in this run", None: "not stated"}
+    base = next(v for v in rep["variants"] if v["model"] == rep["baseline"])
     for v in rep["variants"]:
-        lines.append(f"| {v['model']} | {v['status']} | {val(v['weights_gib'])} | {val(v['cache_tokens'], '{:,}')} | {val(v['cache_gib'])} | {v['kernel'] or 'none named'} |")
+        lines.append(f"| {v['model']} | {v['status']} | {val(v['weights_gib'])} | {val(v['working_gib'])} | {how[v.get('graph')]} | {val(v['cache_tokens'], '{:,}')} | "
+                     f"{val(v['cache_gib'])} | {v['kernel'] or 'none named'} |")
+    uneven = [v for v in rep["variants"] if v.get("graph") != base.get("graph") and None not in (v["working_gib"], base["working_gib"])]
+    if uneven:
+        lines += ["", f"**The room for conversations is not compared like for like.** The baseline's graph was {how[base.get('graph')]} and it set "
+                  f"{base['working_gib']} GiB of working memory aside; for {', '.join(v['model'] for v in uneven)} the graph was {how[uneven[0].get('graph')]} and "
+                  f"{uneven[0]['working_gib']} GiB were set aside. That difference comes from the start of the server, not from the bits per weight."]
     lines += ["", "| Variant | Prompt / at once | Output tokens a second | Repeats from, to | Against the baseline | |", "|---|---|---|---|---|---|"]
     for v in rep["variants"]:
         for cell, s in v["cells"].items():

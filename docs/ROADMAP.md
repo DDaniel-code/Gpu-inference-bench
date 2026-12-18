@@ -63,7 +63,7 @@ as four steps; a step lights up when its results are in the repository
 |---|---|---|---|
 | B1 | **Serve**: speed, waiting time, memory and cost per token for 7B-8B models on six GPUs, two serving engines | measured | [README](../README.md), [plan](PLAN.md) |
 | B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on all three cards, one run each, and published as a page; the comparison with serving is not made | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html) |
-| B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | prepared: plan, code and job script, tried on the stand-in server; nothing has run on a GPU | [plan](PLAN_COMPRESS.md), `gpubench/compress.py`, `configs/plan_compress.yaml` |
+| B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | measured on two cards (A40, A100), one run each, one way of compressing (GPTQ); no page yet | [plan](PLAN_COMPRESS.md), [records](../results/raw_compress/README.md), `gpubench/compress.py`, `configs/plan_compress.yaml` |
 | B4 | **Model size**: the same family from 1.5 to 32 billion parameters | planned | |
 | B5 | **Train from scratch**: a small GPT, timed on each card | planned | |
 | B6 | **Reinforcement learning workloads** | planned | |

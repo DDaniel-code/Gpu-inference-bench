@@ -4,8 +4,10 @@
 does that save, do answers come faster or slower, and how many fewer of the same 450 questions are
 answered right?
 
-Status: prepared. The code has been tried on the stand-in server; nothing has run on a GPU, and the
-compressed models have not been downloaded.
+Status: measured on both cards on 2026-12-18, one run each. The results, set against the
+expectations below, are in [results/raw_compress/README.md](../results/raw_compress/README.md).
+The rest of this file is the plan as it was written before the runs; only this paragraph and the
+last section were added afterwards.
 
 ## What runs
 
@@ -140,3 +142,17 @@ take at most 40 s has not ended after 5 minutes.
 - Other compression methods, compressing a model ourselves, and compressing the key/value cache.
 - Whether the freed memory lets one card serve more people: that needs loads that fill the cache.
 - Smaller cards. That the 4-bit model should fit on them follows from its size and is not tested.
+
+## What came of it (added 2026-12-18)
+
+- Both jobs ran once and finished: 25 min 50 s on the A40 and 15 min 05 s on the A100, 0.47 SU
+  together, against 1.0 SU expected and 2.5 SU as the limit. Nothing was repeated.
+- The three checks of the section above passed on both cards.
+- Right beforehand: the size of the weights, the speed with many requests at once, and that 8 bit
+  costs no right answers that 450 questions can show.
+- Wrong beforehand: one request at a time became faster than the range said (up to 3.0 times on
+  the A40 at 4 bit, where 1.6 to 2.2 was expected), and the 4-bit model lost no right answers,
+  where a loss of up to 13 questions was expected. It does answer 22 of 450 questions differently.
+- Not foreseen: the 16-bit server found a compiled graph from an earlier run and set 0.5 GiB less
+  working memory aside than the compressed models, which were started for the first time. The
+  room for conversations has to be compared with the published first start of the 16-bit model.

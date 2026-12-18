@@ -47,6 +47,21 @@ def num(x, digits: int = 5):
     return int(r) if r == int(r) and abs(r) >= 1000 else r
 
 
+def compress_facts() -> tuple[list[str], list[dict]]:
+    """The map's lines about compression, from the reports in results/raw_compress/ (gpubench/compress.py)."""
+    raw = ROOT / "results" / "raw_compress"
+    reports = [json.loads(p.read_text()) for p in sorted(raw.glob("*/report.json")) if (p.parent / "COMPLETE").exists()]
+    bits = {k: m["bits"] for k, m in yaml.safe_load((ROOT / "configs" / "models_compress.yaml").read_text())["models"].items()}
+    first = sorted(reports[0]["variants"], key=lambda v: -bits[v["model"]])
+    weights = ", ".join(f"{v['weights_gib']} GiB at {bits[v['model']]} bit" for v in first)
+    answers = [v["answers"] for r in reports for v in r["variants"] if "answers" in v]
+    questions = answers[0]["questions"]
+    seen = "a loss of right answers was seen" if any(a["seen"] and a["net_lost"] > 0 for a in answers) else "no loss of right answers was seen"
+    facts = [f"{len(reports)} GPUs, the same model with {', '.join(str(bits[v['model']]) for v in first[:-1])} and {bits[first[-1]['model']]} bits per weight",
+             f"Weights in memory: {weights}", f"{questions} questions: {seen}"]
+    return facts, [{"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md"}]
+
+
 def build() -> dict:
     cells = pd.read_csv(SUMMARY / "cells.csv")
     env = pd.read_csv(SUMMARY / "env.csv").set_index("gpu")
@@ -139,6 +154,8 @@ def build() -> dict:
                            f"{tune['say']['combinations']} combinations tried, {tune['say']['ran']} ran, the others did not fit"]
             st["links"] = [{"text": "See what fits", "href": "tune.html"},
                            {"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md"}]
+        if st["id"] == "compress" and st["status"] == "measured":
+            st["facts"], st["links"] = compress_facts()
         stages.append(st)
 
     return {

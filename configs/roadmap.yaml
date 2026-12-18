@@ -2,7 +2,7 @@
 # them this project has measured. Texts are written for readers who do not know GPUs.
 #
 # status: measured | next | planned
-#   measured  results are in results/summary/ and the site shows numbers taken from there
+#   measured  results are in results/ and the site shows numbers taken from there
 #   next      the module being prepared now
 #   planned   on the list, nothing run yet
 # Set a stage to `measured` only when its results are in the repository.
@@ -28,10 +28,10 @@ stages:
     plain: >-
       The model's numbers are stored with fewer bits (quantisation), so that it fits on a smaller
       and cheaper card.
-    status: next
+    status: measured
     scope: >-
-      4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get
-      worse on the same 450 questions.
+      4-bit and 8-bit versions of the same model on two cards: speed, memory, and whether the
+      answers get worse on the same 450 questions. One way of compressing, one run per card.
   - id: serve
     title: Serve
     plain: >-
