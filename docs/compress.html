@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The same model with fewer bits | gpu-inference-bench</title>
+<meta name="description" content="One language model stored with fewer bits for each number, on two GPUs: how much memory that saves, when it writes faster, and whether its answers get worse.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · a model's life, step three: compress</p>
+  <h1>The same model with fewer bits</h1>
+  <p class="lede">A language model is a very long list of numbers. Each number can be stored with
+    fewer bits, which makes the model smaller. This is called <b>compression</b>, or quantisation.
+    A smaller model leaves more of the card's <b>memory</b> free and has less to read for every
+    word it writes, but its numbers are no longer exact. Here the same model answered in three
+    sizes on two cards: what it saves, when it is <b>faster</b>, and whether the <b>answers</b>
+    get worse. <b>One way of compressing, one run on each card.</b></p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#idea">Three sizes</a>
+    <a href="#memory">Memory</a>
+    <a href="#speed">Speed</a>
+    <a href="#answers">Answers</a>
+    <a href="#expected">What was expected</a>
+    <a href="#open">What is not shown</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="idea" class="panel" aria-labelledby="idea-h">
+  <p class="step">1 · The idea</p>
+  <h2 id="idea-h">Three sizes of the same model</h2>
+  <p class="finding" id="idea-finding"></p>
+  <p class="how">A bit is the smallest piece of storage. The more bits a number gets, the more
+    exactly it can be written down. Compressing a model means rewriting its numbers with fewer
+    bits, in a way that changes what the model says as little as possible. The model's maker has
+    done this and published the results; nothing was compressed for this page.</p>
+  <dl class="words" id="idea-list"></dl>
+  <p class="caption" id="idea-caption"></p>
+</section>
+
+<section id="memory" class="panel" aria-labelledby="memory-h">
+  <p class="step">2 · Memory</p>
+  <h2 id="memory-h">Where the saved memory goes</h2>
+  <p class="finding" id="memory-finding"></p>
+  <p class="how">Each bar is one card's whole memory while the model is being served. The grey
+    part is the model. The blue part is working memory: the server needs some for every request
+    it is answering, so more of it means more or longer requests at the same time.</p>
+
+  <div class="legend" id="memory-legend"></div>
+  <div class="mem-bars" id="memory-bars"></div>
+
+  <p class="caption" id="memory-caption"></p>
+</section>
+
+<section id="speed" class="panel" aria-labelledby="speed-h">
+  <p class="step">3 · Speed</p>
+  <h2 id="speed-h">Faster alone, not faster in a crowd</h2>
+  <p class="finding" id="speed-finding"></p>
+  <p class="how">Each bar says how fast a smaller version wrote, compared with the full-size
+    model doing the same work on the same card. A bar that ends on the dashed line is no faster;
+    a bar that ends before it is slower. A likely reason for the pattern: when a card serves one
+    request, most of its time goes into reading the model's numbers, and a smaller model is less
+    to read. When it serves many at once, the calculating takes the time, and the packed numbers
+    have to be unpacked first. The measurements fit this explanation but do not test it.</p>
+
+  <div class="controls">
+    <span class="field-label" id="speed-pick-label">Card</span>
+    <div class="seg" id="speed-pick" role="group" aria-labelledby="speed-pick-label"></div>
+  </div>
+  <div class="tune cmp" id="speed-chart"></div>
+
+  <p class="caption" id="speed-caption"></p>
+  <details class="table-view">
+    <summary>Show the measured speeds as a table</summary>
+    <div class="table-wrap"><table id="speed-table"></table></div>
+  </details>
+</section>
+
+<section id="answers" class="panel" aria-labelledby="answers-h">
+  <p class="step">4 · Answers</p>
+  <h2 id="answers-h">Do the answers get worse?</h2>
+  <p class="finding" id="answers-finding"></p>
+  <p class="how">Every version answered the same questions, and each answer was compared with
+    the full-size model's answer to the same question. A bar counts the questions where one was
+    right and the other wrong. The first pair of bars is the full-size model compared with
+    itself, asked again: that is how much answers change with no reason at all. "Not worse" and
+    "not changed" are different things, and the chart shows both.</p>
+
+  <div class="controls">
+    <span class="field-label" id="answers-pick-label">Card</span>
+    <div class="seg" id="answers-pick" role="group" aria-labelledby="answers-pick-label"></div>
+  </div>
+  <div class="tune cmp" id="answers-chart"></div>
+
+  <div class="table-wrap cmp-table"><table id="answers-table"></table></div>
+  <p class="caption" id="answers-caption"></p>
+</section>
+
+<section id="expected" class="panel" aria-labelledby="expected-h">
+  <p class="step">5 · Before and after</p>
+  <h2 id="expected-h">What was expected, and what came</h2>
+  <p class="finding" id="expected-finding"></p>
+  <p class="how">Before the runs, a range was written down for every result that mattered, so
+    that a surprise could not be explained away afterwards.</p>
+  <div class="table-wrap"><table id="expected-table"></table></div>
+  <p class="caption" id="expected-caption"></p>
+  <ul class="plain cmp-notes">
+    <li><b>Right beforehand:</b> how much memory the smaller versions take, how fast they are when
+      many requests are served at once, and that the middle size costs no right answers that this
+      many questions can show.</li>
+    <li><b>Wrong beforehand:</b> how much faster a single request becomes, which was more than the
+      ranges said, and that the smallest size would cost right answers. It cost none that could be
+      seen, although it does answer differently.</li>
+    <li><b>Not foreseen:</b> that the full-size server would find work left by an earlier run and
+      start with a little more working memory than the others. It is explained under Memory.</li>
+  </ul>
+</section>
+
+<section id="open" class="panel" aria-labelledby="open-h">
+  <p class="step">6 · Honesty</p>
+  <h2 id="open-h">What this does not show</h2>
+  <ul class="plain" id="open-list">
+    <li><b>Each card was measured once.</b> There is no second day, so nothing here says how much
+      the numbers move from one run to the next. Inside a run, the timed repeats agreed closely.</li>
+    <li><b>One way of compressing, one model.</b> The smaller versions are the maker's own files,
+      made with one method (GPTQ). Other methods, other models and smaller sizes can behave
+      differently, and nothing here says they would not.</li>
+    <li><b>Only questions with a letter as the answer.</b> A model can keep choosing the right
+      letter and still write worse long answers. Written answers were not judged.</li>
+    <li><b>Small losses.</b> The questions cannot show a small loss of right answers; how small is
+      said under Answers.</li>
+    <li id="open-start"></li>
+    <li id="open-driver"></li>
+    <li><b>Waiting times.</b> Speed here is how much text leaves the card with a fixed number of
+      requests kept open. How long somebody waits when requests arrive at random was measured for
+      the full-size model on <a href="capacity.html">another page</a>, not for the smaller ones.</li>
+    <li><b>Money.</b> Both cards sit in a shared research cluster and cannot be rented by the
+      hour, so this page cannot say what a smaller model saves in rent.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>Built from the compression records in
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
+    <code>scripts/build_compress.py</code>. The comparing program is <code>gpubench/compress.py</code>;
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_COMPRESS.md">the plan written before the runs</a>;
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md">the records, with every result set against the plan</a>.
+    The step before this one: <a href="tune.html">teaching a finished model something new</a>.
+    Back to <a href="index.html">how much the GPU matters</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/compress-data.js"></script>
+<script src="assets/compress.js"></script>
+</body>
+</html>

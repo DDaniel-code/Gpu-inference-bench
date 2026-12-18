@@ -60,8 +60,9 @@ def test_a_step_is_measured_only_with_results(published):
     reports = sorted((ROOT / "results" / "raw_compress").glob("*/report.json"))
     assert reports and all((p.parent / "COMPLETE").exists() for p in reports)
     weights = [v["weights_gib"] for v in json.loads(reports[0].read_text())["variants"]]
-    assert squeeze["facts"][0].startswith(f"{len(reports)} GPUs") and all(f"{w} GiB" in squeeze["facts"][1] for w in weights)
-    assert squeeze["links"][0]["href"].endswith("results/raw_compress/README.md")
+    assert squeeze["facts"][0].startswith(f"{len(reports)} GPUs") and all(f"{w * 2**30 / 1e9:.1f} GB" in squeeze["facts"][1] for w in weights)
+    assert squeeze["links"][0]["href"] == "compress.html" and (ROOT / "docs" / "compress.html").exists()
+    assert squeeze["links"][1]["href"].endswith("results/raw_compress/README.md")
     # fine-tune: every card of the page finished its run, and the map quotes the page's own counts
     tune = build_site.build_tune.build()
     raw = ROOT / "results" / "raw_finetune"

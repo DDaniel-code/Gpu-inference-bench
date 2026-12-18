@@ -8,7 +8,8 @@ per card. The plan and what was expected beforehand:
 `python -m gpubench.compress --run results/raw_compress/<card>`.
 
 **Both cards are measured, one run each (2026-12-18): the A40 (48 GB) and the A100 (40 GB).**
-There is no page for these results yet.
+[The page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html) shows the same records as charts
+(`scripts/build_compress.py`; it states memory in GB of 10^9 bytes, this file in GiB).
 
 ## In short
 
@@ -35,7 +36,7 @@ The three checks the plan names:
    card ran in one job, one after another, with the same server settings.
 
 The 16-bit baseline of these runs repeats the published serving runs of the same cards
-(`results/raw/`): every speed within 1 %, and on the A40 the same 450 letters.
+(`results/raw/`): every speed within 1.1 %, and on the A40 the same 450 letters.
 
 ## Memory
 

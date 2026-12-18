@@ -5,7 +5,8 @@ does that save, do answers come faster or slower, and how many fewer of the same
 answered right?
 
 Status: measured on both cards on 2026-12-18, one run each. The results, set against the
-expectations below, are in [results/raw_compress/README.md](../results/raw_compress/README.md).
+expectations below, are in [results/raw_compress/README.md](../results/raw_compress/README.md)
+and [explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html).
 The rest of this file is the plan as it was written before the runs; only this paragraph and the
 last section were added afterwards.
 

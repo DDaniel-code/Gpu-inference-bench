@@ -1748,10 +1748,14 @@ window.SITE_DATA = {
     "scope": "4-bit and 8-bit versions of the same model on two cards: speed, memory, and whether the answers get worse on the same 450 questions. One way of compressing, one run per card.",
     "facts": [
      "2 GPUs, the same model with 16, 8 and 4 bits per weight",
-     "Weights in memory: 14.29 GiB at 16 bit, 8.33 GiB at 8 bit, 5.29 GiB at 4 bit",
+     "Weights in memory: 15.3 GB at 16 bit, 8.9 GB at 8 bit, 5.7 GB at 4 bit",
      "450 questions: no loss of right answers was seen"
     ],
     "links": [
+     {
+      "text": "See what it saves",
+      "href": "compress.html"
+     },
      {
       "text": "the records",
       "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md"

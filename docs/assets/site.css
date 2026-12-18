@@ -429,3 +429,25 @@ table.pick tr.fail td { color: var(--ink2); }
   .cap-count span { display: none; }
   .cap-name span { white-space: nowrap; }
 }
+
+/* ---------- compress.html: three sizes of one model (uses the .mem-row and .tune rows) ---------- */
+.cmp-card { margin: 18px 0 2px; font-size: 15px; }
+.cmp-card:first-child { margin-top: 0; }
+.cmp .tune-name { position: relative; }
+.cmp-users { position: absolute; left: 6px; top: 30px; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.cmp .tune-row { grid-template-columns: 150px 150px minmax(0, 1fr) 230px; }
+#speed-chart .tune-row { grid-template-columns: 170px 60px minmax(0, 1fr) 230px; }
+.cmp .tune-bar { transition: width 0.4s ease; }
+.cmp .tune-card { font-weight: 400; color: var(--ink2); }
+.cmp-table { margin-top: 20px; }
+.cmp-notes { margin-top: 18px; }
+@media (max-width: 760px) {
+  .cmp .tune-row, #speed-chart .tune-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cmp-users { position: static; margin-left: 8px; }
+  .cmp .tune-sub { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp .tune-bar { transition: none; }
+}
+#expected-table th:nth-child(2), #expected-table td:nth-child(2) { text-align: left; white-space: normal; }
+#expected-table th:last-child, #expected-table td:last-child { text-align: left; }

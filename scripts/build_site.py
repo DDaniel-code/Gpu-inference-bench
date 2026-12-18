@@ -53,13 +53,15 @@ def compress_facts() -> tuple[list[str], list[dict]]:
     reports = [json.loads(p.read_text()) for p in sorted(raw.glob("*/report.json")) if (p.parent / "COMPLETE").exists()]
     bits = {k: m["bits"] for k, m in yaml.safe_load((ROOT / "configs" / "models_compress.yaml").read_text())["models"].items()}
     first = sorted(reports[0]["variants"], key=lambda v: -bits[v["model"]])
-    weights = ", ".join(f"{v['weights_gib']} GiB at {bits[v['model']]} bit" for v in first)
+    # GB of 10^9 bytes, as everywhere on the site; the reports state GiB
+    weights = ", ".join(f"{v['weights_gib'] * 2**30 / 1e9:.1f} GB at {bits[v['model']]} bit" for v in first)
     answers = [v["answers"] for r in reports for v in r["variants"] if "answers" in v]
     questions = answers[0]["questions"]
     seen = "a loss of right answers was seen" if any(a["seen"] and a["net_lost"] > 0 for a in answers) else "no loss of right answers was seen"
     facts = [f"{len(reports)} GPUs, the same model with {', '.join(str(bits[v['model']]) for v in first[:-1])} and {bits[first[-1]['model']]} bits per weight",
              f"Weights in memory: {weights}", f"{questions} questions: {seen}"]
-    return facts, [{"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md"}]
+    return facts, [{"text": "See what it saves", "href": "compress.html"},
+                   {"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md"}]
 
 
 def build() -> dict:

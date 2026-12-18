@@ -25,7 +25,8 @@ one A100 kept it at 26.12 and broke it at 30.32 ([records](results/capacity/READ
 [explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html)).
 Compression ([plan](docs/PLAN_COMPRESS.md)) is measured on two cards, one run each: the same model
 with 8-bit and 4-bit weights against 16 bit, in memory, speed and right answers
-([table and records](results/raw_compress/README.md)). Planned: smaller and larger models,
+([table and records](results/raw_compress/README.md),
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html)). Planned: smaller and larger models,
 training from scratch.
 
 The rest of this file is the technical report.
@@ -472,8 +473,9 @@ notes/SPEND.md   what the runs cost
 tests/           harness tests that need no GPU
 docs/            the explanation page (index.html, assets/, data/ generated from results/summary/);
                  watch.html (a recorded stall and the alert rules), drills.html (the fault drills),
-                 tune.html (fine-tuning: what fits on which card and how fast) and capacity.html (how
-                 many cards a promise about waiting time needs);
+                 tune.html (fine-tuning: what fits on which card and how fast), capacity.html (how
+                 many cards a promise about waiting time needs) and compress.html (the same model with
+                 fewer bits);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module
@@ -522,6 +524,7 @@ python scripts/build_watch.py           # data of docs/watch.html: the recorded 
 python scripts/build_drills.py          # data of docs/drills.html: the fault drills
 python scripts/build_tune.py            # data of docs/tune.html: the fine-tuning records
 python scripts/build_capacity.py        # data of docs/capacity.html: the capacity sweeps
+python scripts/build_compress.py        # data of docs/compress.html: the compression records
 ```
 
 Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the

@@ -63,7 +63,7 @@ as four steps; a step lights up when its results are in the repository
 |---|---|---|---|
 | B1 | **Serve**: speed, waiting time, memory and cost per token for 7B-8B models on six GPUs, two serving engines | measured | [README](../README.md), [plan](PLAN.md) |
 | B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on all three cards, one run each, and published as a page; the comparison with serving is not made | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html) |
-| B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | measured on two cards (A40, A100), one run each, one way of compressing (GPTQ); no page yet | [plan](PLAN_COMPRESS.md), [records](../results/raw_compress/README.md), `gpubench/compress.py`, `configs/plan_compress.yaml` |
+| B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | measured on two cards (A40, A100), one run each, one way of compressing (GPTQ), and published as a page | [plan](PLAN_COMPRESS.md), [records](../results/raw_compress/README.md), `gpubench/compress.py`, `configs/plan_compress.yaml`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html) |
 | B4 | **Model size**: the same family from 1.5 to 32 billion parameters | planned | |
 | B5 | **Train from scratch**: a small GPT, timed on each card | planned | |
 | B6 | **Reinforcement learning workloads** | planned | |
@@ -78,6 +78,7 @@ as four steps; a step lights up when its results are in the repository
 | [Breaking a server on purpose](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) | published; it shows the stand-in server and says so, and names the one real run |
 | [Teaching a finished model something new](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html): three ways of fine-tuning, what fits on which card, how fast it trains | published, from measured data; one run per card, and it says that only the cost of a step was measured |
 | [How many GPUs does a promise need?](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html): a promise about waiting time, the load at which one card breaks it, a slider for the number of cards, why peak speed is the wrong number to divide by | published, from measured data on an A40 and an A100; one run per step, and it says that the number of cards is arithmetic, not a measurement of several cards |
+| [The same model with fewer bits](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html): three sizes of one model, where the saved memory goes, when it writes faster, whether the answers get worse, and what was expected beforehand | published, from measured data on an A40 and an A100; one run per card and one way of compressing, and it says that no loss of right answers is not the same as no change |
 | Open-loop load: what a queue looks like when requests do not wait for the server | planned, with A5's data |
 | One page for each new module in line B | with the module |
 
