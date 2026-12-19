@@ -1,0 +1,132 @@
+# The models of the size module (configs/plan_size*.yaml, docs/PLAN_SIZE.md): one family, Qwen2.5
+# Instruct, from 0.5 to 32 billion parameters. All are published by Qwen, need no login (checked
+# through the Hub API on 2026-12-18: gated = false) and are pinned to an exact commit.
+# A file of its own, because setup.sh downloads everything in models.yaml.
+#
+# download_gb          the safetensors files in GB of 10^9 bytes, from the same API
+# kv_bytes_per_token   2 (keys, values) x layers x kv_heads x 128 numbers a head x 2 bytes (16 bits)
+# part                 which part of the plan needs the model: core (A40 and A100), h200, or 4bit
+models:
+  qwen2.5-0.5b:
+    repo: Qwen/Qwen2.5-0.5B-Instruct
+    revision: 7ae557604adf67be50417f59c2c2f167def9a775
+    license: Apache-2.0
+    params_b: 0.49
+    layers: 24
+    kv_heads: 2
+    head_dim: 64                   # the only size with 64 numbers a head; the others have 128
+    kv_bytes_per_token: 12288
+    bits: 16
+    download_gb: 0.99
+    part: core
+  qwen2.5-1.5b:
+    repo: Qwen/Qwen2.5-1.5B-Instruct
+    revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+    license: Apache-2.0
+    params_b: 1.54
+    layers: 28
+    kv_heads: 2
+    head_dim: 128
+    kv_bytes_per_token: 28672
+    bits: 16
+    download_gb: 3.09
+    part: core
+  qwen2.5-7b:                      # the baseline: the same entry as in models.yaml, already on the cluster
+    repo: Qwen/Qwen2.5-7B-Instruct
+    revision: a09a35458c702b33eeacc393d103063234e8bc28
+    license: Apache-2.0
+    params_b: 7.62
+    layers: 28
+    kv_heads: 4
+    head_dim: 128
+    kv_bytes_per_token: 57344
+    bits: 16
+    download_gb: 15.23
+    part: core
+    on_cluster: true
+  qwen2.5-14b:
+    repo: Qwen/Qwen2.5-14B-Instruct
+    revision: cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8
+    license: Apache-2.0
+    params_b: 14.77
+    layers: 48
+    kv_heads: 8
+    head_dim: 128
+    kv_bytes_per_token: 196608
+    bits: 16
+    download_gb: 29.54
+    part: core
+  qwen2.5-32b:                     # 16 bits: larger than an A40 or an A100 holds
+    repo: Qwen/Qwen2.5-32B-Instruct
+    revision: 5ede1c97bbab6ce5cda5812749b4c0bdf79b18dd
+    license: Apache-2.0
+    params_b: 32.76
+    layers: 64
+    kv_heads: 8
+    head_dim: 128
+    kv_bytes_per_token: 262144
+    bits: 16
+    download_gb: 65.53
+    part: h200
+  qwen2.5-7b-gptq-int4:            # the same entry as in models_compress.yaml, already on the cluster
+    repo: Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4
+    revision: e9c932ac1893a49ae0fc497ad6e1e86e2e39af20
+    license: Apache-2.0
+    params_b: 7.62
+    layers: 28
+    kv_heads: 4
+    head_dim: 128
+    kv_bytes_per_token: 57344      # the cache is not compressed: 16 bits for every model here
+    bits: 4
+    download_gb: 5.58
+    part: 4bit
+    on_cluster: true
+  qwen2.5-14b-gptq-int4:
+    repo: Qwen/Qwen2.5-14B-Instruct-GPTQ-Int4
+    revision: 08fdbde5eea15cd2aae884125fbfd604dec19818
+    license: Apache-2.0
+    params_b: 14.77
+    layers: 48
+    kv_heads: 8
+    head_dim: 128
+    kv_bytes_per_token: 196608
+    bits: 4
+    download_gb: 9.99
+    part: 4bit
+  qwen2.5-32b-gptq-int4:
+    repo: Qwen/Qwen2.5-32B-Instruct-GPTQ-Int4
+    revision: c83e67dfb2664f5039fd4cd99e206799e27dd800
+    license: Apache-2.0
+    params_b: 32.76
+    layers: 64
+    kv_heads: 8
+    head_dim: 128
+    kv_bytes_per_token: 262144
+    bits: 4
+    download_gb: 19.34
+    part: 4bit
+
+# Looked at and left out (docs/PLAN_SIZE.md says why). Nothing here is downloaded or run.
+left_out:
+  qwen2.5-3b:
+    repo: Qwen/Qwen2.5-3B-Instruct
+    revision: aa8e72537993ba99e69dfaafa59ed015b17504d1
+    license: qwen-research         # the Hub's tag; not Apache-2.0
+    params_b: 3.09
+    layers: 36
+    kv_heads: 2
+    head_dim: 128
+    kv_bytes_per_token: 36864
+    bits: 16
+    download_gb: 6.17
+  qwen2.5-72b:
+    repo: Qwen/Qwen2.5-72B-Instruct
+    revision: 495f39366efef23836d0cfae4fbe635880d2be31
+    license: qwen                  # the Hub's tag; not Apache-2.0
+    params_b: 72.71
+    layers: 80
+    kv_heads: 8
+    head_dim: 128
+    kv_bytes_per_token: 327680
+    bits: 16
+    download_gb: 145.41

@@ -1,0 +1,47 @@
+# Size plan, the part that needs an H200: the 32B model at 16 bits is larger than an A40 or an A100
+# holds. One job on one H200: 7B (the baseline), 14B, 32B. Run with cluster/slurm/job_size.sbatch and
+# PLAN=size_h200. Prepared, not run, and not approved: docs/PLAN_SIZE.md gives the price.
+name: size_h200
+output_tokens: 128                 # this block is the same as in plan_compress.yaml and plan_full.yaml, so the cells can be compared
+repeats: 3
+max_model_len: 10240
+requests_per_repeat: {1: 8, 4: 16, 16: 32, 32: 64, 64: 128}
+vllm_args:                         # identical for every size
+  - --dtype=bfloat16
+  - --gpu-memory-utilization=0.90
+  - --no-enable-prefix-caching
+  - --generation-config=vllm
+  - --seed=0
+prompt_lengths: [short, long]
+skip:                              # long prompts: one request at a time, and 16 at once
+  - {prompt: long, concurrency: 4}
+  - {prompt: long, concurrency: 32}
+  - {prompt: long, concurrency: 64}
+quality: {concurrency: 16, max_tokens: 16, passes: 2}     # the second pass shows how much answers change by themselves
+request_timeout_s: 600
+max_warmup_s: 600
+start_timeout_s: 1800              # a start has taken more than 900 s on the shared file system
+stuck_after_s: 600                 # compress had 300: there the longest round took 40 s. The largest model here should need up to 240 s for one
+stages:
+  - {model: qwen2.5-7b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-14b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-32b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+
+compare:
+  baseline: qwen2.5-7b
+  speed_margin: 0.05
+  alpha: 0.025                     # two planned comparisons of right answers: 7B with 14B, 14B with 32B
+  steps: [[qwen2.5-7b, qwen2.5-14b], [qwen2.5-14b, qwen2.5-32b]]
+  long_tokens: 6400
+  busy_below: 90
+  # Written on 2026-12-18, before any run. [low, high]
+  expected:
+    weights_gib: {qwen2.5-14b: [27.4, 27.9], qwen2.5-32b: [60.9, 61.5]}
+    right: {qwen2.5-7b: [384, 390], qwen2.5-14b: [390, 415], qwen2.5-32b: [398, 425]}
+    h200:
+      qwen2.5-14b:
+        cache_tokens: [500000, 530000]
+        speed_ratio: {short/1: [0.45, 0.62], short/64: [0.42, 0.62], long/16: [0.42, 0.62]}
+      qwen2.5-32b:
+        cache_tokens: [238000, 258000]
+        speed_ratio: {short/1: [0.20, 0.32], short/64: [0.18, 0.30], long/16: [0.18, 0.30]}

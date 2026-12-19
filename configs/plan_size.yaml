@@ -1,0 +1,62 @@
+# Size plan, the part that an A40 and an A100 can do: the same family at 16 bits in four sizes, one after
+# the other in one job on one card. Run with cluster/slurm/job_size.sbatch; read with
+# `python -m gpubench.size`. Prepared, not run. Why each choice was made: docs/PLAN_SIZE.md.
+name: size
+output_tokens: 128                 # this block is the same as in plan_compress.yaml and plan_full.yaml, so the cells can be compared
+repeats: 3
+max_model_len: 10240
+requests_per_repeat: {1: 8, 4: 16, 16: 32, 32: 64, 64: 128}
+vllm_args:                         # identical for every size
+  - --dtype=bfloat16
+  - --gpu-memory-utilization=0.90
+  - --no-enable-prefix-caching
+  - --generation-config=vllm
+  - --seed=0
+prompt_lengths: [short, long]
+skip:                              # long prompts: one request at a time, and 16 at once
+  - {prompt: long, concurrency: 4}
+  - {prompt: long, concurrency: 32}
+  - {prompt: long, concurrency: 64}
+quality: {concurrency: 16, max_tokens: 16, passes: 2}     # the second pass shows how much answers change by themselves
+request_timeout_s: 600
+max_warmup_s: 600
+start_timeout_s: 1800              # a start has taken more than 900 s on the shared file system
+stuck_after_s: 600                 # compress had 300: there the longest round took 40 s. The largest model here should need up to 240 s for one
+stages:
+  - {model: qwen2.5-7b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-14b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-1.5b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-0.5b, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+# Order: the baseline first, then the largest (the slowest to load), then the two small ones.
+
+compare:
+  baseline: qwen2.5-7b             # speeds are given as a ratio to it, measured in the same job
+  speed_margin: 0.05               # a smaller difference in speed is reported as "no clear difference"
+  alpha: 0.0167                    # three planned comparisons of right answers, each size with the next one: 0.05 / 3
+  steps: [[qwen2.5-0.5b, qwen2.5-1.5b], [qwen2.5-1.5b, qwen2.5-7b], [qwen2.5-7b, qwen2.5-14b]]
+  long_tokens: 6400                # a long prompt with its answer: 6,232 tokens in the middle, 6,371 at most, plus 128
+  busy_below: 90                   # mean GPU utilisation under this in a cell: the card was not what limited the speed
+  # Written on 2026-12-18, before any run, to be compared with the result. [low, high]
+  expected:
+    weights_gib: {qwen2.5-0.5b: [0.9, 1.1], qwen2.5-1.5b: [2.85, 3.1], qwen2.5-14b: [27.4, 27.9]}
+    right: {qwen2.5-0.5b: [170, 260], qwen2.5-1.5b: [275, 335], qwen2.5-7b: [384, 390], qwen2.5-14b: [390, 415]}     # of 450
+    a40:
+      qwen2.5-0.5b:
+        cache_tokens: [3150000, 3400000]
+        speed_ratio: {short/1: [5.0, 9.5], short/64: [4.0, 11.0], long/16: [5.0, 14.0]}     # against the 7B model
+      qwen2.5-1.5b:
+        cache_tokens: [1280000, 1370000]
+        speed_ratio: {short/1: [3.0, 4.6], short/64: [2.8, 4.9], long/16: [3.0, 5.2]}
+      qwen2.5-14b:
+        cache_tokens: [51000, 61000]
+        speed_ratio: {short/1: [0.45, 0.60], short/64: [0.42, 0.60], long/16: [0.30, 0.55]}
+    a100:
+      qwen2.5-0.5b:
+        cache_tokens: [2780000, 3000000]
+        speed_ratio: {short/1: [2.5, 5.5], short/64: [2.5, 6.0], long/16: [4.0, 13.0]}
+      qwen2.5-1.5b:
+        cache_tokens: [1120000, 1200000]
+        speed_ratio: {short/1: [2.0, 3.4], short/64: [2.2, 4.6], long/16: [2.8, 5.2]}
+      qwen2.5-14b:
+        cache_tokens: [27000, 36000]
+        speed_ratio: {short/1: [0.45, 0.60], short/64: [0.42, 0.60], long/16: [0.25, 0.55]}

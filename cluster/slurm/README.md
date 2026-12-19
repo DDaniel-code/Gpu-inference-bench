@@ -172,3 +172,23 @@ ready after 30, or when a round of requests does not end in 5. At the end it wri
 
 Run once on an A40 (26 minutes) and once on an A100 (15 minutes) on 2026-12-18:
 [records](../../results/raw_compress/README.md). Unpacking the 20 GB environment took 34 s.
+
+## Size measurement (prepared, not run)
+
+Several sizes of one model family, one after the other in one job
+([plan](../../docs/PLAN_SIZE.md), in three parts that are decided one by one). It uses the serving
+environment, from the node's own disk:
+
+```bash
+cd $GPUBENCH_ROOT/src && cluster/slurm/setup_size.sh size      # once, on a login node: downloads 33.6 GB
+sbatch --account=<account> --partition=<gpu partition> --time=02:00:00 \
+       --export=ALL,GPUBENCH_ROOT,GPU=a40,RUN=size-YYYYMMDD cluster/slurm/job_size.sbatch
+```
+
+`setup_size.sh` takes the parts by name (`size`, `size_h200`, `size_4bit`), says how much it is about
+to download and stops if less than 50 GB of room would be left. The job takes the part as `PLAN`
+(default `size`); for `PLAN=size_h200` add `--mem=64G`. Every server compiles its graph in the job,
+so that every size starts the same way. The job ends with code 3 when the environment cannot be read
+in 10 minutes, when a server is not ready after 30, or when a round of requests does not end in 10.
+At the end it writes `report.md` and `report.json` next to the records
+(`python -m gpubench.size --run DIR` prints the same).

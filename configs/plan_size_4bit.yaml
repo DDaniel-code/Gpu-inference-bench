@@ -1,0 +1,55 @@
+# Size plan, the optional 4-bit part: Qwen's own GPTQ 4-bit versions of 7B, 14B and 32B on an A40 and an
+# A100. At 4 bits the 32B model fits on both cards. This compares sizes among 4-bit models; set against
+# the 16-bit runs it is no longer a comparison of size alone (docs/PLAN_SIZE.md). Run with
+# cluster/slurm/job_size.sbatch and PLAN=size_4bit. Prepared, not run.
+name: size_4bit
+output_tokens: 128                 # this block is the same as in plan_compress.yaml and plan_full.yaml, so the cells can be compared
+repeats: 3
+max_model_len: 10240
+requests_per_repeat: {1: 8, 4: 16, 16: 32, 32: 64, 64: 128}
+vllm_args:                         # identical for every size
+  - --dtype=bfloat16
+  - --gpu-memory-utilization=0.90
+  - --no-enable-prefix-caching
+  - --generation-config=vllm
+  - --seed=0
+prompt_lengths: [short, long]
+skip:                              # long prompts: one request at a time, and 16 at once
+  - {prompt: long, concurrency: 4}
+  - {prompt: long, concurrency: 32}
+  - {prompt: long, concurrency: 64}
+quality: {concurrency: 16, max_tokens: 16, passes: 2}     # the second pass shows how much answers change by themselves
+request_timeout_s: 600
+max_warmup_s: 600
+start_timeout_s: 1800              # a start has taken more than 900 s on the shared file system
+stuck_after_s: 600                 # compress had 300: there the longest round took 40 s. The largest model here should need up to 240 s for one
+stages:
+  - {model: qwen2.5-7b-gptq-int4, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-14b-gptq-int4, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+  - {model: qwen2.5-32b-gptq-int4, engine: vllm, concurrency: [1, 4, 16, 32, 64], quality: true}
+
+compare:
+  baseline: qwen2.5-7b-gptq-int4
+  speed_margin: 0.05
+  alpha: 0.025                     # two planned comparisons of right answers: 7B with 14B, 14B with 32B, all at 4 bits
+  steps: [[qwen2.5-7b-gptq-int4, qwen2.5-14b-gptq-int4], [qwen2.5-14b-gptq-int4, qwen2.5-32b-gptq-int4]]
+  long_tokens: 6400
+  busy_below: 90
+  # Written on 2026-12-18, before any run. [low, high]
+  expected:
+    weights_gib: {qwen2.5-14b-gptq-int4: [9.2, 9.6], qwen2.5-32b-gptq-int4: [17.9, 18.4]}
+    right: {qwen2.5-7b-gptq-int4: [385, 392], qwen2.5-14b-gptq-int4: [388, 415], qwen2.5-32b-gptq-int4: [396, 425]}
+    a40:
+      qwen2.5-14b-gptq-int4:
+        cache_tokens: [149000, 161000]
+        speed_ratio: {short/1: [0.45, 0.65], short/64: [0.40, 0.62], long/16: [0.40, 0.62]}     # against the 4-bit 7B model
+      qwen2.5-32b-gptq-int4:
+        cache_tokens: [76000, 85000]
+        speed_ratio: {short/1: [0.22, 0.36], short/64: [0.17, 0.30], long/16: [0.12, 0.30]}
+    a100:
+      qwen2.5-14b-gptq-int4:
+        cache_tokens: [125000, 137000]
+        speed_ratio: {short/1: [0.45, 0.65], short/64: [0.40, 0.62], long/16: [0.40, 0.62]}
+      qwen2.5-32b-gptq-int4:
+        cache_tokens: [58000, 67000]
+        speed_ratio: {short/1: [0.22, 0.36], short/64: [0.17, 0.30], long/16: [0.12, 0.30]}

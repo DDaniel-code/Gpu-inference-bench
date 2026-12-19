@@ -26,8 +26,9 @@ one A100 kept it at 26.12 and broke it at 30.32 ([records](results/capacity/READ
 Compression ([plan](docs/PLAN_COMPRESS.md)) is measured on two cards, one run each: the same model
 with 8-bit and 4-bit weights against 16 bit, in memory, speed and right answers
 ([table and records](results/raw_compress/README.md),
-[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html)). Planned: smaller and larger models,
-training from scratch.
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html)). Prepared, with nothing
+downloaded and nothing run: the same family in sizes from 0.5 to 32 billion parameters
+([plan](docs/PLAN_SIZE.md)). Planned: training from scratch.
 
 The rest of this file is the technical report.
 
@@ -429,7 +430,8 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  gpumon.py (nvidia-smi sampler), quality.py, summarize.py, plots.py, gpus.py (the measured
                  GPUs), stub_server.py (for tests), finetune.py (fine-tuning measurement, run once on each of three cards),
                  stalls.py (finds stalls with an idle GPU in recorded runs), compress.py (compares the same
-                 model in 16, 8 and 4 bits; run once each on an A40 and an A100)
+                 model in 16, 8 and 4 bits; run once each on an A40 and an A100), size.py (compares sizes of one
+                 model family, and works out which card holds which size; prepared, not run on a GPU)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
@@ -445,7 +447,8 @@ capacity/        promise.yaml (what a caller is promised), plan.py (which rates 
                  for a demand), sweep.py (open-loop load at rising rates); run on the stub server
                  and once each on an A40 and an A100, see its README.md
 configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml;
-                 plan_compress.yaml and models_compress.yaml (the compression runs)
+                 plan_compress.yaml and models_compress.yaml (the compression runs); plan_size.yaml,
+                 plan_size_h200.yaml, plan_size_4bit.yaml and models_size.yaml (prepared, not run)
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
 cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (see its README.md)
@@ -457,6 +460,7 @@ cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (
                  job_capacity.sbatch: a sweep of capacity/ on a GPU; run on an A40 and an A100
                  setup_compress.sh and job_compress.sbatch: the same model with 16-, 8- and 4-bit
                  weights; run on an A40 and an A100
+                 setup_size.sh and job_size.sbatch: several sizes of one model family; prepared, not run
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,
                  raw/_disturbed/ records kept but not summarised; reliability/stub/ fault drills on the
                  stub server (no GPU) and reliability/a40/ the run on a real server; raw_finetune/<gpu>/
@@ -478,7 +482,8 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  fewer bits);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
-                 for the fine-tuning module; PLAN_COMPRESS.md, for the compression module
+                 for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
+                 size module (not run yet)
 ```
 
 ## Reproduce
