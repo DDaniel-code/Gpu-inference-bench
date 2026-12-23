@@ -45,8 +45,19 @@ cluster cards from 2026-12-04 to 2026-12-06.
 Raw per-request records, the per-cell summary and the script that draws every figure are in this
 repository; nothing is quoted from elsewhere.
 
-**Contents:** [Findings](#findings) · [Result tables](#result-tables) · [Method](#what-is-measured) ·
+**Contents:** [System architecture](#system-architecture) · [Findings](#findings) · [Result tables](#result-tables) · [Method](#what-is-measured) ·
 [Limitations](#limitations) · [Reproduce](#reproduce)
+
+## System architecture
+
+![System architecture: launchers, the plan runner and load generator, the servers on the GPU node, and the records, summaries and site built from them](docs/assets/architecture.svg)
+
+A launcher starts the plan runner on one GPU node. The load generator, the server under test and the GPU sampler all
+run on that node, and every request becomes one line in the raw records, from which the summaries, the figures and the
+explainer site are built. The orange path is the fault drill: a fault is injected into the running server, and a
+supervisor that probes with real requests restarts it. Health and metrics feed the alert rules (dashed); the rules are
+not wired to the supervisor. Kill, hang and held-memory faults ran on a real A40; the error and slow faults have run
+only against a stub server.
 
 ## Findings
 

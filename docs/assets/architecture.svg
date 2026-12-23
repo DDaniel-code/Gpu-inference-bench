@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 724" width="1280" height="724" font-family="'Inter Tight','Helvetica Neue',Helvetica,Arial,'PingFang SC','Microsoft YaHei',sans-serif" role="img" aria-labelledby="t d">
+<title id="t">GPU Inference Benchmark: system architecture</title><desc id="d">The same 7B to 8B language models on six GPUs: every request timed, then the server watched, overloaded and broken on purpose.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto"><path d="M1 1.4L9 5L1 8.6z" fill="#34454e"/></marker><marker id="aw" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto"><path d="M1 1.4L9 5L1 8.6z" fill="#c9541f"/></marker></defs>
+<rect x="0.5" y="0.5" width="1279" height="723" rx="16" fill="#eef2f4" stroke="#cfd9dd"/>
+<text x="36" y="48" font-size="12.5" font-weight="600" letter-spacing="2.2" fill="#c9541f">SYSTEM ARCHITECTURE</text>
+<text x="36" y="82" font-size="30" font-weight="700" letter-spacing="-0.6" fill="#10171b">GPU Inference Benchmark</text>
+<text x="434.2049999999999" y="63" font-size="15.5" fill="#5b6b73">The same 7B to 8B language models on six GPUs: every request timed, then the server watched, overloaded and</text>
+<text x="434.2049999999999" y="82" font-size="15.5" fill="#5b6b73">broken on purpose.</text>
+<line x1="36" y1="96" x2="1244" y2="96" stroke="#10171b" stroke-width="1.4"/>
+<rect x="36.0" y="120" width="264.5" height="506.0" rx="10" fill="#f8fafb" stroke="#cfd9dd"/>
+<text x="50.0" y="149" font-size="12.5" letter-spacing="1.6"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-weight="600" fill="#c9541f">01</tspan><tspan dx="9" font-weight="700" fill="#10171b">LAUNCH</tspan></text>
+<line x1="50.0" y1="161" x2="286.5" y2="161" stroke="#cfd9dd"/>
+<rect x="350.5" y="120" width="264.5" height="506.0" rx="10" fill="#f8fafb" stroke="#cfd9dd"/>
+<text x="364.5" y="149" font-size="12.5" letter-spacing="1.6"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-weight="600" fill="#c9541f">02</tspan><tspan dx="9" font-weight="700" fill="#10171b">DRIVE</tspan></text>
+<line x1="364.5" y1="161" x2="601.0" y2="161" stroke="#cfd9dd"/>
+<rect x="665.0" y="120" width="264.5" height="506.0" rx="10" fill="#f8fafb" stroke="#cfd9dd"/>
+<text x="679.0" y="149" font-size="12.5" letter-spacing="1.6"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-weight="600" fill="#c9541f">03</tspan><tspan dx="9" font-weight="700" fill="#10171b">ON THE GPU NODE</tspan></text>
+<line x1="679.0" y1="161" x2="915.5" y2="161" stroke="#cfd9dd"/>
+<rect x="979.5" y="120" width="264.5" height="506.0" rx="10" fill="#f8fafb" stroke="#cfd9dd"/>
+<text x="993.5" y="149" font-size="12.5" letter-spacing="1.6"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-weight="600" fill="#c9541f">04</tspan><tspan dx="9" font-weight="700" fill="#10171b">MEASURE AND PUBLISH</tspan></text>
+<line x1="993.5" y1="161" x2="1230.0" y2="161" stroke="#cfd9dd"/>
+<path d="M286.5 336.5 L318.5 336.5 Q325.5 336.5 325.5 329.5 L325.5 236.5 Q325.5 229.5 332.5 229.5 L364.5 229.5" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M286.5 455.5 L318.5 455.5 Q325.5 455.5 325.5 448.5 L325.5 236.5 Q325.5 229.5 332.5 229.5 L364.5 229.5" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M482.8 279.0 L482.8 299.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M601.0 348.5 L629.2 348.5 Q634.0 348.5 634.0 343.8 L634.0 343.8 Q634.0 339.0 638.8 339.0 L679.0 339.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M601.0 348.5 L627.0 348.5 Q634.0 348.5 634.0 355.5 L634.0 432.0 Q634.0 439.0 641.0 439.0 L679.0 439.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M601.0 481.5 L639.0 481.5 Q646.0 481.5 646.0 474.5 L646.0 362.0 Q646.0 355.0 653.0 355.0 L679.0 355.0" fill="none" stroke="#c9541f" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#aw)"/>
+<path d="M797.2 279.0 L797.2 299.0" fill="none" stroke="#c9541f" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#aw)"/>
+<path d="M915.5 339.0 L941.5 339.0 Q948.5 339.0 948.5 332.0 L948.5 227.0 Q948.5 220.0 955.5 220.0 L993.5 220.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M915.5 439.0 L941.5 439.0 Q948.5 439.0 948.5 432.0 L948.5 227.0 Q948.5 220.0 955.5 220.0 L993.5 220.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M915.5 539.0 L941.5 539.0 Q948.5 539.0 948.5 532.0 L948.5 227.0 Q948.5 220.0 955.5 220.0 L993.5 220.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M1111.8 260.0 L1111.8 280.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M1111.8 379.0 L1111.8 399.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M915.5 355.0 L953.5 355.0 Q960.5 355.0 960.5 362.0 L960.5 565.0 Q960.5 572.0 967.5 572.0 L993.5 572.0" fill="none" stroke="#34454e" stroke-width="1.6" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="50.0" y="287.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="59.0" y="298.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="73.0" y="322.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">AWS launcher</text>
+<text x="73.0" y="346.0" font-size="14.5" fill="#5b6b73">self-terminating EC2: L4,</text>
+<text x="73.0" y="365.0" font-size="14.5" fill="#5b6b73">A10G, L40S</text>
+<rect x="50.0" y="406.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="59.0" y="417.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="73.0" y="441.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Slurm jobs</text>
+<text x="73.0" y="465.0" font-size="14.5" fill="#5b6b73">chained short jobs: A40, A100,</text>
+<text x="73.0" y="484.0" font-size="14.5" fill="#5b6b73">H200</text>
+<rect x="364.5" y="180.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="373.5" y="191.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="387.5" y="215.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Plan runner</text>
+<text x="387.5" y="239.0" font-size="14.5" fill="#5b6b73">YAML plan, 3 repeats,</text>
+<text x="387.5" y="258.0" font-size="14.5" fill="#5b6b73">resumable stages</text>
+<rect x="364.5" y="299.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="373.5" y="310.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="387.5" y="334.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Load generator</text>
+<text x="387.5" y="358.0" font-size="14.5" fill="#5b6b73">closed loop 1 to 64 users,</text>
+<text x="387.5" y="377.0" font-size="14.5" fill="#5b6b73">open-loop Poisson</text>
+<rect x="364.5" y="432.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="373.5" y="443.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="387.5" y="467.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Fault injector</text>
+<text x="387.5" y="491.0" font-size="14.5" fill="#5b6b73">kill, hang, memory held (A40);</text>
+<text x="387.5" y="510.0" font-size="14.5" fill="#5b6b73">errors, slow (stub)</text>
+<rect x="679.0" y="180.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="688.0" y="191.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="702.0" y="215.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Supervisor</text>
+<text x="702.0" y="239.0" font-size="14.5" fill="#5b6b73">probes with real requests,</text>
+<text x="702.0" y="258.0" font-size="14.5" fill="#5b6b73">restarts</text>
+<rect x="679.0" y="299.0" width="236.5" height="80.0" rx="7" fill="#10171b" stroke="#10171b" stroke-width="1.2"/>
+<rect x="688.0" y="310.0" width="3.5" height="58.0" rx="1.75" fill="#c9541f"/>
+<text x="702.0" y="334.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#ffffff">vLLM server</text>
+<text x="702.0" y="358.0" font-size="14.5" fill="#b7c5cb">continuous batching, 3 models</text>
+<rect x="679.0" y="399.0" width="236.5" height="80.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="688.0" y="410.0" width="3.5" height="58.0" rx="1.75" fill="#4d6672"/>
+<text x="702.0" y="434.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Transformers baseline</text>
+<text x="702.0" y="458.0" font-size="14.5" fill="#5b6b73">generate(), dynamic batching</text>
+<rect x="679.0" y="499.0" width="236.5" height="80.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="688.0" y="510.0" width="3.5" height="58.0" rx="1.75" fill="#4d6672"/>
+<text x="702.0" y="534.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">GPU sampler</text>
+<text x="702.0" y="558.0" font-size="14.5" fill="#5b6b73">nvidia-smi every 0.5 s</text>
+<rect x="993.5" y="180.0" width="236.5" height="80.0" rx="7" fill="#e3eaed" stroke="#9fb0b8" stroke-width="1.2"/>
+<rect x="1002.5" y="191.0" width="3.5" height="58.0" rx="1.75" fill="#7d929c"/>
+<text x="1016.5" y="215.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Raw records</text>
+<text x="1016.5" y="239.0" font-size="14.5" fill="#5b6b73">one JSON line per request</text>
+<rect x="993.5" y="280.0" width="236.5" height="99.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="1002.5" y="291.0" width="3.5" height="77.0" rx="1.75" fill="#4d6672"/>
+<text x="1016.5" y="315.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Summaries</text>
+<text x="1016.5" y="339.0" font-size="14.5" fill="#5b6b73">5 CSVs, rechecked</text>
+<text x="1016.5" y="358.0" font-size="14.5" fill="#5b6b73">independently</text>
+<rect x="993.5" y="399.0" width="236.5" height="99.0" rx="7" fill="#fff6f0" stroke="#e2a988" stroke-width="1.2"/>
+<rect x="1002.5" y="410.0" width="3.5" height="77.0" rx="1.75" fill="#c9541f"/>
+<text x="1016.5" y="434.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Explainer site</text>
+<text x="1016.5" y="458.0" font-size="14.5" fill="#7a5a49">6 static pages on GitHub</text>
+<text x="1016.5" y="477.0" font-size="14.5" fill="#7a5a49">Pages</text>
+<rect x="993.5" y="532.0" width="236.5" height="80.0" rx="7" fill="#ffffff" stroke="#aebcc3" stroke-width="1.2"/>
+<rect x="1002.5" y="543.0" width="3.5" height="58.0" rx="1.75" fill="#4d6672"/>
+<text x="1016.5" y="567.0" font-size="19" font-weight="650" letter-spacing="-0.2" fill="#10171b">Alert rules</text>
+<text x="1016.5" y="591.0" font-size="14.5" fill="#5b6b73">12 rules, also as Prometheus</text>
+<line x1="36" y1="644" x2="1244" y2="644" stroke="#cfd9dd"/>
+<text x="36" y="680" font-size="15"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="19" font-weight="600" fill="#10171b">6</tspan><tspan dx="8" fill="#5b6b73">GPUs</tspan></text>
+<text x="129.9924" y="680" font-size="15"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="19" font-weight="600" fill="#10171b">324</tspan><tspan dx="8" fill="#5b6b73">benchmark cells</tspan></text>
+<text x="322.01959999999997" y="680" font-size="15"><tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="19" font-weight="600" fill="#10171b">623 → 7,992</tspan><tspan dx="8" fill="#5b6b73">tokens/s at 64 users, L4 → H200</tspan></text>
+<text x="1189.1" y="679" font-size="13.5" fill="#5b6b73">fault drill</text>
+<path d="M1149.1 674.5 h30" stroke="#c9541f" stroke-width="1.6" marker-end="url(#aw)"/>
+<text x="1028.9" y="679" font-size="13.5" fill="#5b6b73">health + metrics</text>
+<path d="M988.9 674.5 h30" stroke="#34454e" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+<text x="901.0" y="679" font-size="13.5" fill="#5b6b73">benchmark</text>
+<path d="M861.0 674.5 h30" stroke="#34454e" stroke-width="1.6" marker-end="url(#ar)"/>
+</svg>
