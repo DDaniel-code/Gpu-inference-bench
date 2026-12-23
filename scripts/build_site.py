@@ -47,6 +47,36 @@ def num(x, digits: int = 5):
     return int(r) if r == int(r) and abs(r) >= 1000 else r
 
 
+def size_facts() -> tuple[list[str], list[dict]]:
+    """The map's lines about model size, from the reports in results/raw_size/ (gpubench/size.py)."""
+    raw = ROOT / "results" / "raw_size"
+    listed = yaml.safe_load((ROOT / "configs" / "models_size.yaml").read_text())["models"]
+    label = lambda m: m.split("-")[1].upper()                                       # noqa: E731  qwen2.5-7b-gptq-int4 -> 7B
+    reports = {p.parent: json.loads(p.read_text()) for p in sorted(raw.glob("*/*/report.json")) if (p.parent / "COMPLETE").exists()}
+    cards = sorted({r["gpu"] for r in reports.values()})
+    by_bits: dict[int, list[str]] = {}
+    for r in reports.values():
+        for v in r["variants"]:
+            if v["status"] == "ok" and v["model"] not in by_bits.setdefault(v["bits"], []):
+                by_bits[v["bits"]].append(v["model"])
+    facts = [f"{len(cards)} GPUs; sizes in billion parameters (B): " + "; ".join(f"{', '.join(label(m) for m in ms[:-1])} and {label(ms[-1])} with {bits}-bit weights" for bits, ms in sorted(by_bits.items(), reverse=True))]
+    # a step up in size that the questions showed on every card, and one they did not
+    steps: dict[tuple[str, str, int], list[bool]] = {}
+    for r in reports.values():
+        for s in r["steps"]:
+            steps.setdefault((s["from"], s["to"], listed[s["to"]]["bits"]), []).append(s["seen"] and s["net_gained"] > 0)
+    seen = [f"{label(a)} to {label(b)} ({bits} bit)" for (a, b, bits), flags in steps.items() if all(flags)]
+    unseen = [f"{label(a)} to {label(b)} ({bits} bit)" for (a, b, bits), flags in steps.items() if not any(flags)]
+    assert len(seen) + len(unseen) == len(steps), "the cards disagree about a step: say so on the map"
+    questions = next(iter(reports.values()))["steps"][0]["questions"]
+    facts.append(f"{questions} questions: more right answers from " + ", ".join(seen) + ("; no difference seen from " + ", ".join(unseen) if unseen else ""))
+    missing = sorted(label(m) + f" with {spec['bits']}-bit weights" for m, spec in listed.items()
+                     if not any((d / f"{m}__vllm" / "DONE").exists() for d in reports))
+    if missing:
+        facts.append("Not measured: " + ", ".join(missing))
+    return facts, [{"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md"}]
+
+
 def compress_facts() -> tuple[list[str], list[dict]]:
     """The map's lines about compression, from the reports in results/raw_compress/ (gpubench/compress.py)."""
     raw = ROOT / "results" / "raw_compress"
@@ -160,6 +190,13 @@ def build() -> dict:
             st["facts"], st["links"] = compress_facts()
         stages.append(st)
 
+    also = []
+    for item in roadmap.get("also_measured", []):
+        item = dict(item)
+        if item["id"] == "size":
+            item["facts"], item["links"] = size_facts()
+        also.append(item)
+
     return {
         "model": {"id": MODEL, "repo": models[MODEL]["repo"], "params_b": models[MODEL]["params_b"],
                   # 16-bit weights (bfloat16, configs/plan_full.yaml): two bytes per parameter
@@ -171,7 +208,7 @@ def build() -> dict:
         "race": {"prompt": RACE_PROMPT, "concurrency": list(RACE_CONCURRENCY)},
         "sample": sample,
         "words_per_token": num(words / tokens, 3),
-        "roadmap": {"stages": stages, "also_planned": roadmap["also_planned"]},
+        "roadmap": {"stages": stages, "also_measured": also, "also_planned": roadmap["also_planned"]},
         "sources": {"cells": "results/summary/cells.csv", "env": "results/summary/env.csv",
                     "stages": "results/summary/stages.csv", "pricing": "configs/pricing.yaml",
                     "roadmap": "configs/roadmap.yaml", "models": "configs/models.yaml"},

@@ -42,7 +42,14 @@ stages:
       what a million tokens cost.
 
 # Other directions, not tied to one step.
+# also_measured: results are in results/; the site adds what was measured from the reports there.
+also_measured:
+  - id: size
+    title: Smaller and larger models
+    scope: >-
+      One family of models in several sizes on two cards: how much memory each size needs, how
+      fast it writes and how many of the same 450 questions it answers right. Two of the three
+      planned parts are measured; the largest model with 16-bit weights is not. No page yet.
 also_planned:
-  - Smaller and larger models (1.5 to 32 billion parameters)
   - Reinforcement learning workloads
   - More than one GPU at a time

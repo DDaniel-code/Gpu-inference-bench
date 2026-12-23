@@ -339,10 +339,14 @@ def test_measured_means_the_records_are_here():
     assert "measured in two of its three parts" in readme and "results/raw_size/README.md" in readme and "is not\nmeasured" in readme
     text = (RAW / "README.md").read_text()
     assert "Parts A and C are measured, one run per card" in text and "Part B is not\nmeasured" in text and "no page" in text
+    # the front page lists it below the four steps of the map, says what is missing, and there is no page of its own
+    road = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
+    assert "size" not in {s["id"] for s in road["stages"]} and [m["id"] for m in road["also_measured"]] == ["size"]
+    assert "No page yet" in road["also_measured"][0]["scope"] and "is not" in road["also_measured"][0]["scope"]
+    assert not any("maller and larger" in x for x in road["also_planned"])
+    assert not (ROOT / "docs" / "size.html").exists()
     for page in ("index.html", "compress.html"):
-        assert "PLAN_SIZE" not in (ROOT / "docs" / page).read_text()                 # the site says nothing about it yet
-    assert "size" not in (ROOT / "docs" / "data" / "site-data.js").read_text().lower().replace("sizes of one model", "")
-    assert "size" not in {s["id"] for s in yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())["stages"]}
+        assert "size.html" not in (ROOT / "docs" / page).read_text()
 
 
 @pytest.fixture(scope="module")

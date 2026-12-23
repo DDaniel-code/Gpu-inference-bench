@@ -332,5 +332,7 @@ each, when a server is not ready after 30 minutes, or when a round of requests h
 - Not foreseen: on the same card the 32B model in 4 bits answered more questions right than the
   14B model in 16 bits (418 against 400), with more room for conversations. That sets two
   separate jobs side by side and was not a comparison of the plan.
-- Part B is one job on an H200 (`gpuH200x8`), submitted on 2026-12-21 and not started. Until it
-  has run, the step from 14B to 32B is known at 4 bits only.
+- Part B is one job on an H200. It waited two days in `gpuH200x8` without starting and was moved
+  on 2026-12-23 to `gpuH200x8-interactive`, where an hour costs twice as much and a job may run
+  for one hour at most. It has not started. Until it has run, the step from 14B to 32B is known
+  at 4 bits only.

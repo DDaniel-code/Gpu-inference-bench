@@ -176,6 +176,8 @@ button:focus-visible, a:focus-visible, .lane:focus-visible, summary:focus-visibl
 .also { margin-top: 18px; font-size: 14px; color: var(--ink2); }
 .also b { color: var(--ink); }
 .also ul { margin: 6px 0 0; padding-left: 20px; }
+.also-item { margin-bottom: 16px; }
+.also-item p { margin: 6px 0 0; }
 
 /* Table view */
 .table-view { margin-top: 14px; font-size: 14px; }

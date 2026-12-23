@@ -1777,8 +1777,25 @@ window.SITE_DATA = {
     }
    }
   ],
+  "also_measured": [
+   {
+    "id": "size",
+    "title": "Smaller and larger models",
+    "scope": "One family of models in several sizes on two cards: how much memory each size needs, how fast it writes and how many of the same 450 questions it answers right. Two of the three planned parts are measured; the largest model with 16-bit weights is not. No page yet.",
+    "facts": [
+     "2 GPUs; sizes in billion parameters (B): 0.5B, 1.5B, 7B and 14B with 16-bit weights; 7B, 14B and 32B with 4-bit weights",
+     "450 questions: more right answers from 0.5B to 1.5B (16 bit), 1.5B to 7B (16 bit), 14B to 32B (4 bit); no difference seen from 7B to 14B (16 bit), 7B to 14B (4 bit)",
+     "Not measured: 32B with 16-bit weights"
+    ],
+    "links": [
+     {
+      "text": "the records",
+      "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md"
+     }
+    ]
+   }
+  ],
   "also_planned": [
-   "Smaller and larger models (1.5 to 32 billion parameters)",
    "Reinforcement learning workloads",
    "More than one GPU at a time"
   ]

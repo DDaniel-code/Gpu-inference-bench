@@ -75,6 +75,30 @@ def test_a_step_is_measured_only_with_results(published):
 
 
 
+def test_the_map_s_lines_about_model_size_come_from_the_records(published):
+    """Model size is listed below the four steps: what the reports of complete runs hold, and what is still missing."""
+    (item,) = published["roadmap"]["also_measured"]
+    raw = ROOT / "results" / "raw_size"
+    reports = {p.parent: json.loads(p.read_text()) for p in sorted(raw.glob("*/*/report.json"))}
+    assert reports and all((d / "COMPLETE").exists() for d in reports)
+    assert item["id"] == "size" and item["facts"][0].startswith(f"{len({r['gpu'] for r in reports.values()})} GPUs")
+    label = lambda m: m.split("-")[1].upper()                                       # noqa: E731
+    for r in reports.values():
+        for v in r["variants"]:
+            assert f"{label(v['model'])}" in item["facts"][0] and f"with {v['bits']}-bit weights" in item["facts"][0]
+        for s in r["steps"]:
+            bits = next(v["bits"] for v in r["variants"] if v["model"] == s["to"])
+            shown, hidden = item["facts"][1].split("; no difference seen from ")
+            assert f"{label(s['from'])} to {label(s['to'])} ({bits} bit)" in (shown if s["seen"] else hidden)
+    # the 32B model with 16-bit weights has no records, and the map says so
+    assert not list(raw.rglob("qwen2.5-32b__vllm")) and item["facts"][2] == "Not measured: 32B with 16-bit weights"
+    assert [l["href"].rsplit("/", 3)[1:] for l in item["links"]] == [["results", "raw_size", "README.md"]]
+    assert "No page yet" in item["scope"] and not (ROOT / "docs" / "size.html").exists()
+    assert not any("maller and larger" in x for x in published["roadmap"]["also_planned"])
+    script = (ROOT / "docs" / "assets" / "site.js").read_text()
+    assert "also_measured" in script and "m.facts.forEach" in script
+
+
 def test_memory_matches_the_summary_tables(published):
     env = pd.read_csv(ROOT / "results" / "summary" / "env.csv").set_index("gpu")
     stages = pd.read_csv(ROOT / "results" / "summary" / "stages.csv")

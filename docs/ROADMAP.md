@@ -1,6 +1,6 @@
 # Where this project is going
 
-Written 2026-12-09. This page says what the project is meant to become, what order the work
+Written 2026-12-09; the statuses are those of 2026-12-23. This page says what the project is meant to become, what order the work
 comes in, and how far each part really is. The status words are strict:
 
 - **measured**: run on real GPUs, results are in this repository.
@@ -39,17 +39,17 @@ how many servers does a promised waiting time need.
 | # | Part | Status | Where |
 |---|---|---|---|
 | A1 | **Incident reviews** of the two things that went wrong during the benchmark: a job that measured somebody else's server, and a server that stalled for up to 14.5 s while its GPU sat idle | done, from recorded data | [`incidents/`](../incidents/) |
-| A2 | **Open-loop load**: requests arrive at a set rate whether or not the server keeps up, so waiting time cannot hide | stand-in, and one real run (A5) | `gpubench/openloop.py` |
+| A2 | **Open-loop load**: requests arrive at a set rate whether or not the server keeps up, so waiting time cannot hide | stand-in, one real run (A5), and the sweeps of two cards (A8) | `gpubench/openloop.py` |
 | A3 | **Observability**: a collector for the server's own metrics and the GPU's, twelve alert rules with test cases, and written objectives for what "working" means. Prometheus' own test tool agrees with the rule evaluator in all 33 cases | stand-in, a replay of one real recording, and one real run (A5) in which one rule of twelve fired | [`observability/`](../observability/), [page](https://ddaniel-code.github.io/Gpu-inference-bench/watch.html) |
 | A4 | **Fault injection and recovery**: break the server on purpose in five ways, several times each; time to notice and time to recover as distributions; recovery is declared only after real requests are answered | stand-in for all five; three of them in one real run (A5) | [`reliability/`](../reliability/), [page](https://ddaniel-code.github.io/Gpu-inference-bench/drills.html) |
 | A5 | **One real run of A2 to A4 on one GPU**: a real vLLM server, real load, Prometheus inside the job, the same faults | measured once, on an A40 on 2026-12-10: one session and five drills | [`results/reliability/`](../results/reliability/README.md#a40-one-run-on-a-real-server) |
 | A6 | **GPU health**: what a job can read about its card and node without administrator rights (firmware, PCIe link, memory error counts, temperature, power limits, kernel log), and which of it is worth watching | one look taken (an idle A40 node, 2026-12-12): [what was readable](../results/reliability/README.md#what-a-job-can-read-about-its-hardware-one-look); nothing is built on it yet | `cluster/slurm/probe_hardware.sh` |
-| A7 | **Runbooks**: for each fault in A4, what to check and what to do, written from what the real run shows | planned, after A5 | |
+| A7 | **Runbooks**: for each fault in A4, what to check and what to do, written from what the real run shows | planned; the real run it was waiting for (A5) is done | |
 | A8 | **Capacity planning to a promise**: given a waiting time that is promised and a number of users, how many cards of which kind, from open-loop measurements and not from peak throughput | run on two cards: an A40 keeps the promise at 10.07 requests a second and breaks it at 11.72 (2026-12-16), an A100 at 26.12 and 30.32 (2026-12-17); one request shape, one run per rate; published as a page. H200 not swept, several cards together not measured | [`capacity/`](../capacity/), [records](../results/capacity/README.md), [page](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html) |
 | A9 | **More than one server**, and failures that involve more than one | later | |
 | A10 | **An AI assistant for operations**: does a language model, given the records of an incident, find the cause that the review found | later | |
 
-After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 came first, then A8, whose first two cards and page are done.
+After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 came first, then A8, whose first two cards and page are done. After those came B3 (compression) and two of the three parts of B4 (model size).
 
 **Deliberately not planned for now:** Kubernetes, more GPU types only to make the table longer.
 
@@ -57,7 +57,8 @@ After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 
 
 The [map on the front page](https://ddaniel-code.github.io/Gpu-inference-bench/#map) shows these
 as four steps; a step lights up when its results are in the repository
-(`configs/roadmap.yaml`).
+(`configs/roadmap.yaml`). Model size is not one of the four steps; the map lists it below them, as
+"also measured", with what is not measured yet.
 
 | # | Module | Status | Where |
 |---|---|---|---|
@@ -79,6 +80,7 @@ as four steps; a step lights up when its results are in the repository
 | [Teaching a finished model something new](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html): three ways of fine-tuning, what fits on which card, how fast it trains | published, from measured data; one run per card, and it says that only the cost of a step was measured |
 | [How many GPUs does a promise need?](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html): a promise about waiting time, the load at which one card breaks it, a slider for the number of cards, why peak speed is the wrong number to divide by | published, from measured data on an A40 and an A100; one run per step, and it says that the number of cards is arithmetic, not a measurement of several cards |
 | [The same model with fewer bits](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html): three sizes of one model, where the saved memory goes, when it writes faster, whether the answers get worse, and what was expected beforehand | published, from measured data on an A40 and an A100; one run per card and one way of compressing, and it says that no loss of right answers is not the same as no change |
+| Model size: which card holds which size, and what a larger model costs and gains | not made; it waits for part B of B4. The records are in [results/raw_size/](../results/raw_size/README.md) |
 | Open-loop load: what a queue looks like when requests do not wait for the server | planned, with A5's data |
 | One page for each new module in line B | with the module |
 

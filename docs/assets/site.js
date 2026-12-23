@@ -344,6 +344,18 @@
     $("map-finding").textContent = "Measured so far: " + done.join(", ") + " (" + done.length + " of " + stages.length + " steps)." +
       (next.length ? " Next: " + next.join(", ") + "." : "");
     var also = $("map-also"), ul = el("ul");
+    // Directions that are not one of the four steps: what has records first, then what is only planned.
+    (D.roadmap.also_measured || []).forEach(function (m) {
+      var box = el("div", "also-item"), facts = el("ul"), more = el("p", "stage-links");
+      m.facts.forEach(function (f) { facts.appendChild(el("li", null, f)); });
+      m.links.forEach(function (l, k) {
+        var a = el("a", null, l.text);
+        a.href = l.href;
+        add(more, k ? " · " : null, a);
+      });
+      add(box, el("b", null, "Also measured: " + m.title.toLowerCase()), el("p", "scope", m.scope), facts, more);
+      also.appendChild(box);
+    });
     D.roadmap.also_planned.forEach(function (x) { ul.appendChild(el("li", null, x)); });
     add(also, el("b", null, "Also planned"), ul);
     $("map-caption").textContent = "A step is marked \"measured\" only when its results are in the repository. Source: " +
