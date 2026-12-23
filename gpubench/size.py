@@ -18,7 +18,8 @@ Speed    Output tokens a second per cell, as a ratio to the 7B model of the same
          busy the card was: a small model can be held back by the processor cores in front of the card.
 Answers  How many of the 450 questions are right, and for every step from one size to the next, question
          by question: right before and wrong after (lost), and the other way round (gained). The test
-         and the interval are those of gpubench/compress.py.
+         and the interval are those of gpubench/compress.py. A reply that is not a letter counts as
+         wrong and is counted separately: a small model may explain instead of answering.
 """
 from __future__ import annotations
 
@@ -139,6 +140,8 @@ def report(run: Path, plan: dict, models: dict) -> dict:
         row["prompts_cut_differently"] = len({i for i, n in v["sizes"] ^ base["sizes"] if i in shared})
         row["right"] = sum(r["correct"] for r in v["passes"][0]) if v["passes"] else None
         row["questions"] = len(v["passes"][0]) if v["passes"] else None
+        # a reply that is not a letter counts as wrong: a model that explains instead of answering loses the question
+        row["no_letter"] = sum(r["predicted"] is None and not r["error"] for r in v["passes"][0]) if v["passes"] else None
         if len(v["passes"]) > 1:
             row["changed_by_itself"] = compress.pair(v["passes"][0], v["passes"][1], cfg["alpha"])
         row["expected"] = against(cfg.get("expected", {}), gpu, row)
@@ -178,10 +181,15 @@ def markdown(rep: dict) -> str:
         if idle:
             lines.append(f"{v['model']}: in {', '.join(idle)} the card was busy less than {rep['busy_below']} % of the time. There the speed is held back by something in front of the card, "
                          f"and the ratio says less about the model's size.")
-    lines += ["", "| Model | Right | Of | Right when asked again | Answers that changed by themselves |", "|---|---|---|---|---|"]
+    lines += ["", "| Model | Right | Of | Replies that were not a letter | Right when asked again | Answers that changed by themselves |", "|---|---|---|---|---|---|"]
     for v in rep["variants"]:
         same = v.get("changed_by_itself")
-        lines.append(f"| {v['model']} | {val(v['right'])} | {val(v['questions'])} | {val(same and same['correct_after'])} | {val(same and same['letter_changed'])} |")
+        lines.append(f"| {v['model']} | {val(v['right'])} | {val(v['questions'])} | {val(v['no_letter'])} | {val(same and same['correct_after'])} | {val(same and same['letter_changed'])} |")
+    lines.append("")
+    for v in rep["variants"]:
+        if v["no_letter"]:
+            lines.append(f"**{v['model']}: {v['no_letter']} of {v['questions']} replies were not a letter and count as wrong. Its number of right answers also measures whether it answers "
+                         f"in the form that was asked for: of the {v['questions'] - v['no_letter']} replies that were a letter, {v['right']} were right.**")
     lines += ["", "| From | To | Right before | Right after | Lost | Gained | Net gain, points | Interval, points | p | Gain that would most likely show, points |", "|---|---|---|---|---|---|---|---|---|---|"]
     for s in rep["steps"]:
         lo, hi = (100 * x for x in s["interval"])

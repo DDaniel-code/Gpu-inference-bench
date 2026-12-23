@@ -4,8 +4,12 @@
 when the model gets larger, how much more memory does it need, how much slower does it write, and how
 many more of the same 450 questions does it answer right? And which card holds which size?
 
-Status: prepared. Nothing has been downloaded and nothing has run on a GPU. The comparison program
-has been tried on the stand-in server only.
+Status: parts A and C are measured on both cards, one run each (2026-12-22 and 2026-12-23, UTC).
+Part B, the 32B model at 16 bits on an H200, is submitted and waiting in the queue; it is not
+measured. The results, set against the expectations below, are in
+[results/raw_size/README.md](../results/raw_size/README.md). The rest of this file is the plan as it
+was written before the runs, when no part was approved; only this paragraph and the last section
+were added afterwards.
 
 ## Three parts, to be decided one by one
 
@@ -304,3 +308,29 @@ each, when a server is not ready after 30 minutes, or when a round of requests h
   [capacity page](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html) shows how that is
   measured for the 7B model.
 - Smaller cards. What the fit table says about the L4 and the A10G is arithmetic and is not tested.
+
+## What came of it (added 2026-12-23; part B is still to come)
+
+- All three parts were approved, with a limit of 50 SU for the module. The six models
+  (128.48 GB) were downloaded at the pinned commits; every file has the size and the checksum
+  that the Hub states.
+- Parts A and C ran once per card and finished: four jobs, 1.38 SU together, against 1.9 SU
+  expected and 4.5 SU at the time limits. Nothing was repeated. The jobs waited between 21 and
+  51 hours in the queue.
+- The checks of "To check first" passed on both cards. One thing they did not ask for turned up:
+  the 0.5B model gave no letter in about 115 of its 450 replies, and those count as wrong.
+- Right beforehand: 60 of the 64 ranges, among them the weights, the room for conversations of
+  every size, the speed of 14B and 32B against 7B, and that 450 questions do not separate 7B from
+  14B.
+- Wrong beforehand, the same on both cards: 0.5B with one request at a time is a little faster
+  than the range (9.80 on the A40 where 9.5 was the upper end, 5.54 on the A100 where 5.5 was),
+  and 1.5B answers 340 and 341 questions right where at most 335 were expected.
+- The arithmetic of what fits was right about which size fits where. For 14B at 16 bits it
+  promised one long conversation more than the server gave, on each card (9 and 5 worked out,
+  8 and 4 measured): the larger model's server sets more working memory aside than the 7B server
+  the arithmetic copies.
+- Not foreseen: on the same card the 32B model in 4 bits answered more questions right than the
+  14B model in 16 bits (418 against 400), with more room for conversations. That sets two
+  separate jobs side by side and was not a comparison of the plan.
+- Part B is one job on an H200 (`gpuH200x8`), submitted on 2026-12-21 and not started. Until it
+  has run, the step from 14B to 32B is known at 4 bits only.

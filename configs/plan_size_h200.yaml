@@ -1,6 +1,6 @@
 # Size plan, the part that needs an H200: the 32B model at 16 bits is larger than an A40 or an A100
 # holds. One job on one H200: 7B (the baseline), 14B, 32B. Run with cluster/slurm/job_size.sbatch and
-# PLAN=size_h200. Prepared, not run, and not approved: docs/PLAN_SIZE.md gives the price.
+# PLAN=size_h200. Submitted, not run yet: docs/PLAN_SIZE.md gives the price.
 name: size_h200
 output_tokens: 128                 # this block is the same as in plan_compress.yaml and plan_full.yaml, so the cells can be compared
 repeats: 3

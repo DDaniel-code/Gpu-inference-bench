@@ -173,7 +173,7 @@ ready after 30, or when a round of requests does not end in 5. At the end it wri
 Run once on an A40 (26 minutes) and once on an A100 (15 minutes) on 2026-12-18:
 [records](../../results/raw_compress/README.md). Unpacking the 20 GB environment took 34 s.
 
-## Size measurement (prepared, not run)
+## Size measurement
 
 Several sizes of one model family, one after the other in one job
 ([plan](../../docs/PLAN_SIZE.md), in three parts that are decided one by one). It uses the serving
@@ -192,3 +192,7 @@ so that every size starts the same way. The job ends with code 3 when the enviro
 in 10 minutes, when a server is not ready after 30, or when a round of requests does not end in 10.
 At the end it writes `report.md` and `report.json` next to the records
 (`python -m gpubench.size --run DIR` prints the same).
+
+Parts `size` and `size_4bit` ran once each on an A40 (34 and 42 minutes) and on an A100 (20 and
+24 minutes) on 2026-12-22 and 2026-12-23 (UTC): [records](../../results/raw_size/README.md). Part
+`size_h200` is submitted and has not run.

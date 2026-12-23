@@ -1,0 +1,14 @@
+{
+ "gpu": "a40",
+ "model": "qwen2.5-0.5b",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 191,
+ "wall_s": 2.32,
+ "concurrency": 16,
+ "gpu_samples": 5,
+ "gpu_util_mean": 94.4,
+ "gpu_util_max": 96.0,
+ "vram_peak_mib": 40797.0,
+ "power_mean_w": 237.7
+}

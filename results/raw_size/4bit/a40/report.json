@@ -1,0 +1,569 @@
+{
+ "gpu": "a40",
+ "plan": "size_4bit",
+ "baseline": "qwen2.5-7b-gptq-int4",
+ "alpha": 0.025,
+ "speed_margin": 0.05,
+ "long_tokens": 6400,
+ "busy_below": 90,
+ "complete": true,
+ "variants": [
+  {
+   "model": "qwen2.5-7b-gptq-int4",
+   "status": "ok",
+   "revision": "e9c932ac1893a49ae0fc497ad6e1e86e2e39af20",
+   "startup_s": 61.0,
+   "weights_gib": 5.29,
+   "working_gib": 1.03,
+   "cache_tokens": 615424,
+   "kernel": "MarlinLinearKernel",
+   "graph": "compiled",
+   "params_b": 7.62,
+   "bits": 4,
+   "failed_requests": 0,
+   "cache_gib": 32.87,
+   "long_at_once": 96,
+   "cells": {
+    "short/1": {
+     "tok_s": 106.5,
+     "low": 106.534,
+     "high": 106.563,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 99.3,
+     "card_busy": true
+    },
+    "short/4": {
+     "tok_s": 389.1,
+     "low": 389.095,
+     "high": 389.21,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 99.5,
+     "card_busy": true
+    },
+    "short/16": {
+     "tok_s": 1107.5,
+     "low": 1107.222,
+     "high": 1107.676,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 100.0,
+     "card_busy": true
+    },
+    "short/32": {
+     "tok_s": 1574.8,
+     "low": 1572.066,
+     "high": 1576.549,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 99.8,
+     "card_busy": true
+    },
+    "short/64": {
+     "tok_s": 1913.8,
+     "low": 1911.657,
+     "high": 1916.588,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 99.9,
+     "card_busy": true
+    },
+    "long/1": {
+     "tok_s": 58.1,
+     "low": 57.991,
+     "high": 58.13,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 98.9,
+     "card_busy": true
+    },
+    "long/16": {
+     "tok_s": 110.2,
+     "low": 109.985,
+     "high": 110.318,
+     "repeats": 3,
+     "ratio": 1.0,
+     "verdict": "no clear difference",
+     "gpu_util": 100.0,
+     "card_busy": true
+    }
+   },
+   "prompts_compared": 610,
+   "prompts_cut_differently": 0,
+   "right": 388,
+   "questions": 450,
+   "no_letter": 0,
+   "changed_by_itself": {
+    "questions": 450,
+    "correct_before": 388,
+    "correct_after": 388,
+    "lost": 0,
+    "gained": 0,
+    "net_lost": 0,
+    "letter_changed": 0,
+    "p": 1.0,
+    "interval": [
+     -0.005,
+     0.005
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     }
+    },
+    "lost_ids": [],
+    "gained_ids": [],
+    "errors": 0
+   },
+   "expected": [
+    {
+     "what": "right answers",
+     "low": 385,
+     "high": 392,
+     "measured": 388,
+     "as_expected": true
+    }
+   ]
+  },
+  {
+   "model": "qwen2.5-14b-gptq-int4",
+   "status": "ok",
+   "revision": "08fdbde5eea15cd2aae884125fbfd604dec19818",
+   "startup_s": 72.0,
+   "weights_gib": 9.38,
+   "working_gib": 1.48,
+   "cache_tokens": 153600,
+   "kernel": "MarlinLinearKernel",
+   "graph": "compiled",
+   "params_b": 14.77,
+   "bits": 4,
+   "failed_requests": 0,
+   "cache_gib": 28.12,
+   "long_at_once": 24,
+   "cells": {
+    "short/1": {
+     "tok_s": 58.2,
+     "low": 58.185,
+     "high": 58.199,
+     "repeats": 3,
+     "ratio": 0.546,
+     "verdict": "slower",
+     "gpu_util": 100.0,
+     "card_busy": true
+    },
+    "short/4": {
+     "tok_s": 205.0,
+     "low": 204.331,
+     "high": 205.417,
+     "repeats": 3,
+     "ratio": 0.527,
+     "verdict": "slower",
+     "gpu_util": 99.9,
+     "card_busy": true
+    },
+    "short/16": {
+     "tok_s": 558.8,
+     "low": 558.367,
+     "high": 559.276,
+     "repeats": 3,
+     "ratio": 0.505,
+     "verdict": "slower",
+     "gpu_util": 100.0,
+     "card_busy": true
+    },
+    "short/32": {
+     "tok_s": 789.8,
+     "low": 789.025,
+     "high": 790.271,
+     "repeats": 3,
+     "ratio": 0.502,
+     "verdict": "slower",
+     "gpu_util": 99.7,
+     "card_busy": true
+    },
+    "short/64": {
+     "tok_s": 920.6,
+     "low": 918.614,
+     "high": 922.503,
+     "repeats": 3,
+     "ratio": 0.481,
+     "verdict": "slower",
+     "gpu_util": 99.8,
+     "card_busy": true
+    },
+    "long/1": {
+     "tok_s": 29.2,
+     "low": 29.207,
+     "high": 29.278,
+     "repeats": 3,
+     "ratio": 0.504,
+     "verdict": "slower",
+     "gpu_util": 99.5,
+     "card_busy": true
+    },
+    "long/16": {
+     "tok_s": 51.5,
+     "low": 51.135,
+     "high": 51.786,
+     "repeats": 3,
+     "ratio": 0.467,
+     "verdict": "slower",
+     "gpu_util": 100.0,
+     "card_busy": true
+    }
+   },
+   "prompts_compared": 610,
+   "prompts_cut_differently": 0,
+   "right": 393,
+   "questions": 450,
+   "no_letter": 0,
+   "changed_by_itself": {
+    "questions": 450,
+    "correct_before": 393,
+    "correct_after": 392,
+    "lost": 1,
+    "gained": 0,
+    "net_lost": 1,
+    "letter_changed": 1,
+    "p": 1.0,
+    "interval": [
+     -0.0048,
+     0.0092
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 1,
+      "gained": 0,
+      "questions": 150
+     }
+    },
+    "lost_ids": [
+     "mmlu/college_physics/1378"
+    ],
+    "gained_ids": [],
+    "errors": 0
+   },
+   "expected": [
+    {
+     "what": "weights_gib",
+     "low": 9.2,
+     "high": 9.6,
+     "measured": 9.38,
+     "as_expected": true
+    },
+    {
+     "what": "right answers",
+     "low": 388,
+     "high": 415,
+     "measured": 393,
+     "as_expected": true
+    },
+    {
+     "what": "cache_tokens",
+     "low": 149000,
+     "high": 161000,
+     "measured": 153600,
+     "as_expected": true
+    },
+    {
+     "what": "speed short/1",
+     "low": 0.45,
+     "high": 0.65,
+     "measured": 0.546,
+     "as_expected": true
+    },
+    {
+     "what": "speed short/64",
+     "low": 0.4,
+     "high": 0.62,
+     "measured": 0.481,
+     "as_expected": true
+    },
+    {
+     "what": "speed long/16",
+     "low": 0.4,
+     "high": 0.62,
+     "measured": 0.467,
+     "as_expected": true
+    }
+   ]
+  },
+  {
+   "model": "qwen2.5-32b-gptq-int4",
+   "status": "ok",
+   "revision": "c83e67dfb2664f5039fd4cd99e206799e27dd800",
+   "startup_s": 87.0,
+   "weights_gib": 18.14,
+   "working_gib": 0.54,
+   "cache_tokens": 80896,
+   "kernel": "MarlinLinearKernel",
+   "graph": "compiled",
+   "params_b": 32.76,
+   "bits": 4,
+   "failed_requests": 0,
+   "cache_gib": 19.75,
+   "long_at_once": 12,
+   "cells": {
+    "short/1": {
+     "tok_s": 29.0,
+     "low": 29.023,
+     "high": 29.061,
+     "repeats": 3,
+     "ratio": 0.273,
+     "verdict": "slower",
+     "gpu_util": 99.8,
+     "card_busy": true
+    },
+    "short/4": {
+     "tok_s": 101.3,
+     "low": 101.248,
+     "high": 101.328,
+     "repeats": 3,
+     "ratio": 0.26,
+     "verdict": "slower",
+     "gpu_util": 99.8,
+     "card_busy": true
+    },
+    "short/16": {
+     "tok_s": 272.0,
+     "low": 271.623,
+     "high": 272.499,
+     "repeats": 3,
+     "ratio": 0.246,
+     "verdict": "slower",
+     "gpu_util": 100.0,
+     "card_busy": true
+    },
+    "short/32": {
+     "tok_s": 384.2,
+     "low": 384.02,
+     "high": 384.397,
+     "repeats": 3,
+     "ratio": 0.244,
+     "verdict": "slower",
+     "gpu_util": 99.8,
+     "card_busy": true
+    },
+    "short/64": {
+     "tok_s": 440.2,
+     "low": 437.804,
+     "high": 442.855,
+     "repeats": 3,
+     "ratio": 0.23,
+     "verdict": "slower",
+     "gpu_util": 99.8,
+     "card_busy": true
+    },
+    "long/1": {
+     "tok_s": 14.3,
+     "low": 14.258,
+     "high": 14.29,
+     "repeats": 3,
+     "ratio": 0.246,
+     "verdict": "slower",
+     "gpu_util": 100.0,
+     "card_busy": true
+    },
+    "long/16": {
+     "tok_s": 24.6,
+     "low": 24.607,
+     "high": 24.616,
+     "repeats": 3,
+     "ratio": 0.223,
+     "verdict": "slower",
+     "gpu_util": 100.0,
+     "card_busy": true
+    }
+   },
+   "prompts_compared": 610,
+   "prompts_cut_differently": 0,
+   "right": 418,
+   "questions": 450,
+   "no_letter": 0,
+   "changed_by_itself": {
+    "questions": 450,
+    "correct_before": 418,
+    "correct_after": 418,
+    "lost": 0,
+    "gained": 0,
+    "net_lost": 0,
+    "letter_changed": 0,
+    "p": 1.0,
+    "interval": [
+     -0.005,
+     0.005
+    ],
+    "seen": false,
+    "tiers": {
+     "easy": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "medium": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     },
+     "hard": {
+      "lost": 0,
+      "gained": 0,
+      "questions": 150
+     }
+    },
+    "lost_ids": [],
+    "gained_ids": [],
+    "errors": 0
+   },
+   "expected": [
+    {
+     "what": "weights_gib",
+     "low": 17.9,
+     "high": 18.4,
+     "measured": 18.14,
+     "as_expected": true
+    },
+    {
+     "what": "right answers",
+     "low": 396,
+     "high": 425,
+     "measured": 418,
+     "as_expected": true
+    },
+    {
+     "what": "cache_tokens",
+     "low": 76000,
+     "high": 85000,
+     "measured": 80896,
+     "as_expected": true
+    },
+    {
+     "what": "speed short/1",
+     "low": 0.22,
+     "high": 0.36,
+     "measured": 0.273,
+     "as_expected": true
+    },
+    {
+     "what": "speed short/64",
+     "low": 0.17,
+     "high": 0.3,
+     "measured": 0.23,
+     "as_expected": true
+    },
+    {
+     "what": "speed long/16",
+     "low": 0.12,
+     "high": 0.3,
+     "measured": 0.223,
+     "as_expected": true
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "from": "qwen2.5-7b-gptq-int4",
+   "to": "qwen2.5-14b-gptq-int4",
+   "questions": 450,
+   "correct_before": 388,
+   "correct_after": 393,
+   "lost": 21,
+   "gained": 26,
+   "letter_changed": 54,
+   "p": 0.56006,
+   "seen": false,
+   "errors": 0,
+   "tiers": {
+    "easy": {
+     "lost": 6,
+     "gained": 4,
+     "questions": 150
+    },
+    "medium": {
+     "lost": 5,
+     "gained": 9,
+     "questions": 150
+    },
+    "hard": {
+     "lost": 10,
+     "gained": 13,
+     "questions": 150
+    }
+   },
+   "net_gained": 5,
+   "interval": [
+    -0.0233,
+    0.0454
+   ],
+   "would_show": 0.058
+  },
+  {
+   "from": "qwen2.5-14b-gptq-int4",
+   "to": "qwen2.5-32b-gptq-int4",
+   "questions": 450,
+   "correct_before": 393,
+   "correct_after": 418,
+   "lost": 7,
+   "gained": 32,
+   "letter_changed": 46,
+   "p": 7e-05,
+   "seen": true,
+   "errors": 0,
+   "tiers": {
+    "easy": {
+     "lost": 0,
+     "gained": 6,
+     "questions": 150
+    },
+    "medium": {
+     "lost": 0,
+     "gained": 9,
+     "questions": 150
+    },
+    "hard": {
+     "lost": 7,
+     "gained": 17,
+     "questions": 150
+    }
+   },
+   "net_gained": 25,
+   "interval": [
+    0.0245,
+    0.0861
+   ],
+   "would_show": 0.039
+  }
+ ]
+}

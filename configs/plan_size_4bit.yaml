@@ -1,7 +1,7 @@
 # Size plan, the optional 4-bit part: Qwen's own GPTQ 4-bit versions of 7B, 14B and 32B on an A40 and an
 # A100. At 4 bits the 32B model fits on both cards. This compares sizes among 4-bit models; set against
 # the 16-bit runs it is no longer a comparison of size alone (docs/PLAN_SIZE.md). Run with
-# cluster/slurm/job_size.sbatch and PLAN=size_4bit. Prepared, not run.
+# cluster/slurm/job_size.sbatch and PLAN=size_4bit. Run once each on an A40 and an A100 (results/raw_size/4bit/).
 name: size_4bit
 output_tokens: 128                 # this block is the same as in plan_compress.yaml and plan_full.yaml, so the cells can be compared
 repeats: 3

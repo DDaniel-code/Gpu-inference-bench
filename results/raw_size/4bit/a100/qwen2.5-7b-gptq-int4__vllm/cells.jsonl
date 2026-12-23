@@ -1,0 +1,7 @@
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "short", "concurrency": 1, "warmup_s": 0.74, "started_unix": 1798011819.200099, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "short", "concurrency": 4, "warmup_s": 0.79, "started_unix": 1798011837.117163, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "short", "concurrency": 16, "warmup_s": 1.08, "started_unix": 1798011847.351629, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "short", "concurrency": 32, "warmup_s": 1.5, "started_unix": 1798011854.8931355, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "short", "concurrency": 64, "warmup_s": 2.56, "started_unix": 1798011865.2712324, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "long", "concurrency": 1, "warmup_s": 1.25, "started_unix": 1798011882.884399, "status": "ok", "error": null}
+{"gpu": "a100", "model": "qwen2.5-7b-gptq-int4", "engine": "vllm", "prompt": "long", "concurrency": 16, "warmup_s": 9.64, "started_unix": 1798011914.1603332, "status": "ok", "error": null}

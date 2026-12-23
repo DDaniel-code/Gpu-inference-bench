@@ -1,0 +1,14 @@
+{
+ "gpu": "a100",
+ "model": "qwen2.5-7b-gptq-int4",
+ "engine": "vllm",
+ "n": 450,
+ "correct": 388,
+ "wall_s": 4.48,
+ "concurrency": 16,
+ "gpu_samples": 9,
+ "gpu_util_mean": 96.9,
+ "gpu_util_max": 100.0,
+ "vram_peak_mib": 36315.0,
+ "power_mean_w": 385.0
+}

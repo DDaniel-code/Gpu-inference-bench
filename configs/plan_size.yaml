@@ -1,6 +1,7 @@
 # Size plan, the part that an A40 and an A100 can do: the same family at 16 bits in four sizes, one after
 # the other in one job on one card. Run with cluster/slurm/job_size.sbatch; read with
-# `python -m gpubench.size`. Prepared, not run. Why each choice was made: docs/PLAN_SIZE.md.
+# `python -m gpubench.size`. Run once each on an A40 and an A100 (results/raw_size/16bit/).
+# Why each choice was made: docs/PLAN_SIZE.md.
 name: size
 output_tokens: 128                 # this block is the same as in plan_compress.yaml and plan_full.yaml, so the cells can be compared
 repeats: 3

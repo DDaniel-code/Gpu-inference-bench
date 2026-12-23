@@ -155,4 +155,5 @@ def test_the_site_links_to_the_page():
     page = (ROOT / "docs" / "compress.html").read_text()
     for target in ("index.html", "tune.html", "capacity.html"):
         assert f'href="{target}"' in page and (ROOT / "docs" / target).exists()
-    assert "compress.html" in (ROOT / "docs" / "ROADMAP.md").read_text() and "no page yet" not in (ROOT / "docs" / "ROADMAP.md").read_text()
+    row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B3 |"))
+    assert "compress.html" in row and "no page yet" not in row                      # other rows may still say that of their own step
