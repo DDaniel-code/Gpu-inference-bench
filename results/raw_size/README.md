@@ -8,12 +8,12 @@ by `python -m gpubench.size --run results/raw_size/<part>/<card> --plan configs/
 
 | Directory | Part of the plan | Models | Plan file | Cards |
 |---|---|---|---|---|
-| `16bit/` | A | 0.5B, 1.5B, 7B, 14B with 16-bit weights | `configs/plan_size.yaml` | A40 (48 GB), A100 (40 GB) |
+| `16bit/a40/`, `16bit/a100/` | A | 0.5B, 1.5B, 7B, 14B with 16-bit weights | `configs/plan_size.yaml` | A40 (48 GB), A100 (40 GB) |
+| `16bit/h200/` | B | 7B, 14B, 32B with 16-bit weights | `configs/plan_size_h200.yaml` | H200 (141 GB) |
 | `4bit/` | C | 7B, 14B, 32B with the maker's 4-bit GPTQ weights | `configs/plan_size_4bit.yaml` | A40, A100 |
 
-**Parts A and C are measured, one run per card (2026-12-22 to 2026-12-23, UTC). Part B is not
-measured:** the 32B model with 16-bit weights fits only on an H200, and that job is waiting in the
-queue. Until it has run there is no 32B number at 16 bits here, and no page.
+**All three parts are measured, one run per card (2026-12-22 to 2026-12-24, UTC): five jobs.** There
+is no page about them yet.
 
 Memory is in GiB (2^30 bytes), as the server's log states it. "Long conversation" means
 6,400 tokens, the long prompt of the speed measurement with its answer.
@@ -24,23 +24,33 @@ Memory is in GiB (2^30 bytes), as the server's log states it. "Long conversation
   5.29 / 9.38 / 18.14 GiB for 7B / 14B / 32B at 4 bits, the same on both cards. What the weights take is
   missing from the room for conversations: the 14B model at 16 bits leaves room for
   8 long conversations at once on the A40 and 4 on the A100, where the 7B model has 69 and 56.
+  The 32B model at 16 bits takes 61.04 GiB and fits only on the H200, where it leaves room for 38
+  long conversations (7B: 316, 14B: 80).
 - **Speed.** Twice the parameters, about half the speed: 14B writes at 0.48 to 0.55 of the
   7B speed with short prompts at 16 bits and at 0.48 to 0.57 at 4 bits; 32B at 4 bits writes at
-  0.22 to 0.31 of the 7B speed. The small models are not faster by as much as they are smaller,
+  0.22 to 0.31 of the 7B speed, and 32B at 16 bits on the H200 at 0.23 to 0.26 (14B there: 0.48 to 0.55). The small models are not faster by as much as they are smaller,
   and by how much depends on the card: 0.5B is 8.0 to 9.8 times as fast as 7B on the A40 and
   5.0 to 7.4 times on the A100.
 - **Answers.** 188 / 340 / 387 / 400 of 450 right for 0.5B / 1.5B / 7B / 14B at 16 bits on the A40
-  (187 / 341 / 388 / 400 on the A100), and 388 / 393 / 418 for 7B / 14B / 32B at 4 bits on both cards.
-  The steps 0.5B to 1.5B, 1.5B to 7B and 14B to 32B are gains that 450 questions show. The 0.5B
+  (187 / 341 / 388 / 400 on the A100), 387 / 399 / 414 for 7B / 14B / 32B at 16 bits on the H200, and 388 / 393 / 418 for
+  7B / 14B / 32B at 4 bits on both cards.
+  The steps 0.5B to 1.5B, 1.5B to 7B and 14B to 32B (at 4 bits and at 16 bits) are gains that 450
+  questions show. The 0.5B
   number is not only knowledge: in 116 (A40) and 115 (A100) of its 450 replies it began to explain
   and gave no letter, which counts as wrong. Every other model gave a letter every time. **The step
-  from 7B to 14B is not:** 2.9 and 2.7 points at 16 bits, 1.1 points at 4 bits, each with an interval
-  that includes no gain. The plan said beforehand that 450 questions would probably not separate
+  from 7B to 14B is not:** 2.9 and 2.7 points at 16 bits on the A40 and the A100, 2.7 on the H200, 1.1 points
+  at 4 bits, each with an interval that includes no gain. The plan said beforehand that 450 questions would probably not separate
   these two.
-- **Both cards agree** in every conclusion above. The 14B and 32B models gave the same 450 letters
-  on the A40 and on the A100.
-- **Against the expectations:** 60 of 64 ranges written down beforehand hold. The 4 that do not
-  are the same two on both cards: 0.5B with one request at a time is a little faster than the
+- **The cards agree** in every conclusion above. The 14B and 32B models gave the same 450 letters
+  on the A40 and on the A100; on the H200 the 14B model gave 2 other letters.
+- **32B at 16 bits against 32B at 4 bits** (across cards and jobs, not a planned comparison):
+  414 right at 16 bits on the H200, 418 at 4 bits on the A40 and the A100. No difference that 450
+  questions show.
+- **The 7B speeds on the H200 are 1.1 to 6.1 % below the published H200 run** of 2026-12-04. The ratios
+  between the sizes come from one job and do not depend on that; the speeds themselves should not
+  be mixed with those in `results/raw/h200/` (see "Checked first", 1).
+- **Against the expectations:** 73 of 77 ranges written down beforehand hold, among them all 13 of
+  part B. The 4 that do not are the same two on the A40 and the A100: 0.5B with one request at a time is a little faster than the
   range, and 1.5B answers more questions right than the range.
 
 ## Checked first
@@ -53,12 +63,21 @@ The checks the plan names (docs/PLAN_SIZE.md, "To check first when the results a
    is long prompts with 16 at once on the A100, where the three published repeats lie 3 % apart); 387 and 388 answers are right. At 4 bits the room is
    615,424 and 531,456 tokens, exactly as in `results/raw_compress/`, and every speed is
    within 1.3 % of that run.
-2. **Every server compiled its graph in the job.** All 14 servers; none found a graph from an
+   **On the H200 the room repeats and the speeds do not.** The room is 2,022,400 tokens, exactly as
+   in `results/raw/h200/`, and 387 answers are right, as there (1 letter differs). But every speed is
+   lower than in that run: by 5.8 % (short / 1), 6.1 % (short / 4), 5.4 % (short / 16), 4.8 % (short / 32), 1.7 % (short / 64), 4.8 % (long / 1), 1.1 % (long / 16). The
+   repeats within each run lie within 0.6 % of each other, so this is not scatter. Between the two
+   runs lie 20 days, a new driver (595.71.05 then, 595.112.13 now) and a new kernel; the
+   packages, the processor model and the partition are the same. The same driver change lies
+   between the published A40 and A100 runs and this module's, and moved those speeds by at most
+   2.9 %. Which of these, or which node, makes the difference on the H200 is not in the records:
+   one job each. The ratios below are between models of the same job.
+2. **Every server compiled its graph in the job.** All 17 servers; none found a graph from an
    earlier start. The rooms can be compared like for like.
 3. **The same work.** Every text was cut into the same number of tokens for all models of a job:
    610 texts (the 450 questions and the 160 prompts of the speed measurement), none cut
    differently, also not by the 4-bit models, which bring their own tokenizer files.
-4. **Nothing failed, one job per card.** 864 speed requests and 900 questions per model and card,
+4. **Nothing failed, one job per card and part.** 864 speed requests and 900 questions per model and card,
    no failed request, every speed request returned 128 output tokens. Each job was started once.
    **One model did not always answer in the form asked for:** 0.5B gave no letter in 116 of 450
    replies on the A40 and 115 on the A100 (see "Right answers" of part A). All other models gave a
@@ -66,11 +85,13 @@ The checks the plan names (docs/PLAN_SIZE.md, "To check first when the results a
 5. **How many long conversations fit** is in the tables below and in the reports. Where the room
    holds fewer than the 16 that the cell "long prompts, 16 at once" sends, the others wait their
    turn, and that cell measures a full card, not 16 at once. That is so for 14B at 16 bits
-   (8 on the A40, 4 on the A100) and for 32B at 4 bits (12 and 9).
+   (8 on the A40, 4 on the A100) and for 32B at 4 bits (12 and 9). On the H200 every
+   size holds more than 16: 80 for 14B, as worked out, and 38 for 32B, one fewer than the 39 worked
+   out.
 6. **Where the card was not the limit.** With the 0.5B model on the A100 the card was busy less
    than 90 % of the time in 2 cells (short / 32: 66.7 %; short / 64: 84.2 %). There something in
    front of the card holds the speed back, and the ratio says less about the size of the model.
-   They are marked * below. In every other cell of both parts the card was busy at least 90 %.
+   They are marked * below. In every other cell of all three parts the card was busy at least 90 %.
 7. **The same routine for the 4-bit weights on both cards:** the logs name `MarlinLinearKernel`
    for all three sizes.
 
@@ -159,6 +180,73 @@ where 0.5B gave no letter.
 The two small models do not answer the same way twice: 0.5B changed 14 and 9 letters between the
 two rounds, 1.5B 5 and 4, 7B 0 and 1, 14B none. Between the cards the first round differs in
 13 letters for 0.5B, 8 for 1.5B, 1 for 7B and none for 14B.
+
+## Part B: three sizes with 16-bit weights on an H200
+
+The 32B model at 16 bits is larger than an A40 or an A100 holds. 7B and 14B were measured again
+in the same job, so that the 32B numbers have a baseline from the same card and the same hour.
+
+### Memory
+
+| | 7B | 14B | 32B |
+|---|---|---|---|
+| Weights in memory, GiB | 14.29 | 27.57 | 61.04 |
+| H200: room for conversations, tokens | 2,022,400 | 515,584 | 248,832 |
+| H200: the same in GiB | 108.01 | 94.41 | 60.75 |
+| H200: long conversations at once | 316 | 80 | 38 |
+| H200: room worked out beforehand, tokens | 2,022,400 | 517,082 | 250,520 |
+
+The arithmetic is 0.3 % too high for 14B and 0.7 % too high for 32B: for 32B one long conversation
+fewer than worked out. The servers set 2.09 / 2.12 / 2.12 GiB of working memory aside.
+
+### Speed
+
+As a multiple of the 7B model of the same job. The card was busy at least 90 % of the time in
+every cell, and every size has room for the 16 long conversations of the last row.
+
+| Prompt / requests at once | 14B, H200 | 32B, H200 |
+|---|---|---|
+| short / 1 | 0.54 | 0.26 |
+| short / 4 | 0.54 | 0.26 |
+| short / 16 | 0.55 | 0.26 |
+| short / 32 | 0.53 | 0.25 |
+| short / 64 | 0.50 | 0.24 |
+| long / 1 | 0.52 | 0.26 |
+| long / 16 | 0.48 | 0.23 |
+
+The measured speeds (output tokens a second):
+
+| Prompt / requests at once | 7B, H200 | 14B, H200 | 32B, H200 |
+|---|---|---|---|
+| short / 1 | 207 | 112 | 55 |
+| short / 4 | 794 | 428 | 209 |
+| short / 16 | 2,791 | 1,536 | 738 |
+| short / 32 | 4,920 | 2,609 | 1,245 |
+| short / 64 | 7,856 | 3,924 | 1,901 |
+| long / 1 | 167 | 88 | 43 |
+| long / 16 | 664 | 320 | 153 |
+
+With 16 long prompts at once 14B writes at 0.48 of the 7B speed here, where the A40 and the A100 gave
+0.43 and 0.34: there the 14B model had no room for 16 long conversations and the others waited.
+
+### Right answers
+
+| Card | Model | Right of 450 | Easy | Medium | Hard | Replies that were not a letter | Right when asked again | Letters that changed by themselves |
+|---|---|---|---|---|---|---|---|---|
+| H200 | 7B | 387 | 143 | 131 | 113 | 0 | 388 | 1 |
+| H200 | 14B | 399 | 145 | 137 | 117 | 0 | 399 | 0 |
+| H200 | 32B | 414 | 149 | 140 | 125 | 0 | 414 | 0 |
+
+Two steps, each tested at 0.025:
+
+| Card | From | To | Right before | Right after | Lost | Gained | Net gain, points | Interval, points | p | Seen |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H200 | 7B | 14B | 387 | 399 | 16 | 28 | 2.7 | -0.7 to 6.0 | 0.096 | no |
+| H200 | 14B | 32B | 399 | 414 | 10 | 25 | 3.3 | 0.4 to 6.3 | 0.017 | yes |
+
+The step from 14B to 32B is seen at 16 bits as it was at 4 bits: 25 questions gained and 10 lost
+(32 and 7 at 4 bits). Its p of 0.017 is under the 0.025 used here, but not by much. The step from
+7B to 14B is not seen, for the third time.
 
 ## Part C: three sizes with 4-bit weights
 
@@ -276,6 +364,19 @@ Every range of the plans, and what was measured. Speeds are multiples of the 7B 
 | A | A100 | 14B | speed against 7B, short / 1 | 0.45 to 0.6 | 0.52 | as expected |
 | A | A100 | 14B | speed against 7B, short / 64 | 0.42 to 0.6 | 0.52 | as expected |
 | A | A100 | 14B | speed against 7B, long / 16 | 0.25 to 0.55 | 0.34 | as expected |
+| B | H200 | 7B | right answers | 384 to 390 | 387 | as expected |
+| B | H200 | 14B | weights in memory, GiB | 27.4 to 27.9 | 27.57 | as expected |
+| B | H200 | 14B | right answers | 390 to 415 | 399 | as expected |
+| B | H200 | 14B | room for conversations, tokens | 500,000 to 530,000 | 515,584 | as expected |
+| B | H200 | 14B | speed against 7B, short / 1 | 0.45 to 0.62 | 0.54 | as expected |
+| B | H200 | 14B | speed against 7B, short / 64 | 0.42 to 0.62 | 0.5 | as expected |
+| B | H200 | 14B | speed against 7B, long / 16 | 0.42 to 0.62 | 0.48 | as expected |
+| B | H200 | 32B | weights in memory, GiB | 60.9 to 61.5 | 61.04 | as expected |
+| B | H200 | 32B | right answers | 398 to 425 | 414 | as expected |
+| B | H200 | 32B | room for conversations, tokens | 238,000 to 258,000 | 248,832 | as expected |
+| B | H200 | 32B | speed against 7B, short / 1 | 0.2 to 0.32 | 0.26 | as expected |
+| B | H200 | 32B | speed against 7B, short / 64 | 0.18 to 0.3 | 0.24 | as expected |
+| B | H200 | 32B | speed against 7B, long / 16 | 0.18 to 0.3 | 0.23 | as expected |
 | C | A40 | 7B | right answers | 385 to 392 | 388 | as expected |
 | C | A40 | 14B | weights in memory, GiB | 9.2 to 9.6 | 9.38 | as expected |
 | C | A40 | 14B | right answers | 388 to 415 | 393 | as expected |
@@ -303,7 +404,7 @@ Every range of the plans, and what was measured. Speeds are multiples of the 7B 
 | C | A100 | 32B | speed against 7B, short / 64 | 0.17 to 0.3 | 0.25 | as expected |
 | C | A100 | 32B | speed against 7B, long / 16 | 0.12 to 0.3 | 0.22 | as expected |
 
-## Across the two parts: the same card, 16 bits against 4 bits
+## Across parts A and C: the same card, 16 bits against 4 bits
 
 **Not a comparison the plan made, and not within one job:** the two parts ran as separate jobs on
 the same kind of card, a few hours to a day apart. The 7B models of both jobs repeat the earlier
@@ -330,10 +431,34 @@ runs (see "Checked first"), which is the reason to set them side by side at all.
   that 450 questions show at the level used here, but more lost than gained, unlike the 7B model
   in the compression runs.
 
+## Across parts B and C: the 32B model at 16 bits and at 4 bits
+
+**Not a comparison the plan made, not within one job and not on one card:** 32B at 16 bits ran
+on the H200, 32B at 4 bits on the A40 and the A100, one to two days earlier. Only the answers
+can be set side by side; speed and room belong to the card.
+
+| 4 bit, on | Right, 4 bit | Right, 16 bit on the H200 | Right only at 4 bits | Right only at 16 bits | p | Letters that differ |
+|---|---|---|---|---|---|---|
+| A40 | 418 | 414 | 6 | 2 | 0.289 | 10 |
+| A100 | 418 | 414 | 6 | 2 | 0.289 | 10 |
+
+At 16 bits the 32B model answered 414 of the 450 questions right, at 4 bits 418: 6 questions were
+right only at 4 bits and 2 only at 16 bits. That is no difference that 450 questions show, in
+either direction. Part of it can come from the card and not from the weights: the same model
+with the same weights also changes a few letters from one card to another.
+
+| Model | Against | Letters that differ | Of them between right and wrong | Right on the H200 | Right on the other card |
+|---|---|---|---|---|---|
+| 7B | A40 | 4 | 2 | 387 | 387 |
+| 7B | A100 | 3 | 1 | 387 | 388 |
+| 14B | A40 | 2 | 1 | 399 | 400 |
+| 14B | A100 | 2 | 1 | 399 | 400 |
+
 ## Not shown by these records
 
-- The 32B model with 16-bit weights (part B). Without it the step from 14B to 32B is known at
-  4 bits only.
+- Why the 7B model is slower on the H200 than in the published run (see "Checked first", 1).
+- Speed and room of 16 bits against 4 bits for the 32B model on one card: the 16-bit weights fit
+  only on the H200, and the 4-bit weights were not run there.
 - One run per card and part. The repeats within a job lie close together; a second job was not
   run.
 - 450 questions do not separate 7B from 14B. A gain of up to 6.4 points at 16 bits is not
@@ -351,9 +476,21 @@ runs (see "Checked first"), which is the reason to set them side by side at all.
 |---|---|---|---|---|---|
 | A | A40 | 34 min 19 s | 0.29 SU | 0.4 SU | 1 SU |
 | A | A100 | 19 min 58 s | 0.33 SU | 0.5 SU | 1.25 SU |
+| B | H200, interactive partition | 13 min 46 s | 1.38 SU | 3.5 SU | 6 SU |
 | C | A40 | 42 min 17 s | 0.35 SU | 0.5 SU | 1 SU |
 | C | A100 | 24 min 19 s | 0.41 SU | 0.5 SU | 1.25 SU |
-| **Both parts** | | | **1.38 SU** | **1.9 SU** | **4.5 SU** |
+| **All three parts** | | | **2.75 SU** | **5.4 SU** | **10.5 SU** |
+
+Expected and limit of part B are those of the interactive partition, where a GPU hour costs
+6 SU. The job was first submitted to `gpuH200x8` (3 SU), waited there two days without starting
+and was cancelled at no charge.
+
+**The H200 job took 13 min 46 s where 35 minutes were expected, and nothing was left out:** every
+model has its 7 cells with 3 repeats, 864 speed requests and 900 questions. The three stages took
+131 / 225 / 428 s for 7B / 14B / 32B. Of that the servers needed 44 / 58 / 82 s to start; reading the weights
+took 9.9 / 23.6 / 43.1 s. The estimate was scaled from the 7B stage of the published H200 run, which
+took 428 s: it had 14 cells where a stage here has 7, and its server needed 212 s to start. On top
+came an allowance for reading larger weight files from shared storage, which was not needed.
 
 ## Files
 
@@ -361,5 +498,5 @@ runs (see "Checked first"), which is the reason to set them side by side at all.
 `samples.jsonl`, `quality.jsonl` and `quality_pass2.jsonl` (the two rounds of questions),
 `stage.json` and the server's log. In the logs the project directory is written `<root>`, the
 home directory `<home>` and the temporary directory `<tmp>`. The reports here were made with the
-program of this commit, which also counts the replies that were not a letter; every other figure
+program of this repository, which also counts the replies that were not a letter; every other figure
 is that of the reports the jobs wrote.

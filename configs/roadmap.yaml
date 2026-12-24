@@ -47,9 +47,9 @@ also_measured:
   - id: size
     title: Smaller and larger models
     scope: >-
-      One family of models in several sizes on two cards: how much memory each size needs, how
-      fast it writes and how many of the same 450 questions it answers right. Two of the three
-      planned parts are measured; the largest model with 16-bit weights is not. No page yet.
+      One family of models in several sizes: how much memory each size needs, how fast it writes
+      and how many of the same 450 questions it answers right. All three planned parts are
+      measured, the largest model with 16-bit weights on a card of its own. No page yet.
 also_planned:
   - Reinforcement learning workloads
   - More than one GPU at a time

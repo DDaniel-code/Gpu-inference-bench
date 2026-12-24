@@ -1,7 +1,7 @@
 #!/bin/bash
 # The size measurement on a Slurm cluster: one GPU, several sizes of one model family one after the
 # other (configs/plan_size*.yaml, docs/PLAN_SIZE.md). The parts size and size_4bit have run on an A40 and
-# an A100; size_h200 has not.
+# an A100, size_h200 on an H200.
 # Account, partition and time limit come from the command line, e.g.
 #
 #   export GPUBENCH_ROOT=/path/on/shared/storage      # holds src/ venv/ packs/ hf/ runs/

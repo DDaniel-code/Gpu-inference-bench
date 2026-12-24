@@ -1,0 +1,32 @@
+{
+ "gpu": "h200",
+ "model": "qwen2.5-32b",
+ "engine": "vllm",
+ "started_unix": 1798091716.5272129,
+ "repo": "Qwen/Qwen2.5-32B-Instruct",
+ "revision": "5ede1c97bbab6ce5cda5812749b4c0bdf79b18dd",
+ "license": "Apache-2.0",
+ "download_s": 0.6542055606842041,
+ "server_command": [
+  "<tmp>/gpubench-25616127/venv/bin/python",
+  "<tmp>/gpubench-25616127/venv/bin/vllm",
+  "serve",
+  "<model snapshot>",
+  "--served-model-name",
+  "qwen2.5-32b",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "60527",
+  "--max-model-len=10240",
+  "--dtype=bfloat16",
+  "--gpu-memory-utilization=0.90",
+  "--no-enable-prefix-caching",
+  "--generation-config=vllm",
+  "--seed=0"
+ ],
+ "startup_s": 82.0,
+ "server_stats": null,
+ "status": "ok",
+ "finished_unix": 1798092145.0241108
+}

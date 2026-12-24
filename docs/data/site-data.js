@@ -1781,11 +1781,10 @@ window.SITE_DATA = {
    {
     "id": "size",
     "title": "Smaller and larger models",
-    "scope": "One family of models in several sizes on two cards: how much memory each size needs, how fast it writes and how many of the same 450 questions it answers right. Two of the three planned parts are measured; the largest model with 16-bit weights is not. No page yet.",
+    "scope": "One family of models in several sizes: how much memory each size needs, how fast it writes and how many of the same 450 questions it answers right. All three planned parts are measured, the largest model with 16-bit weights on a card of its own. No page yet.",
     "facts": [
-     "2 GPUs; sizes in billion parameters (B): 0.5B, 1.5B, 7B and 14B with 16-bit weights; 7B, 14B and 32B with 4-bit weights",
-     "450 questions: more right answers from 0.5B to 1.5B (16 bit), 1.5B to 7B (16 bit), 14B to 32B (4 bit); no difference seen from 7B to 14B (16 bit), 7B to 14B (4 bit)",
-     "Not measured: 32B with 16-bit weights"
+     "Sizes in billion parameters (B): 0.5B, 1.5B, 7B and 14B with 16-bit weights on the A40 and the A100; 7B, 14B and 32B with 16-bit weights on the H200; 7B, 14B and 32B with 4-bit weights on the A40 and the A100",
+     "450 questions: more right answers from 0.5B to 1.5B (16 bit), 1.5B to 7B (16 bit), 14B to 32B (16 bit), 14B to 32B (4 bit); no difference seen from 7B to 14B (16 bit), 7B to 14B (4 bit)"
     ],
     "links": [
      {

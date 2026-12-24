@@ -27,11 +27,11 @@ Compression ([plan](docs/PLAN_COMPRESS.md)) is measured on two cards, one run ea
 with 8-bit and 4-bit weights against 16 bit, in memory, speed and right answers
 ([table and records](results/raw_compress/README.md),
 [explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html)). Model size
-([plan](docs/PLAN_SIZE.md)) is measured in two of its three parts, on two cards, one run each: the
-same family from 0.5 to 14 billion parameters with 16-bit weights, and from 7 to 32 billion with
-4-bit weights, in memory, speed and right answers ([table and records](results/raw_size/README.md)).
-The 32-billion model with 16-bit weights needs a larger card; that job is waiting and is not
-measured, and the module has no page yet. Planned: training from scratch, reinforcement learning
+([plan](docs/PLAN_SIZE.md)) is measured in all three of its parts, one run per card: the same
+family from 0.5 to 14 billion parameters with 16-bit weights and from 7 to 32 billion with 4-bit
+weights on two cards, and 7, 14 and 32 billion with 16-bit weights on a third, larger card, in
+memory, speed and right answers ([table and records](results/raw_size/README.md)). The module has
+no page yet. Planned: training from scratch, reinforcement learning
 workloads, more than one GPU at a time.
 
 The rest of this file is the technical report.
@@ -463,7 +463,7 @@ capacity/        promise.yaml (what a caller is promised), plan.py (which rates 
                  and once each on an A40 and an A100, see its README.md
 configs/         models.yaml (pinned models), pricing.yaml, plan_full.yaml, plan_smoke.yaml, plan_stub.yaml;
                  plan_compress.yaml and models_compress.yaml (the compression runs); plan_size.yaml,
-                 plan_size_h200.yaml, plan_size_4bit.yaml and models_size.yaml (the size runs; the H200 part is not run)
+                 plan_size_h200.yaml, plan_size_4bit.yaml and models_size.yaml (the size runs)
 data/            prompt corpus and the 450-question set, with sources and licences
 aws/             launch.sh and bootstrap.sh: run a plan on a self-terminating EC2 instance
 cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (see its README.md)

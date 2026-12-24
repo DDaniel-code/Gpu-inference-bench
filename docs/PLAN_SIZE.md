@@ -4,9 +4,8 @@
 when the model gets larger, how much more memory does it need, how much slower does it write, and how
 many more of the same 450 questions does it answer right? And which card holds which size?
 
-Status: parts A and C are measured on both cards, one run each (2026-12-22 and 2026-12-23, UTC).
-Part B, the 32B model at 16 bits on an H200, is submitted and waiting in the queue; it is not
-measured. The results, set against the expectations below, are in
+Status: all three parts are measured, one run per card: A and C on an A40 and an A100
+(2026-12-22 and 2026-12-23, UTC), B on an H200 (2026-12-24). The results, set against the expectations below, are in
 [results/raw_size/README.md](../results/raw_size/README.md). The rest of this file is the plan as it
 was written before the runs, when no part was approved; only this paragraph and the last section
 were added afterwards.
@@ -309,7 +308,7 @@ each, when a server is not ready after 30 minutes, or when a round of requests h
   measured for the 7B model.
 - Smaller cards. What the fit table says about the L4 and the A10G is arithmetic and is not tested.
 
-## What came of it (added 2026-12-23; part B is still to come)
+## What came of it (added 2026-12-23, part B on 2026-12-24)
 
 - All three parts were approved, with a limit of 50 SU for the module. The six models
   (128.48 GB) were downloaded at the pinned commits; every file has the size and the checksum
@@ -334,5 +333,21 @@ each, when a server is not ready after 30 minutes, or when a round of requests h
   separate jobs side by side and was not a comparison of the plan.
 - Part B is one job on an H200. It waited two days in `gpuH200x8` without starting and was moved
   on 2026-12-23 to `gpuH200x8-interactive`, where an hour costs twice as much and a job may run
-  for one hour at most. It has not started. Until it has run, the step from 14B to 32B is known
-  at 4 bits only.
+  for one hour at most. There it started after eight and a half hours and ran 13 min 46 s, 1.38 SU, where
+  35 minutes and 3.5 SU were expected: the servers started in 44 to 82 s, and the allowance for
+  reading large weight files from shared storage was not needed. Nothing was left out. With it
+  the module has cost 2.75 SU in five jobs.
+- Part B, right beforehand: all 13 ranges, among them 61.04 GiB of weights for 32B, room for
+  248,832 tokens, and 32B writing at about a quarter of the 7B speed (0.23 to 0.26). The
+  arithmetic promised 39 long conversations for 32B and the server gave 38.
+- Part B, the answers: 387 / 399 / 414 of 450 right for 7B / 14B / 32B. The step from 14B to 32B is
+  seen at 16 bits as at 4 bits (25 gained, 10 lost, p = 0.017 where 0.025 was the level); the step
+  from 7B to 14B is not, as on the other two cards.
+- Part B, not as hoped: the 7B model's speeds on the H200 are 1.1 to 6.1 % below the published
+  H200 run of 2026-12-04, though the room for conversations and the answers repeat it. A new
+  driver and a new kernel lie between the two runs; the same driver change moved the A40 and
+  A100 speeds by at most 2.9 %. The records do not say which is the cause. The ratios between the
+  sizes are within one job and do not depend on it.
+- Not a comparison of the plan, and across cards: 32B at 16 bits on the H200 answered 414
+  questions right, 32B at 4 bits on the A40 and the A100 418 (6 right only at 4 bits, 2 only at
+  16 bits, p = 0.289). No difference that 450 questions show.

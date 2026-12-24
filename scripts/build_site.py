@@ -53,13 +53,15 @@ def size_facts() -> tuple[list[str], list[dict]]:
     listed = yaml.safe_load((ROOT / "configs" / "models_size.yaml").read_text())["models"]
     label = lambda m: m.split("-")[1].upper()                                       # noqa: E731  qwen2.5-7b-gptq-int4 -> 7B
     reports = {p.parent: json.loads(p.read_text()) for p in sorted(raw.glob("*/*/report.json")) if (p.parent / "COMPLETE").exists()}
-    cards = sorted({r["gpu"] for r in reports.values()})
-    by_bits: dict[int, list[str]] = {}
+    # which sizes ran on which cards: one entry per plan, because not every size ran on every card
+    ran: dict[tuple[int, tuple[str, ...]], list[str]] = {}
     for r in reports.values():
-        for v in r["variants"]:
-            if v["status"] == "ok" and v["model"] not in by_bits.setdefault(v["bits"], []):
-                by_bits[v["bits"]].append(v["model"])
-    facts = [f"{len(cards)} GPUs; sizes in billion parameters (B): " + "; ".join(f"{', '.join(label(m) for m in ms[:-1])} and {label(ms[-1])} with {bits}-bit weights" for bits, ms in sorted(by_bits.items(), reverse=True))]
+        ms = tuple(v["model"] for v in r["variants"] if v["status"] == "ok")
+        ran.setdefault((r["variants"][0]["bits"], ms), []).append(r["gpu"])
+    both = lambda xs: (", ".join(xs[:-1]) + " and " + xs[-1]) if len(xs) > 1 else xs[0]   # noqa: E731
+    facts = ["Sizes in billion parameters (B): " + "; ".join(
+        f"{both([label(m) for m in ms])} with {bits}-bit weights on {both(['the ' + c.upper() for c in sorted(cards, key=lambda c: (len(c), c))])}"
+        for (bits, ms), cards in sorted(ran.items(), key=lambda kv: (-kv[0][0], len(kv[1]) == 1)))]
     # a step up in size that the questions showed on every card, and one they did not
     steps: dict[tuple[str, str, int], list[bool]] = {}
     for r in reports.values():

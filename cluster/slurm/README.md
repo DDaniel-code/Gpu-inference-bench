@@ -194,5 +194,6 @@ At the end it writes `report.md` and `report.json` next to the records
 (`python -m gpubench.size --run DIR` prints the same).
 
 Parts `size` and `size_4bit` ran once each on an A40 (34 and 42 minutes) and on an A100 (20 and
-24 minutes) on 2026-12-22 and 2026-12-23 (UTC): [records](../../results/raw_size/README.md). Part
-`size_h200` is submitted and has not run.
+24 minutes) on 2026-12-22 and 2026-12-23 (UTC), and part `size_h200` once on an H200 (14 minutes,
+in the interactive partition, where a job may run for one hour at most) on 2026-12-24:
+[records](../../results/raw_size/README.md).

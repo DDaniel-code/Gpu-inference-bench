@@ -313,36 +313,42 @@ def test_the_cost_table_adds_up():
 # ---------- nothing is claimed that is not there ----------
 
 RAW = ROOT / "results" / "raw_size"
-RUN = {"16bit": "core", "4bit": "4bit"}                                              # directory of the records -> part of the plan
+RUN = {"16bit": "core", "4bit": "4bit"}                                              # directory of the records -> part of the plan, on the A40 and the A100
 RUNS = [(d, card) for d in RUN for card in ("a40", "a100")]
-LABEL = {"a40": "A40", "a100": "A100"}
+H200 = ("16bit", "h200")                                                             # part B: one card, its own plan
+LABEL = {"a40": "A40", "a100": "A100", "h200": "H200"}
 
 
-def names(d: str) -> list[str]:
-    return sorted((s["model"] for s in PLANS[RUN[d]]["stages"]), key=lambda m: MODELS[m]["params_b"])
+def part(d: str, card: str) -> str:
+    return "h200" if card == "h200" else RUN[d]
+
+
+def names(d: str, card: str = "a40") -> list[str]:
+    return sorted((s["model"] for s in PLANS[part(d, card)]["stages"]), key=lambda m: MODELS[m]["params_b"])
 
 
 def test_measured_means_the_records_are_here():
-    """Parts A and C are called measured, and their records are complete. Part B is called waiting, and has no records."""
+    """All three parts are called measured, and their records are complete: five runs, and nothing else."""
     assert sorted(p.name for p in RAW.iterdir() if p.is_dir()) == sorted(RUN)
-    for d, card in RUNS:
-        assert sorted(p.name for p in (RAW / d).iterdir() if p.is_dir()) == ["a100", "a40"]      # no H200
+    assert {d: sorted(p.name for p in (RAW / d).iterdir() if p.is_dir()) for d in RUN} == {"16bit": ["a100", "a40", "h200"], "4bit": ["a100", "a40"]}
+    for d, card in RUNS + [H200]:
         assert (RAW / d / card / "COMPLETE").exists()
-        assert all((RAW / d / card / f"{m}__vllm" / "DONE").exists() for m in names(d))
-    assert not list(RAW.rglob("qwen2.5-32b__vllm"))                              # 32B at 16 bits is part B
-    assert "Status: parts A and C are measured on both cards" in DOC and "Part B" in DOC and "it is not\nmeasured" in DOC
+        assert sorted(p.name for p in (RAW / d / card).iterdir() if p.is_dir()) == sorted(f"{m}__vllm" for m in names(d, card))
+        assert all((RAW / d / card / f"{m}__vllm" / "DONE").exists() for m in names(d, card))
+    assert [p.parent.name for p in RAW.rglob("qwen2.5-32b__vllm")] == ["h200"]   # 32B at 16 bits fits on no other card here
+    assert "Status: all three parts are measured, one run per card" in DOC and "is not\nmeasured" not in DOC
     assert "## What came of it" in DOC and "Nothing has been downloaded" not in DOC
     row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B4 |"))
-    assert "parts A and C measured on two cards" in row and "part B" in row and "not measured" in row and "no page yet" in row
+    assert "measured in all three parts, one run per card" in row and "on an H200" in row and "not measured" not in row and "no page yet" in row
     assert "results/raw_size/README.md" in row and "PLAN_SIZE.md" in row
     readme = (ROOT / "README.md").read_text()
-    assert "measured in two of its three parts" in readme and "results/raw_size/README.md" in readme and "is not\nmeasured" in readme
+    assert "measured in all three of its parts, one run per card" in readme and "results/raw_size/README.md" in readme and "The module has\nno page yet" in readme
     text = (RAW / "README.md").read_text()
-    assert "Parts A and C are measured, one run per card" in text and "Part B is not\nmeasured" in text and "no page" in text
-    # the front page lists it below the four steps of the map, says what is missing, and there is no page of its own
+    assert "All three parts are measured, one run per card" in text and "five jobs" in text and "no page" in text
+    # the front page lists it below the four steps of the map, and there is no page of its own
     road = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
     assert "size" not in {s["id"] for s in road["stages"]} and [m["id"] for m in road["also_measured"]] == ["size"]
-    assert "No page yet" in road["also_measured"][0]["scope"] and "is not" in road["also_measured"][0]["scope"]
+    assert "No page yet" in road["also_measured"][0]["scope"] and "All three planned parts are measured" in road["also_measured"][0]["scope"]
     assert not any("maller and larger" in x for x in road["also_planned"])
     assert not (ROOT / "docs" / "size.html").exists()
     for page in ("index.html", "compress.html"):
@@ -351,7 +357,7 @@ def test_measured_means_the_records_are_here():
 
 @pytest.fixture(scope="module")
 def reports():
-    return {(d, card): size.report(RAW / d / card, PLANS[RUN[d]], MODELS) for d, card in RUNS}
+    return {(d, card): size.report(RAW / d / card, PLANS[part(d, card)], MODELS) for d, card in RUNS + [H200]}
 
 
 def test_the_stored_reports_are_what_the_program_makes_of_the_records(reports):
@@ -364,7 +370,7 @@ def test_the_checks_of_the_plan(reports):
     for (d, card), rep in reports.items():
         env = json.loads((RAW / d / card / "env.json").read_text())
         assert rep["complete"] and env["invocations"] == 1 and rep["gpu"] == card          # one job, started once
-        assert [v["model"] for v in rep["variants"]] == names(d)
+        assert [v["model"] for v in rep["variants"]] == names(d, card)
         for v in rep["variants"]:
             assert v["revision"] == MODELS[v["model"]]["revision"]
             assert v["graph"] == "compiled"                                         # every server compiled its graph in the job
@@ -379,7 +385,8 @@ def test_the_checks_of_the_plan(reports):
             assert all(s["repeats"] == 3 for s in v["cells"].values()) and len(v["cells"]) == 7
             idle = [cell for cell, s in v["cells"].items() if not s["card_busy"]]
             assert idle == (["short/32", "short/64"] if (v["model"], card) == ("qwen2.5-0.5b", "a100") else [])
-        assert [v["model"] for v in rep["variants"] if v["long_at_once"] < 16] == [{"16bit": "qwen2.5-14b", "4bit": "qwen2.5-32b-gptq-int4"}[d]]
+        # where 16 long conversations do not fit, the cell with 16 long prompts measures a full card; on the H200 every size has the room
+        assert [v["model"] for v in rep["variants"] if v["long_at_once"] < 16] == ([] if card == "h200" else [{"16bit": "qwen2.5-14b", "4bit": "qwen2.5-32b-gptq-int4"}[d]])
 
 
 def test_the_report_counts_replies_that_are_not_a_letter(reports):
@@ -393,6 +400,7 @@ def test_the_report_counts_replies_that_are_not_a_letter(reports):
         assert f"of the {450 - small['no_letter']} replies that were a letter, {small['right']} were right" in text
         assert all(v["no_letter"] == 0 for v in reports[("16bit", card)]["variants"][1:] + reports[("4bit", card)]["variants"])
         assert "were not a letter and count as wrong" not in size.markdown(reports[("4bit", card)])
+    assert all(v["no_letter"] == 0 for v in reports[H200]["variants"])
 
 
 def test_the_7b_model_repeats_the_earlier_runs(reports):
@@ -415,6 +423,32 @@ def test_the_7b_model_repeats_the_earlier_runs(reports):
                 before = json.loads((ROOT / "results" / "raw_compress" / card / "report.json").read_text())
                 assert now["cache_tokens"] == next(v["cache_tokens"] for v in before["variants"] if v["model"] == model)
     assert "within 1.3 % of the published one on the A40 and within 2.9 % on the A100" in text and "within 1.3 % of that run" in text
+
+
+def test_on_the_h200_the_7b_model_repeats_the_room_and_the_answers_but_not_the_speeds(reports):
+    """Against the published H200 run: the same room and the same count of right answers, every speed lower. The README says so and does not explain it away."""
+    import pandas as pd
+    table = pd.read_csv(ROOT / "results" / "summary" / "stages.csv")
+    room = int(table[(table.model == "qwen2.5-7b") & (table.engine == "vllm") & (table.gpu == "h200")]["kv_cache_tokens"].iloc[0])
+    now = reports[H200]["variants"][0]
+    assert now["model"] == "qwen2.5-7b" and now["cache_tokens"] == room == 2022400
+    earlier = ROOT / "results" / "raw" / "h200" / "qwen2.5-7b__vllm"
+    old = {}
+    for r in compress.jsonl(earlier / "repeats.jsonl"):
+        old.setdefault(f"{r['prompt']}/{r['concurrency']}", []).append(r["agg_output_tok_s"])
+    gaps = {cell: 100 * (1 - s["tok_s"] / (sum(old[cell]) / len(old[cell]))) for cell, s in now["cells"].items()}
+    assert all(1.0 < g < 6.2 for g in gaps.values()), gaps                           # slower in every cell, by more than the repeats differ
+    assert all(100 * (max(old[c]) / min(old[c]) - 1) < 0.6 and 100 * (s["high"] / s["low"] - 1) < 0.6 for c, s in now["cells"].items())
+    before = {r["id"]: r for r in compress.jsonl(earlier / "quality.jsonl")}
+    replies = compress.jsonl(RAW / "16bit" / "h200" / "qwen2.5-7b__vllm" / "quality.jsonl")
+    assert sum(bool(r["correct"]) for r in before.values()) == now["right"] and sum(before[r["id"]]["predicted"] != r["predicted"] for r in replies) == 1
+    drivers = [json.loads((d / "env.json").read_text())["gpu"]["driver_version"] for d in (ROOT / "results" / "raw" / "h200", RAW / "16bit" / "h200")]
+    assert drivers[0] != drivers[1]
+    text = (RAW / "README.md").read_text()
+    assert "**On the H200 the room repeats and the speeds do not.**" in text and f"a new driver ({drivers[0]} then, {drivers[1]} now)" in text
+    assert "lower than in that run: by " + ", ".join(f"{g:.1f} % ({cell.replace('/', ' / ')})" for cell, g in gaps.items()) in text
+    assert f"The 7B speeds on the H200 are {min(gaps.values()):.1f} to {max(gaps.values()):.1f} % below the published H200 run" in text
+    assert "is not in the records" in text and "Why the 7B model is slower on the H200 than in the published run" in text
 
 
 def test_the_readme_of_the_records_quotes_the_reports(reports):
@@ -451,6 +485,31 @@ def test_the_readme_of_the_records_quotes_the_reports(reports):
             ratios = [f"{by[(d, card)][m]['cells'][cell]['ratio']:.2f}" + ("" if by[(d, card)][m]["cells"][cell]["card_busy"] else " *") for m in others for card in ("a40", "a100")]
             speeds = [f"{by[(d, card)][m]['cells'][cell]['tok_s']:,.0f}" for card in ("a40", "a100") for m in ms]
             assert f"| {prompt} / {users} | {' | '.join(ratios)} |" in text and f"| {prompt} / {users} | {' | '.join(speeds)} |" in text
+    # part B: one card, so its tables have one column per model
+    ms, b = names(*H200), by[H200]
+    assert all(e["as_expected"] for m in ms for e in b[m]["expected"]) and sum(len(b[m]["expected"]) for m in ms) == 13
+    total += 13
+    for what, cell in (("room for conversations, tokens", lambda m: f"{b[m]['cache_tokens']:,}"), ("the same in GiB", lambda m: str(b[m]["cache_gib"])),
+                       ("long conversations at once", lambda m: str(b[m]["long_at_once"])), ("room worked out beforehand, tokens", lambda m: f"{fit[m]['h200']['tokens']:,}")):
+        assert f"| H200: {what} | " + " | ".join(cell(m) for m in ms) + " |" in text
+    assert "| Weights in memory, GiB | " + " | ".join(str(b[m]["weights_gib"]) for m in ms) + " |" in text
+    assert [b[m]["long_at_once"] for m in ms] == [316, 80, 38] and [fit[m]["h200"]["long_at_once"] for m in ms] == [316, 80, 39]
+    assert "38 for 32B, one fewer than the 39 worked\n   out" in text
+    for m in ms:
+        tiers = {}
+        for r in compress.jsonl(RAW / "16bit" / "h200" / f"{m}__vllm" / "quality.jsonl"):
+            tiers[r["tier"]] = tiers.get(r["tier"], 0) + bool(r["correct"])
+        assert (f"| H200 | {short(m)} | {b[m]['right']} | {tiers['easy']} | {tiers['medium']} | {tiers['hard']} | 0 | "
+                f"{b[m]['changed_by_itself']['correct_after']} | {b[m]['changed_by_itself']['letter_changed']} |") in text
+    for s in reports[H200]["steps"]:
+        lo, hi = (100 * x for x in s["interval"])
+        assert (f"| H200 | {short(s['from'])} | {short(s['to'])} | {s['correct_before']} | {s['correct_after']} | {s['lost']} | {s['gained']} | "
+                f"{100 * s['net_gained'] / s['questions']:.1f} | {lo:.1f} to {hi:.1f} | {s['p']:.3f} | {'yes' if s['seen'] else 'no'} |") in text
+    assert [s["seen"] for s in reports[H200]["steps"]] == [False, True]             # 7B to 14B is not seen here either; 14B to 32B is
+    for cell in b[ms[0]]["cells"]:
+        prompt, users = cell.split("/")
+        assert f"| {prompt} / {users} | {b[ms[1]]['cells'][cell]['ratio']:.2f} | {b[ms[2]]['cells'][cell]['ratio']:.2f} |" in text
+        assert f"| {prompt} / {users} | " + " | ".join(f"{b[m]['cells'][cell]['tok_s']:,.0f}" for m in ms) + " |" in text
     assert f"{total - missed} of {total} ranges written down beforehand hold" in text and text.count("**not as expected**") == missed == 4
     assert text.count("| as expected |") == total - missed
     # which steps 450 questions show: the same on both cards
@@ -474,6 +533,47 @@ def test_the_readme_s_comparison_across_the_parts(reports):
                     f"{sp[0]:.2f} | {sp[1]:.2f} | {sp[2]:.2f} | {a['cache_tokens']:,} | {b['cache_tokens']:,} |") in text
 
 
+def test_the_readme_s_comparison_of_32b_at_16_bits_and_at_4_bits(reports):
+    """Across cards and jobs: the README says so, and compares the answers only."""
+    text = (RAW / "README.md").read_text()
+    assert "**Not a comparison the plan made, not within one job and not on one card:**" in text and "Only the answers\ncan be set side by side" in text
+    big = compress.jsonl(RAW / "16bit" / "h200" / "qwen2.5-32b__vllm" / "quality.jsonl")
+    for card in ("a40", "a100"):
+        small = compress.jsonl(RAW / "4bit" / card / "qwen2.5-32b-gptq-int4__vllm" / "quality.jsonl")
+        p = compress.pair(small, big, 0.025)
+        letters = sum(x["predicted"] != y["predicted"] for x, y in zip(sorted(small, key=lambda r: r["id"]), sorted(big, key=lambda r: r["id"])))
+        assert not p["seen"] and p["p"] > 0.025
+        assert f"| {LABEL[card]} | {p['correct_before']} | {p['correct_after']} | {p['lost']} | {p['gained']} | {p['p']:.3f} | {letters} |" in text
+    # the same model on another card also changes a few letters
+    for m in ("qwen2.5-7b", "qwen2.5-14b"):
+        here = {r["id"]: r for r in compress.jsonl(RAW / "16bit" / "h200" / f"{m}__vllm" / "quality.jsonl")}
+        for card in ("a40", "a100"):
+            there = {r["id"]: r for r in compress.jsonl(RAW / "16bit" / card / f"{m}__vllm" / "quality.jsonl")}
+            differ = [i for i in here if here[i]["predicted"] != there[i]["predicted"]]
+            flipped = sum(bool(here[i]["correct"]) != bool(there[i]["correct"]) for i in differ)
+            right = [sum(bool(r["correct"]) for r in x.values()) for x in (here, there)]
+            assert 0 < len(differ) <= 4
+            assert f"| {m.split('-')[1].upper()} | {LABEL[card]} | {len(differ)} | {flipped} | {right[0]} | {right[1]} |" in text
+
+
+def test_the_cost_of_the_h200_job_and_why_it_was_short(reports):
+    """13 min 46 s where 35 were expected: every stage is complete, and the starts were short."""
+    text = (RAW / "README.md").read_text()
+    charged = 6.0 * (13 * 60 + 46) / 3600                                          # the interactive partition charges 6 SU a GPU hour
+    assert f"| B | H200, interactive partition | 13 min 46 s | {charged:.2f} SU | 3.5 SU | 6 SU |" in text
+    assert "| **All three parts** | | | **2.75 SU** | **5.4 SU** | **10.5 SU** |" in text
+    took, starts = [], []
+    for m in names(*H200):
+        stage = json.loads((RAW / "16bit" / "h200" / f"{m}__vllm" / "stage.json").read_text())
+        assert stage["status"] == "ok"
+        took.append(stage["finished_unix"] - stage["started_unix"])
+        starts.append(stage["startup_s"])
+        assert len(compress.jsonl(RAW / "16bit" / "h200" / f"{m}__vllm" / "repeats.jsonl")) == 21      # 7 cells, 3 repeats
+    assert sum(took) < 13 * 60 + 46
+    assert "The three stages took\n" + " / ".join(f"{t:.0f}" for t in took) + " s" in text and " / ".join(f"{s:.0f}" for s in starts) + " s to start" in text
+    assert "nothing was left out" in text
+
+
 def test_published_records_name_no_user_and_no_site_path():
     words = re.compile("|".join(["/proj" + "ects/", "/work" + "/hdd", "/" + "u/", "/t" + "mp/", "/Use" + "rs/", r"\bgpu[a-e][0-9]{2,3}\b", "@gm" + "ail", "dt-" + "login"]))
     seen = 0
@@ -482,7 +582,7 @@ def test_published_records_name_no_user_and_no_site_path():
             text = (gzip.open(path, "rt", errors="replace") if path.suffix == ".gz" else path.open(errors="replace")).read()
             assert not words.search(text), path
             seen += 1
-    assert seen > 150
+    assert seen > 190
     assert not list(RAW.rglob("slurm-*"))                                          # the job logs stay on the cluster
 
 
