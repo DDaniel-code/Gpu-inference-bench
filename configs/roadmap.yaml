@@ -49,7 +49,7 @@ also_measured:
     scope: >-
       One family of models in several sizes: how much memory each size needs, how fast it writes
       and how many of the same 450 questions it answers right. All three planned parts are
-      measured, the largest model with 16-bit weights on a card of its own. No page yet.
+      measured, the largest model with 16-bit weights on a card of its own.
 also_planned:
   - Reinforcement learning workloads
   - More than one GPU at a time

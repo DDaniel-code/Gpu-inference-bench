@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A smaller or a larger model | gpu-inference-bench</title>
+<meta name="description" content="One family of language models in five sizes on three GPUs: how much memory each size needs, how fast it writes, how many of the same questions it answers right, and which card holds which size.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="page-head" data-chrome>
+  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · choosing a model: how large?</p>
+  <h1>A smaller or a larger model</h1>
+  <p class="lede">The same maker publishes one model in several sizes. A larger one has more
+    numbers in it: it needs more of the card's <b>memory</b>, writes more <b>slowly</b>, and is
+    meant to <b>answer better</b>. Here one family of models answered in five sizes on three
+    cards: what each step up costs, what it gains, and which card holds which size.
+    <b>One family of models, one run on each card.</b></p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#idea">The sizes</a>
+    <a href="#fit">What fits where</a>
+    <a href="#speed">Speed</a>
+    <a href="#answers">Answers</a>
+    <a href="#across">Fewer bits or smaller</a>
+    <a href="#expected">What was expected</a>
+    <a href="#open">What is not shown</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="idea" class="panel" aria-labelledby="idea-h">
+  <p class="step">1 · The idea</p>
+  <h2 id="idea-h">One family, five sizes</h2>
+  <p class="finding" id="idea-finding"></p>
+  <p class="how">A language model is a very long list of numbers, called parameters. The size of a
+    model is how many it has, counted in billions and written with a B. More parameters can hold
+    more knowledge, but every one of them has to sit in the card's memory and be read for every
+    word the model writes. The table says what one step up in size did here.</p>
+  <div class="table-wrap"><table id="ladder-table"></table></div>
+  <p class="caption" id="ladder-caption"></p>
+
+  <h3 class="size-sub">Three comparisons, kept apart</h3>
+  <p class="how">The sizes did not all run in one place. They ran as three separate comparisons,
+    and every speed on this page is measured against the middle size of the same job, on the same
+    card and in the same hour. Numbers from different comparisons are only set side by side where
+    the page says so.</p>
+  <div class="table-wrap"><table id="parts-table"></table></div>
+  <p class="caption" id="idea-caption"></p>
+</section>
+
+<section id="fit" class="panel" aria-labelledby="fit-h">
+  <p class="step">2 · Memory</p>
+  <h2 id="fit-h">Which card holds which size</h2>
+  <p class="finding" id="fit-finding"></p>
+  <p class="how">Each bar is one card's whole memory while a model is being served. The grey part
+    is the model. The blue part is the room for conversations: the server keeps there what it has
+    read of every conversation it is answering. A larger model leaves less of it, and each token
+    of a conversation also takes more room in a larger model. So the number to read is how many
+    long conversations fit at once.</p>
+
+  <div class="controls">
+    <span class="field-label" id="fit-pick-label">Card</span>
+    <div class="seg wrap" id="fit-pick" role="group" aria-labelledby="fit-pick-label"></div>
+  </div>
+  <div class="legend" id="fit-legend"></div>
+  <div class="mem-bars" id="fit-bars"></div>
+
+  <p class="caption" id="fit-caption"></p>
+  <details class="table-view">
+    <summary>Show the memory of every size and card as a table</summary>
+    <div class="table-wrap"><table id="fit-table"></table></div>
+  </details>
+</section>
+
+<section id="speed" class="panel" aria-labelledby="speed-h">
+  <p class="step">3 · Speed</p>
+  <h2 id="speed-h">Twice the size, half the speed</h2>
+  <p class="finding" id="speed-finding"></p>
+  <p class="how">Each bar says how fast a size wrote, compared with the middle size doing the same
+    work in the same job. A bar that ends on the dashed line would be just as fast. The larger
+    sizes come first, because for them the picture is simple.</p>
+
+  <div class="controls">
+    <span class="field-label" id="speed-pick-label">Card and weights</span>
+    <div class="seg wrap" id="speed-pick" role="group" aria-labelledby="speed-pick-label"></div>
+  </div>
+  <div class="tune cmp size-chart" id="speed-chart"></div>
+  <p class="caption" id="speed-caption"></p>
+
+  <h3 class="size-sub">The smaller sizes: faster, but not by as much as they are smaller</h3>
+  <p class="how" id="small-how"></p>
+  <div class="controls">
+    <span class="field-label" id="small-pick-label">Card</span>
+    <div class="seg wrap" id="small-pick" role="group" aria-labelledby="small-pick-label"></div>
+  </div>
+  <div class="legend" id="small-legend"></div>
+  <div class="tune cmp size-chart" id="small-chart"></div>
+  <p class="caption" id="small-caption"></p>
+
+  <details class="table-view">
+    <summary>Show the measured speeds as a table</summary>
+    <div class="table-wrap"><table id="speed-table"></table></div>
+  </details>
+</section>
+
+<section id="answers" class="panel" aria-labelledby="answers-h">
+  <p class="step">4 · Answers</p>
+  <h2 id="answers-h">Does a larger model answer better?</h2>
+  <p class="finding" id="answers-finding"></p>
+  <p class="how">Every size answered the same multiple-choice questions, and an answer is one
+    letter. A bar counts the questions a size got right. To tell whether one size is better than
+    the next, the two are compared question by question: what counts is how many questions only
+    the larger one got right, against how many only the smaller one did.</p>
+  <p class="size-note" id="answers-letter"></p>
+
+  <div class="controls">
+    <span class="field-label" id="answers-pick-label">Card and weights</span>
+    <div class="seg wrap" id="answers-pick" role="group" aria-labelledby="answers-pick-label"></div>
+  </div>
+  <div class="legend" id="answers-legend"></div>
+  <div class="tune cmp size-chart" id="answers-chart"></div>
+
+  <h3 class="size-sub">Every step from one size to the next, on every card</h3>
+  <p class="how">"No difference seen" does not mean that there is none. It means that this many
+    questions could not tell the gain from chance. The last column says how large a gain would
+    most likely have shown.</p>
+  <div class="table-wrap"><table id="steps-table"></table></div>
+  <p class="caption" id="answers-caption"></p>
+</section>
+
+<section id="across" class="panel" aria-labelledby="across-h">
+  <p class="step">5 · For reference only</p>
+  <h2 id="across-h">Fewer bits, or a smaller model?</h2>
+  <p class="finding" id="across-finding"></p>
+  <p class="how"><b>The plan did not make these comparisons, and none of them was made inside one
+    job.</b> Each sets two separate jobs side by side, and the second kind also two different
+    cards. They are here because the question is a natural one: when a model does not fit, is it
+    better to store it with fewer bits or to take the next smaller size? Read them as a pointer
+    to what could be measured properly, not as a result.</p>
+  <div class="table-wrap"><table id="across-table"></table></div>
+  <p class="caption" id="across-caption"></p>
+</section>
+
+<section id="expected" class="panel" aria-labelledby="expected-h">
+  <p class="step">6 · Before and after</p>
+  <h2 id="expected-h">What was expected, and what came</h2>
+  <p class="finding" id="expected-finding"></p>
+  <p class="how">Before the runs, a range was written down for every result that mattered, so
+    that a surprise could not be explained away afterwards. These are the ranges that did not
+    hold.</p>
+  <div class="table-wrap"><table id="missed-table"></table></div>
+  <ul class="plain cmp-notes" id="expected-notes"></ul>
+  <details class="table-view">
+    <summary>Show every range and what was measured</summary>
+    <div class="table-wrap"><table id="ranges-table"></table></div>
+  </details>
+  <p class="caption" id="expected-caption"></p>
+</section>
+
+<section id="open" class="panel" aria-labelledby="open-h">
+  <p class="step">7 · Honesty</p>
+  <h2 id="open-h">What this does not show</h2>
+  <ul class="plain" id="open-list">
+    <li><b>Each card was measured once.</b> There is no second day, so nothing here says how much
+      the numbers move from one run to the next. Inside a run, the timed repeats agreed closely.</li>
+    <li><b>One family of models, one serving program.</b> Another family can gain more or less
+      from the same step up in size, and nothing here says it would not.</li>
+    <li><b>Only questions with a letter as the answer.</b> A larger model may write better long
+      answers without choosing more right letters, or the other way round. Written answers were
+      not judged.</li>
+    <li id="open-step"></li>
+    <li id="open-letter"></li>
+    <li id="open-left"></li>
+    <li id="open-old"></li>
+    <li id="open-full"></li>
+    <li><b>Waiting times.</b> Speed here is how much text leaves the card with a fixed number of
+      requests kept open. How long somebody waits when requests arrive at random was measured for
+      the middle size on <a href="capacity.html">another page</a>, not for the others.</li>
+    <li><b>Money.</b> The cards sit in a shared research cluster, and this project has no hourly
+      price for the largest of them. So this page does not say what a larger model costs in
+      rent.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="page-foot" data-chrome>
+  <p>Built from the size records in
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
+    <code>scripts/build_size.py</code>. The comparing program is <code>gpubench/size.py</code>;
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_SIZE.md">the plan written before the runs</a>;
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md">the records, with every result set against the plan</a>.
+    The other way to make a model fit: <a href="compress.html">the same model with fewer bits</a>.
+    Back to <a href="index.html">how much the GPU matters</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data/size-data.js"></script>
+<script src="assets/size.js"></script>
+</body>
+</html>

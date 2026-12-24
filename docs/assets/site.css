@@ -453,3 +453,26 @@ table.pick tr.fail td { color: var(--ink2); }
 }
 #expected-table th:nth-child(2), #expected-table td:nth-child(2) { text-align: left; white-space: normal; }
 #expected-table th:last-child, #expected-table td:last-child { text-align: left; }
+
+/* ---------- size.html: one family in five sizes (uses the .mem-row and .tune rows) ---------- */
+.size-sub { margin: 30px 0 8px; font-size: 17px; }
+.size-note { margin: 0 0 20px; max-width: 74ch; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-wash); border-radius: 0 8px 8px 0; }
+.size-note b { color: var(--ink); }
+.size-users { display: block; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.size-chart .tune-sub { white-space: nowrap; }
+.size-sw-idle { background: repeating-linear-gradient(135deg, var(--ink2) 0 2px, transparent 2px 6px); border: 1px solid var(--ink2); }
+.size-sw-none { background: var(--track); border: 1px solid var(--base); }
+.tune-bar.size-gap { margin-left: 2px; }
+.size-nofit .tune-none { padding-left: 0; font-size: 14px; }
+#fit-bars .caption { margin-top: 12px; }
+#ladder-table td:last-child, #ladder-table th:last-child, #parts-table td, #parts-table th { text-align: left; }
+#steps-table td:nth-child(-n+4), #steps-table th:nth-child(-n+4) { text-align: left; }
+#steps-table th, #steps-table td, #across-table th, #across-table td { padding-left: 7px; padding-right: 7px; }
+#across-table td:nth-child(-n+4), #across-table th:nth-child(-n+4) { text-align: left; }
+#missed-table th:nth-child(-n+4), #missed-table td:nth-child(-n+4), #missed-table td:last-child,
+#ranges-table th:nth-child(-n+4), #ranges-table td:nth-child(-n+4), #ranges-table td:last-child { text-align: left; }
+@media (max-width: 760px) {
+  .size-chart .tune-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .size-users { display: inline; margin-left: 8px; }
+  .size-nofit .tune-none { grid-column: 1 / -1; }
+}

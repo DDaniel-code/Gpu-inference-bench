@@ -58,14 +58,14 @@ After A5 the choice was between A8 (capacity planning) and B2 (fine-tuning): B2 
 The [map on the front page](https://ddaniel-code.github.io/Gpu-inference-bench/#map) shows these
 as four steps; a step lights up when its results are in the repository
 (`configs/roadmap.yaml`). Model size is not one of the four steps; the map lists it below them, as
-"also measured".
+"also measured", with a link to its page.
 
 | # | Module | Status | Where |
 |---|---|---|---|
 | B1 | **Serve**: speed, waiting time, memory and cost per token for 7B-8B models on six GPUs, two serving engines | measured | [README](../README.md), [plan](PLAN.md) |
 | B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on all three cards, one run each, and published as a page; the comparison with serving is not made | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html) |
 | B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | measured on two cards (A40, A100), one run each, one way of compressing (GPTQ), and published as a page | [plan](PLAN_COMPRESS.md), [records](../results/raw_compress/README.md), `gpubench/compress.py`, `configs/plan_compress.yaml`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html) |
-| B4 | **Model size**: the same family from 0.5 to 32 billion parameters: which card holds which size, memory, speed, right answers | measured in all three parts, one run per card: 0.5B to 14B with 16-bit weights and 7B to 32B with 4-bit weights on an A40 and an A100, and 7B, 14B and 32B with 16-bit weights on an H200; no page yet | [plan](PLAN_SIZE.md), [records](../results/raw_size/README.md), `gpubench/size.py`, `configs/plan_size.yaml` |
+| B4 | **Model size**: the same family from 0.5 to 32 billion parameters: which card holds which size, memory, speed, right answers | measured in all three parts, one run per card: 0.5B to 14B with 16-bit weights and 7B to 32B with 4-bit weights on an A40 and an A100, and 7B, 14B and 32B with 16-bit weights on an H200; published as a [page](https://ddaniel-code.github.io/Gpu-inference-bench/size.html) | [plan](PLAN_SIZE.md), [records](../results/raw_size/README.md), `gpubench/size.py`, `configs/plan_size.yaml` |
 | B5 | **Train from scratch**: a small GPT, timed on each card | planned | |
 | B6 | **Reinforcement learning workloads** | planned | |
 | B7 | **More than one GPU at a time** | planned | |
@@ -80,7 +80,7 @@ as four steps; a step lights up when its results are in the repository
 | [Teaching a finished model something new](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html): three ways of fine-tuning, what fits on which card, how fast it trains | published, from measured data; one run per card, and it says that only the cost of a step was measured |
 | [How many GPUs does a promise need?](https://ddaniel-code.github.io/Gpu-inference-bench/capacity.html): a promise about waiting time, the load at which one card breaks it, a slider for the number of cards, why peak speed is the wrong number to divide by | published, from measured data on an A40 and an A100; one run per step, and it says that the number of cards is arithmetic, not a measurement of several cards |
 | [The same model with fewer bits](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html): three sizes of one model, where the saved memory goes, when it writes faster, whether the answers get worse, and what was expected beforehand | published, from measured data on an A40 and an A100; one run per card and one way of compressing, and it says that no loss of right answers is not the same as no change |
-| Model size: which card holds which size, and what a larger model costs and gains | not made. The records are in [results/raw_size/](../results/raw_size/README.md) |
+| [A smaller or a larger model](https://ddaniel-code.github.io/Gpu-inference-bench/size.html): one family in five sizes, which card holds which size, how much slower a larger one writes, whether it answers more questions right, and what was expected beforehand | published, from measured data on an A40, an A100 and an H200; one run per card, one family of models, and it says which comparisons were not planned |
 | Open-loop load: what a queue looks like when requests do not wait for the server | planned, with A5's data |
 | One page for each new module in line B | with the module |
 

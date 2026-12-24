@@ -12,8 +12,8 @@ by `python -m gpubench.size --run results/raw_size/<part>/<card> --plan configs/
 | `16bit/h200/` | B | 7B, 14B, 32B with 16-bit weights | `configs/plan_size_h200.yaml` | H200 (141 GB) |
 | `4bit/` | C | 7B, 14B, 32B with the maker's 4-bit GPTQ weights | `configs/plan_size_4bit.yaml` | A40, A100 |
 
-**All three parts are measured, one run per card (2026-12-22 to 2026-12-24, UTC): five jobs.** There
-is no page about them yet.
+**All three parts are measured, one run per card (2026-12-22 to 2026-12-24, UTC): five jobs.** They
+are explained as a page: [a smaller or a larger model](https://ddaniel-code.github.io/Gpu-inference-bench/size.html).
 
 Memory is in GiB (2^30 bytes), as the server's log states it. "Long conversation" means
 6,400 tokens, the long prompt of the speed measurement with its answer.

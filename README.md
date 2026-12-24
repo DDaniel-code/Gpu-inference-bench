@@ -30,8 +30,8 @@ with 8-bit and 4-bit weights against 16 bit, in memory, speed and right answers
 ([plan](docs/PLAN_SIZE.md)) is measured in all three of its parts, one run per card: the same
 family from 0.5 to 14 billion parameters with 16-bit weights and from 7 to 32 billion with 4-bit
 weights on two cards, and 7, 14 and 32 billion with 16-bit weights on a third, larger card, in
-memory, speed and right answers ([table and records](results/raw_size/README.md)). The module has
-no page yet. Planned: training from scratch, reinforcement learning
+memory, speed and right answers ([table and records](results/raw_size/README.md),
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/size.html)). Planned: training from scratch, reinforcement learning
 workloads, more than one GPU at a time.
 
 The rest of this file is the technical report.
@@ -494,8 +494,8 @@ tests/           harness tests that need no GPU
 docs/            the explanation page (index.html, assets/, data/ generated from results/summary/);
                  watch.html (a recorded stall and the alert rules), drills.html (the fault drills),
                  tune.html (fine-tuning: what fits on which card and how fast), capacity.html (how
-                 many cards a promise about waiting time needs) and compress.html (the same model with
-                 fewer bits);
+                 many cards a promise about waiting time needs), compress.html (the same model with
+                 fewer bits) and size.html (the same family in five sizes);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
@@ -546,6 +546,7 @@ python scripts/build_drills.py          # data of docs/drills.html: the fault dr
 python scripts/build_tune.py            # data of docs/tune.html: the fine-tuning records
 python scripts/build_capacity.py        # data of docs/capacity.html: the capacity sweeps
 python scripts/build_compress.py        # data of docs/compress.html: the compression records
+python scripts/build_size.py            # data of docs/size.html: the size records
 ```
 
 Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the

@@ -76,7 +76,8 @@ def size_facts() -> tuple[list[str], list[dict]]:
                      if not any((d / f"{m}__vllm" / "DONE").exists() for d in reports))
     if missing:
         facts.append("Not measured: " + ", ".join(missing))
-    return facts, [{"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md"}]
+    return facts, [{"text": "See what a larger model costs and gains", "href": "size.html"},
+                   {"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md"}]
 
 
 def compress_facts() -> tuple[list[str], list[dict]]:

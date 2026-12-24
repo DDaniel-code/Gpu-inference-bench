@@ -97,8 +97,9 @@ def test_the_map_s_lines_about_model_size_come_from_the_records(published):
             assert f"{label(s['from'])} to {label(s['to'])} ({bits} bit)" in (shown if s["seen"] else hidden)
     # every size of the plans has records, so the map names nothing as missing
     assert len(item["facts"]) == 2 and (raw / "16bit" / "h200" / "qwen2.5-32b__vllm" / "DONE").exists()
-    assert [l["href"].rsplit("/", 3)[1:] for l in item["links"]] == [["results", "raw_size", "README.md"]]
-    assert "No page yet" in item["scope"] and not (ROOT / "docs" / "size.html").exists()
+    assert item["links"][0]["href"] == "size.html" and (ROOT / "docs" / "size.html").exists()
+    assert [l["href"].rsplit("/", 3)[1:] for l in item["links"][1:]] == [["results", "raw_size", "README.md"]]
+    assert "No page yet" not in item["scope"]
     assert not any("maller and larger" in x for x in published["roadmap"]["also_planned"])
     script = (ROOT / "docs" / "assets" / "site.js").read_text()
     assert "also_measured" in script and "m.facts.forEach" in script

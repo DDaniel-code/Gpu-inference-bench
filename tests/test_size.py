@@ -339,20 +339,18 @@ def test_measured_means_the_records_are_here():
     assert "Status: all three parts are measured, one run per card" in DOC and "is not\nmeasured" not in DOC
     assert "## What came of it" in DOC and "Nothing has been downloaded" not in DOC
     row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B4 |"))
-    assert "measured in all three parts, one run per card" in row and "on an H200" in row and "not measured" not in row and "no page yet" in row
+    assert "measured in all three parts, one run per card" in row and "on an H200" in row and "not measured" not in row and "size.html" in row and "no page yet" not in row
     assert "results/raw_size/README.md" in row and "PLAN_SIZE.md" in row
     readme = (ROOT / "README.md").read_text()
-    assert "measured in all three of its parts, one run per card" in readme and "results/raw_size/README.md" in readme and "The module has\nno page yet" in readme
+    assert "measured in all three of its parts, one run per card" in readme and "results/raw_size/README.md" in readme and "Gpu-inference-bench/size.html" in readme and "no page yet" not in readme
     text = (RAW / "README.md").read_text()
-    assert "All three parts are measured, one run per card" in text and "five jobs" in text and "no page" in text
-    # the front page lists it below the four steps of the map, and there is no page of its own
+    assert "All three parts are measured, one run per card" in text and "five jobs" in text and "Gpu-inference-bench/size.html" in text
+    # the front page lists it below the four steps of the map and links to its page (tests/test_size_page.py)
     road = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
     assert "size" not in {s["id"] for s in road["stages"]} and [m["id"] for m in road["also_measured"]] == ["size"]
-    assert "No page yet" in road["also_measured"][0]["scope"] and "All three planned parts are measured" in road["also_measured"][0]["scope"]
+    assert "No page yet" not in road["also_measured"][0]["scope"] and "All three planned parts are measured" in road["also_measured"][0]["scope"]
     assert not any("maller and larger" in x for x in road["also_planned"])
-    assert not (ROOT / "docs" / "size.html").exists()
-    for page in ("index.html", "compress.html"):
-        assert "size.html" not in (ROOT / "docs" / page).read_text()
+    assert (ROOT / "docs" / "size.html").exists()
 
 
 @pytest.fixture(scope="module")
