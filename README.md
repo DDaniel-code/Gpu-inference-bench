@@ -447,8 +447,8 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  stalls.py (finds stalls with an idle GPU in recorded runs), compress.py (compares the same
                  model in 16, 8 and 4 bits; run once each on an A40 and an A100), size.py (compares sizes of one
                  model family, and works out which card holds which size; run once each on an A40, an A100 and an
-                 H200), train.py (a small GPT for the planned train-from-scratch module: the model and the plan's
-                 arithmetic; nothing has run)
+                 H200), train.py, train_text.py and train_run.py (the planned train-from-scratch module: a small GPT,
+                 its text as tokens, and the training run with its records; tested at toy size, nothing has run on a card)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
@@ -478,6 +478,8 @@ cluster/slurm/   setup.sh, job.sbatch, relay.sh: run a plan on a Slurm cluster (
                  setup_compress.sh and job_compress.sbatch: the same model with 16-, 8- and 4-bit
                  weights; run on an A40 and an A100
                  setup_size.sh and job_size.sbatch: several sizes of one model family; run on an A40 and an A100
+                 setup_train.sh and job_train.sbatch: the text and the job of the train-from-scratch
+                 module; nothing has run
 results/         raw/<gpu>/ per-request JSONL and logs, summary/ per-cell CSV; raw/_logs/ run logs,
                  raw/_disturbed/ records kept but not summarised; reliability/stub/ fault drills on the
                  stub server (no GPU) and reliability/a40/ the run on a real server; raw_finetune/<gpu>/
@@ -501,7 +503,7 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
-                 size module; PLAN_TRAIN.md, for training from scratch (a plan only: nothing has run)
+                 size module; PLAN_TRAIN.md, for training from scratch (approved; nothing has run)
 ```
 
 ## Reproduce

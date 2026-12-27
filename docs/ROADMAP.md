@@ -1,6 +1,6 @@
 # Where this project is going
 
-Written 2026-12-09; the statuses are those of 2026-12-26. This page says what the project is meant to become, what order the work
+Written 2026-12-09; the statuses are those of 2026-12-27. This page says what the project is meant to become, what order the work
 comes in, and how far each part really is. The status words are strict:
 
 - **measured**: run on real GPUs, results are in this repository.
@@ -66,7 +66,7 @@ as four steps; a step lights up when its results are in the repository
 | B2 | **Fine-tune**: the same 7B model trained three ways (LoRA, QLoRA, all weights) on three cards: time per step, memory, what does not fit, and how training compares with serving | measured on all three cards, one run each, and published as a page; the comparison with serving is not made | [plan](PLAN_FINETUNE.md), [records](../results/raw_finetune/README.md), `gpubench/finetune.py`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/tune.html) |
 | B3 | **Compress**: 4-bit and 8-bit versions of the same model: speed, memory, and whether the answers get worse on the same 450 questions | measured on two cards (A40, A100), one run each, one way of compressing (GPTQ), and published as a page | [plan](PLAN_COMPRESS.md), [records](../results/raw_compress/README.md), `gpubench/compress.py`, `configs/plan_compress.yaml`, [page](https://ddaniel-code.github.io/Gpu-inference-bench/compress.html) |
 | B4 | **Model size**: the same family from 0.5 to 32 billion parameters: which card holds which size, memory, speed, right answers | measured in all three parts, one run per card: 0.5B to 14B with 16-bit weights and 7B to 32B with 4-bit weights on an A40 and an A100, and 7B, 14B and 32B with 16-bit weights on an H200; published as a [page](https://ddaniel-code.github.io/Gpu-inference-bench/size.html) | [plan](PLAN_SIZE.md), [records](../results/raw_size/README.md), `gpubench/size.py`, `configs/plan_size.yaml` |
-| B5 | **Train from scratch**: a small GPT, timed on each card | planned; the plan is written, nothing is approved and nothing has run | [plan](PLAN_TRAIN.md) |
+| B5 | **Train from scratch**: a small GPT, timed on each card | prepared: the plan is approved (four parts, at most 15 SU), the code is written and tested at toy size; nothing has run on a card | [plan](PLAN_TRAIN.md), `gpubench/train.py`, `gpubench/train_run.py`, `configs/plan_train.yaml` |
 | B6 | **Reinforcement learning workloads** | planned | |
 | B7 | **More than one GPU at a time** | planned | |
 

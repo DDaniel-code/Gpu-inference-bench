@@ -4,10 +4,12 @@
 on each card: how long does the whole training take and what does it cost in allocation, how fast
 does the loss fall, and do the cards end at the same model?
 
-Status: **nothing has run, nothing is downloaded, no part is approved.** The plan file
-(`configs/plan_train.yaml`), the model and the plan's arithmetic (`gpubench/train.py`) exist and
-are tested on a laptop with a toy-sized model. The training loop, the tokenizer step and the job
-script are not written yet: see "What is not written yet".
+Status: all four parts were approved on 2026-12-27, with the proposed ceiling of 15 SU, the H200
+job in the dearer of its two partitions and TinyStories as the text. The code is written and tested
+on a laptop with a toy-sized model (see "What was written after the approval"). **Nothing has run
+on a card yet, and there are no results.** The rest of this file is the plan as it was written
+before the approval, when nothing was downloaded and no part was approved; only this paragraph and
+the section named in it were changed afterwards.
 
 ## How this differs from the fine-tuning module
 
@@ -340,15 +342,35 @@ A job ends by itself, with exit code 3, when one of the first four fails:
 - The timed piece with the main run's setting agrees with the main run's own speed.
 - The samples are read by a person before anything is said about them.
 
-## What is not written yet
+## What was written after the approval
 
-Written and tested on a laptop with a toy-sized model: the model, the count of its weights, the
-order of the text, the learning rate, the plan's arithmetic and tables.
+When the plan was written, the code held the model, the count of its weights, the order of the
+text, the learning rate and the plan's arithmetic and tables. Written since, and tested on a
+laptop with a toy-sized model and a made-up text:
 
-To write before anything is submitted, and to test the same way: the training loop with its
-records and stop rules, the evaluation and the samples, the timed pieces, the tokenizer step, the
-download script, the job script. Then the status in the roadmap becomes "prepared". All of it is
-written for this repository.
+- `gpubench/train_text.py`: the tokenizer and the two token files, with counts and checksums;
+- `gpubench/train_run.py`: the main run with its records and stop rules, the evaluations, the
+  samples, the timed pieces;
+- `cluster/slurm/setup_train.sh` (the download, on a login node) and
+  `cluster/slurm/job_train.sbatch` (the job).
+
+All of it is written for this repository. Four things were settled while writing, none of which
+the plan had fixed:
+
+- **The first weights are drawn with numpy, not with PyTorch.** numpy promises the same random
+  numbers on every machine; PyTorch does not promise that for two different processors. The
+  checksum of the first weights is recorded in every job.
+- **Weight decay is applied to tables and matrices, not to biases and normalisations**, which is
+  the usual way.
+- **"32-bit" means plain 32-bit arithmetic**: the faster, less exact 32-bit mode that these cards
+  offer (TF32) stays off.
+- **The tokenizer job also runs a few steps of everything on its card** (40 steps of the main run,
+  two evaluations, the samples, every timed cell for 8 steps), so that a mistake in the code costs
+  minutes of the cheapest job and not a run on every card. Nothing of that trial is a measurement.
+
+Each job compiles for itself: no compiled code is taken over from an earlier job on the same node.
+The whole held-out text is evaluated twice after the last step, in the run's own arithmetic and in
+32 bits, so that part D compares two models and not two ways of evaluating.
 
 ## Limits, stated beforehand
 

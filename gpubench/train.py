@@ -3,12 +3,13 @@
     python -m gpubench.train --show                    # the plan's tables, as docs/PLAN_TRAIN.md prints them
     python -m gpubench.train --show --plan configs/plan_train.yaml
 
-Nothing here has run on a GPU. The training loop, the tokenizer step and the job script are not
-written yet; docs/PLAN_TRAIN.md says what they will do. What is here is what the plan needs to be
-exact, and it runs on any machine:
+This file holds what the plan needs to be exact, and it runs on any machine. The text is turned
+into tokens by gpubench/train_text.py, and the training itself is gpubench/train_run.py;
+docs/PLAN_TRAIN.md says what they do and why.
 
 Model     A decoder-only transformer written for this project (`build_model`). `parameters` counts
           its weights from the plan alone, and the tests compare that count with the real model.
+          `first_weights` gives it the same first weights on every machine.
 Budget    Steps, tokens per step and tokens in all (`budget`).
 Order     The training text is cut into pieces of `context` tokens. `window_order` shuffles the
           pieces once with the plan's seed, on the processor, so every card reads the same pieces
@@ -20,6 +21,7 @@ Jobs      Expected time and charge of every job, from the plan's guesses of the 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
 from pathlib import Path
 
@@ -103,6 +105,30 @@ def build_model(plan: dict):
             return logits, F.cross_entropy(logits.float().view(-1, vocab), targets.reshape(-1))
 
     return GPT()
+
+
+def first_weights(model, plan: dict) -> str:
+    """Give the model the first weights of the plan and return their checksum.
+
+    The numbers come from numpy's PCG64 with the plan's seed, on the processor, in the order in which
+    the model names its weights. numpy promises the same numbers on every machine, so every card
+    starts from the same model bit for bit. Tables and matrices are drawn (standard deviation 0.02;
+    the two matrices whose output a layer adds are smaller, the more layers the smaller); biases
+    stay 0 and the normalisations stay 1.
+    """
+    import torch
+
+    layers = plan["model"]["layers"]
+    numbers = np.random.Generator(np.random.PCG64(plan.get("seed", 0)))
+    digest = hashlib.sha256()
+    with torch.no_grad():
+        for name, weight in model.named_parameters():
+            if weight.dim() >= 2:
+                std = 0.02 / math.sqrt(2 * layers) if name.endswith(("merge.weight", "narrow.weight")) else 0.02
+                weight.copy_(torch.from_numpy((numbers.standard_normal(tuple(weight.shape)) * std).astype(np.float32)))
+            digest.update(name.encode())
+            digest.update(weight.detach().cpu().numpy().astype("<f4").tobytes())
+    return digest.hexdigest()
 
 
 # ---------- the budget, the order of the text, the learning rate ----------
@@ -243,7 +269,7 @@ def main() -> int:
     ap.add_argument("--show", action="store_true", help="print the tables of the plan document")
     args = ap.parse_args()
     if not args.show:
-        ap.error("nothing to do: the training loop is not written yet (see docs/PLAN_TRAIN.md); use --show")
+        ap.error("use --show for the plan's tables; the training is python -m gpubench.train_run")
     plan = load(args.plan)
     print(model_table(plan), expected_table(plan), cost_table(plan), sep="\n\n")
     return 0
