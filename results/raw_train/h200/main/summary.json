@@ -1,0 +1,101 @@
+{
+ "gpu": "h200",
+ "status": "ok",
+ "precision": "mixed",
+ "compiled": true,
+ "batch": 64,
+ "context": 512,
+ "steps_planned": 12000,
+ "tokens_per_step": 32768,
+ "float32_matmul_precision": "highest",
+ "weight_decay_on": "tables and matrices",
+ "partition": "gpuH200x8-interactive",
+ "su_per_hour": 6.0,
+ "tokens_file_sha256": "c3e30cfd0f9842e7deed785716f71835a49ccff832216aaa062af18d5ad862f0",
+ "held_out_file_sha256": "a1ec0478dc479c0c46fc412ae8a3b81954cc67f352198c8a06cb85203bf7248f",
+ "tokenizer_sha256": "128b9abc5611efbc1c4b466ac45933b97680873b58d2fb428b8549f54fdccf0e",
+ "train_tokens": 458303660,
+ "held_out_tokens": 4610236,
+ "read_s": {
+  "train": 3.6,
+  "valid": 0.11
+ },
+ "order_sha256": "b372567d87707913c235f31e79a920479e080a657822572705ed3093fd32d39e",
+ "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+ "weights": 29676544,
+ "first_loss": 9.06124,
+ "torch_peak_allocated_mib": 7601,
+ "torch_peak_reserved_mib": 10126,
+ "final": {
+  "loss": 1.41525,
+  "loss_32bit": 1.41503,
+  "held_out_tokens": 4610048,
+  "characters_per_token": 4.1407,
+  "loss_per_character": 0.34179,
+  "eval_s": 8.45
+ },
+ "samples_s": 2.3,
+ "last_weights_sha256": "e626f3e69a6fce3fdeb511427b5745a7d0220c2926a84b2954ddbafae5406fd8",
+ "save_s": 1.25,
+ "steps": 12000,
+ "tokens": 393216000,
+ "train_s": 248.96,
+ "stage_s": 281.42,
+ "job_s": 300.9,
+ "su": 0.5015,
+ "evaluations": 48,
+ "eval_s": 14.76,
+ "first_step_s": 11.59006,
+ "step_s_median": 0.01975,
+ "step_s_max": 11.59006,
+ "tok_s": 1579410,
+ "tok_s_median_step": 1659139,
+ "compile_s": 11.57,
+ "gpu_samples": 534,
+ "gpu_util_mean": 91.9,
+ "gpu_util_max": 98.0,
+ "vram_peak_mib": 10893.0,
+ "power_mean_w": 667.7,
+ "levels": [
+  {
+   "level": 3.0,
+   "step": 500,
+   "tokens": 16384000,
+   "train_s": 21.39,
+   "job_s": 44.0,
+   "su": 0.0733
+  },
+  {
+   "level": 2.5,
+   "step": 750,
+   "tokens": 24576000,
+   "train_s": 26.31,
+   "job_s": 49.3,
+   "su": 0.0822
+  },
+  {
+   "level": 2.0,
+   "step": 1500,
+   "tokens": 49152000,
+   "train_s": 41.14,
+   "job_s": 65.3,
+   "su": 0.1088
+  },
+  {
+   "level": 1.75,
+   "step": 3250,
+   "tokens": 106496000,
+   "train_s": 75.73,
+   "job_s": 102.6,
+   "su": 0.171
+  },
+  {
+   "level": 1.5,
+   "step": 10000,
+   "tokens": 327680000,
+   "train_s": 209.46,
+   "job_s": 246.2,
+   "su": 0.4104
+  }
+ ]
+}

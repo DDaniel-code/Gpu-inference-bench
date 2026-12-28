@@ -3,6 +3,7 @@
 Nothing has run on a GPU. The model is tried here at toy size only; tests/test_train_run.py runs
 the whole way from text to records at that size.
 """
+import json
 import math
 import re
 from pathlib import Path
@@ -85,18 +86,33 @@ def test_the_document_prints_the_plan_s_own_tables():
 
 
 def test_nothing_is_claimed_before_it_has_run():
-    assert "**Nothing has run\non a card yet, and there are no results.**" in DOC and "all four parts were approved on 2026-12-27" in DOC
+    assert "all four parts were approved on 2026-12-27" in DOC
     assert "These are expectations, not results." in DOC and "**not tuned**" in DOC
     for limit in ("One run per card", "One GPU.", "A small model says little about large ones", "Time to a loss between cards is mostly step time"):
         assert limit in DOC
     row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B5 |"))
-    assert "| prepared: the plan is approved" in row and "nothing has run on a card |" in row and "PLAN_TRAIN.md" in row
-    assert "measured" not in row and "- **prepared**: code and plan exist, nothing has run." in (ROOT / "docs" / "ROADMAP.md").read_text()
+    assert "PLAN_TRAIN.md" in row and "results/raw_train/README.md" in row
     road = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
     assert next(s for s in road["stages"] if s["id"] == "train")["status"] == "planned"
     readme = (ROOT / "README.md").read_text()
-    assert "Planned: training from scratch" in readme and "nothing has run" in readme
-    assert not (ROOT / "results" / "raw_train").exists() and not (ROOT / "docs" / "train.html").exists()
+    assert "Planned: training from scratch" in readme and not (ROOT / "docs" / "train.html").exists()
+    # the roadmap, the plan and the records page name the same jobs as the records hold, and no more
+    from gpubench import train_report
+    raw = ROOT / "results" / "raw_train"
+    rep = train_report.report(raw, PLAN)
+    assert rep == json.loads((raw / "report.json").read_text()) and (raw / "report.md").read_text() == train_report.markdown(rep)
+    records = (raw / "README.md").read_text()
+    if rep["jobs"] == ["h200"]:
+        assert "measured in part: one run on an H200 (part B of four)" in row and "nothing yet compares two cards" in row
+        assert "**Part B has run:\nthe H200, once, on 2026-12-28 (UTC).**" in DOC and "**So far one card has run: the H200" in records
+    assert f"{rep['inside']} of {rep['ranges']} ranges" in records and all(f"`{j}/`" in records for j in rep["jobs"])
+    for miss in rep["misses"]:
+        assert f"| {miss['what']} | {miss['low']:g} to {miss['high']:g} | {train_report.num(miss['value'])} | **outside** |" in records
+    charges = json.loads((raw / "charges.json").read_text())["jobs"]
+    spent = sum(c["elapsed_s"] / 3600 * c["su_per_hour"] for c in charges)
+    assert f"**{spent:.2f} SU** of at most {PLAN['ceiling_su']}" in records and spent < PLAN["report_at_su"]
+    assert all(c["partition"] in PLAN["rates"] and PLAN["rates"][c["partition"]] == c["su_per_hour"] for c in charges)
+    assert not list(raw.rglob("*.pt")) and not list(raw.rglob("*.bin")) and not list(raw.rglob("slurm-*"))
     for written in ("gpubench/train_text.py", "gpubench/train_run.py", "cluster/slurm/setup_train.sh", "cluster/slurm/job_train.sbatch"):
         assert (ROOT / written).exists() and f"`{written}`" in DOC                      # what the document says was written since
     assert "Nothing of that trial is a measurement." in DOC

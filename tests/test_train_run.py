@@ -291,3 +291,56 @@ def test_the_job_script_names_no_account_and_runs_the_stages_in_the_plan_s_order
     for script in ("job_train.sbatch", "setup_train.sh"):
         assert subprocess.run(["bash", "-n", str(ROOT / "cluster" / "slurm" / script)]).returncode == 0
     assert subprocess.run([sys.executable, "-m", "gpubench.train_run", "--help"], capture_output=True, cwd=ROOT).returncode == 0
+
+
+# ---------- the report ----------
+
+def test_the_report_sets_the_records_against_the_plan(made, ran, tmp_path):
+    import shutil
+
+    from gpubench import train_report
+
+    plan = made["plan"]
+    assert plan["expected"] == PLAN["expected"]                       # the real list of expectations, with toy records
+    raw = tmp_path / "raw"
+    for job in ("a40", "a100", "a40-again", "a40-32bit"):
+        shutil.copytree(ran["out"], raw / job)
+    f = raw / "a100" / "main" / "summary.json"
+    s = json.loads(f.read_text())
+    s["final"]["loss"] += 0.5                                          # a card that ends somewhere else
+    s["tok_s"] *= 2
+    s["gpu_util_mean"], s["vram_peak_mib"] = 50.0, 4096
+    f.write_text(json.dumps(s))
+    f = raw / "a100" / "main" / "samples.json"
+    samples = json.loads(f.read_text())
+    samples[0]["tokens"][3] += 1
+    f.write_text(json.dumps(samples))
+    rep = train_report.report(raw, plan)
+    assert rep["jobs"] == ["a40", "a100", "a40-again", "a40-32bit"] and "h200" not in rep["runs"]
+    by = {(r["id"], r["card"]): r for r in rep["expected"]}
+    assert by[("between_cards", "all")]["value"] == pytest.approx(0.5) and not by[("between_cards", "all")]["inside"]
+    assert by[("again", "a40")]["value"] == 0 and by[("again", "a40")]["inside"] and by[("full_precision", "a40")]["value"] == 0
+    assert by[("against_smaller", "a100")]["value"] == pytest.approx(2.0, abs=0.01) and by[("against_smaller", "a100")]["inside"]
+    assert by[("memory", "a100")]["value"] == 4.0 and by[("busy", "a100")]["value"] == 50.0 and not by[("busy", "a100")]["inside"]
+    assert ("busy", "a40") not in by and ("speed", "h200") not in by     # nothing measured, nothing judged
+    assert rep["inside"] == sum(r["inside"] for r in rep["expected"]) and rep["misses"] == [r for r in rep["expected"] if not r["inside"]]
+    assert {"mixed", "batch_16", "batch_256"} <= set(rep["not_measured"])            # the toy grid has none of these cells
+    checks = {c["check"]: c for c in rep["checks"]}
+    assert checks["the same first weights in every job"]["ok"] and checks["the same token file in every job"]["ok"]
+    assert checks["the same order of the text in every job"]["ok"] and checks["number of weights"]["ok"] and checks["every run ended by itself"]["ok"]
+    assert checks["the card was busy during the main run (90 % or more)"]["ok"] is False
+    assert checks["the samples are read by a person"]["ok"] is None
+    first = next(r for r in rep["samples"] if r["job"] == "a100")
+    assert (first["same_from_start"], first["same_in_place"], first["tokens"]) == (3, 11, 12)
+    assert all(r["same_in_place"] == r["tokens"] for r in rep["samples"] if r["job"] == "a40-again")
+    assert rep["levels"][0]["a40"]["step"] == rep["levels"][0]["a100"]["step"] and rep["levels"][-1]["a40"]["step"] is None
+    text = train_report.markdown(rep)
+    assert "| Largest difference in that loss between two cards | all | 0 to 0.03 | 0.5 | **outside** |" in text
+    assert "not reached" in text and "## The timed pieces" in text and "## Written samples against those of the A40 run" in text
+    # a first weight that differs in one job is seen
+    f = raw / "a40-again" / "main" / "summary.json"
+    s = json.loads(f.read_text())
+    s["first_weights_sha256"] = "0" * 64
+    f.write_text(json.dumps(s))
+    assert not {c["check"]: c for c in train_report.report(raw, plan)["checks"]}["the same first weights in every job"]["ok"]
+    assert train_report.report(tmp_path / "nothing", plan)["jobs"] == []

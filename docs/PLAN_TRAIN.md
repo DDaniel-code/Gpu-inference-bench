@@ -6,10 +6,12 @@ does the loss fall, and do the cards end at the same model?
 
 Status: all four parts were approved on 2026-12-27, with the proposed ceiling of 15 SU, the H200
 job in the dearer of its two partitions and TinyStories as the text. The code is written and tested
-on a laptop with a toy-sized model (see "What was written after the approval"). **Nothing has run
-on a card yet, and there are no results.** The rest of this file is the plan as it was written
-before the approval, when nothing was downloaded and no part was approved; only this paragraph and
-the section named in it were changed afterwards.
+on a laptop with a toy-sized model (see "What was written after the approval"). **Part B has run:
+the H200, once, on 2026-12-28 (UTC).** Its records, set against the expectations below, are in
+[results/raw_train/README.md](../results/raw_train/README.md). The jobs of parts A and C are
+waiting in the queue, and part D is submitted when the A40 job of part A is in. The rest of this
+file is the plan as it was written before the approval, when nothing was downloaded and no part
+was approved; only this paragraph and the section named in it were changed afterwards.
 
 ## How this differs from the fine-tuning module
 

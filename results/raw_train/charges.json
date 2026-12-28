@@ -1,0 +1,7 @@
+{
+ "note": "Elapsed seconds and billing rate as the cluster's accounting (sacct) states them for each job; SU = seconds / 3600 x SU per GPU hour.",
+ "jobs": [
+  {"job": "prepare", "part": "A", "partition": "gpuA40x4", "started_utc": "2026-12-28T10:08:55Z", "elapsed_s": 427, "su_per_hour": 0.5, "state": "COMPLETED"},
+  {"job": "h200", "part": "B", "partition": "gpuH200x8-interactive", "started_utc": "2026-12-28T14:51:17Z", "elapsed_s": 395, "su_per_hour": 6.0, "state": "COMPLETED"}
+ ]
+}

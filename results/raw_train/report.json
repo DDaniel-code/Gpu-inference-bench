@@ -1,0 +1,465 @@
+{
+ "jobs": [
+  "h200"
+ ],
+ "checks": [
+  {
+   "check": "first loss",
+   "ok": true,
+   "detail": "h200 9.06124; expected 8.9 to 9.2"
+  },
+  {
+   "check": "held-out loss at step 1,000",
+   "ok": true,
+   "detail": "h200 2.12399; has to be under 4.0"
+  },
+  {
+   "check": "every run ended by itself",
+   "ok": true,
+   "detail": "h200 ok"
+  },
+  {
+   "check": "the token file is long enough",
+   "ok": true,
+   "detail": "458,303,660 tokens; the run reads 393,216,001"
+  },
+  {
+   "check": "the same token file in every job",
+   "ok": true,
+   "detail": "1 checksum(s) in 1 jobs: c3e30cfd0f98"
+  },
+  {
+   "check": "the same first weights in every job",
+   "ok": true,
+   "detail": "1 checksum(s) in 1 jobs and 6 timed pieces: d04e5ad21eee"
+  },
+  {
+   "check": "the same order of the text in every job",
+   "ok": true,
+   "detail": "1 checksum(s) in 1 jobs: b372567d8770"
+  },
+  {
+   "check": "number of weights",
+   "ok": true,
+   "detail": "29,676,544; the plan counts 29,676,544"
+  },
+  {
+   "check": "the card was busy during the main run (90 % or more)",
+   "ok": true,
+   "detail": "h200 91.9 %"
+  },
+  {
+   "check": "the timed piece with the main run's setting agrees with the main run (within 5 %)",
+   "ok": true,
+   "detail": "h200 1.002 times the main run's usual step"
+  },
+  {
+   "check": "the samples are read by a person",
+   "ok": null,
+   "detail": "not something a program can check"
+  }
+ ],
+ "expected": [
+  {
+   "id": "tokens",
+   "what": "Tokens in the training file, million",
+   "card": "h200",
+   "low": 440,
+   "high": 540,
+   "value": 458.3,
+   "inside": true
+  },
+  {
+   "id": "first_loss",
+   "what": "Loss at the first step (ln 8192 = 9.01)",
+   "card": "h200",
+   "low": 8.9,
+   "high": 9.2,
+   "value": 9.06124,
+   "inside": true
+  },
+  {
+   "id": "speed",
+   "what": "Training speed in the main run, thousand tokens a second",
+   "card": "h200",
+   "low": 250,
+   "high": 2500,
+   "value": 1579.4,
+   "inside": true
+  },
+  {
+   "id": "busy",
+   "what": "Card busy during the main run, % of the time",
+   "card": "h200",
+   "low": 50,
+   "high": 100,
+   "value": 91.9,
+   "inside": true
+  },
+  {
+   "id": "memory",
+   "what": "Peak memory in the main run, GiB",
+   "card": "h200",
+   "low": 3,
+   "high": 14,
+   "value": 10.64,
+   "inside": true
+  },
+  {
+   "id": "mixed",
+   "what": "Mixed precision against 32-bit, both compiled, times as fast",
+   "card": "h200",
+   "low": 1.3,
+   "high": 3.5,
+   "value": 7.237,
+   "inside": false
+  },
+  {
+   "id": "compiled",
+   "what": "Compiled against not compiled, mixed precision, times as fast",
+   "card": "h200",
+   "low": 1.0,
+   "high": 1.5,
+   "value": 1.526,
+   "inside": false
+  },
+  {
+   "id": "batch_16",
+   "what": "16 sequences a step against 64, times as fast",
+   "card": "h200",
+   "low": 0.4,
+   "high": 0.95,
+   "value": 0.746,
+   "inside": true
+  },
+  {
+   "id": "batch_256",
+   "what": "256 sequences a step against 64, times as fast",
+   "card": "h200",
+   "low": 1.05,
+   "high": 2.2,
+   "value": 1.082,
+   "inside": true
+  },
+  {
+   "id": "end_loss",
+   "what": "Held-out loss after the last step, nats per token",
+   "card": "h200",
+   "low": 1.2,
+   "high": 1.8,
+   "value": 1.41525,
+   "inside": true
+  },
+  {
+   "id": "level",
+   "what": "Lowest of the five loss levels that is reached",
+   "card": "h200",
+   "low": 1.5,
+   "high": 2.0,
+   "value": 1.5,
+   "inside": true
+  }
+ ],
+ "inside": 9,
+ "ranges": 11,
+ "misses": [
+  {
+   "id": "mixed",
+   "what": "Mixed precision against 32-bit, both compiled, times as fast",
+   "card": "h200",
+   "low": 1.3,
+   "high": 3.5,
+   "value": 7.237,
+   "inside": false
+  },
+  {
+   "id": "compiled",
+   "what": "Compiled against not compiled, mixed precision, times as fast",
+   "card": "h200",
+   "low": 1.0,
+   "high": 1.5,
+   "value": 1.526,
+   "inside": false
+  }
+ ],
+ "not_measured": [
+  "against_smaller",
+  "between_cards",
+  "again",
+  "full_precision"
+ ],
+ "levels": [
+  {
+   "level": 3.0,
+   "h200": {
+    "level": 3.0,
+    "step": 500,
+    "tokens": 16384000,
+    "train_s": 21.39,
+    "job_s": 44.0,
+    "su": 0.0733
+   }
+  },
+  {
+   "level": 2.5,
+   "h200": {
+    "level": 2.5,
+    "step": 750,
+    "tokens": 24576000,
+    "train_s": 26.31,
+    "job_s": 49.3,
+    "su": 0.0822
+   }
+  },
+  {
+   "level": 2.0,
+   "h200": {
+    "level": 2.0,
+    "step": 1500,
+    "tokens": 49152000,
+    "train_s": 41.14,
+    "job_s": 65.3,
+    "su": 0.1088
+   }
+  },
+  {
+   "level": 1.75,
+   "h200": {
+    "level": 1.75,
+    "step": 3250,
+    "tokens": 106496000,
+    "train_s": 75.73,
+    "job_s": 102.6,
+    "su": 0.171
+   }
+  },
+  {
+   "level": 1.5,
+   "h200": {
+    "level": 1.5,
+    "step": 10000,
+    "tokens": 327680000,
+    "train_s": 209.46,
+    "job_s": 246.2,
+    "su": 0.4104
+   }
+  }
+ ],
+ "samples": [],
+ "runs": {
+  "h200": {
+   "status": "ok",
+   "precision": "mixed",
+   "steps": 12000,
+   "tokens": 393216000,
+   "train_s": 248.96,
+   "stage_s": 281.42,
+   "job_s": 300.9,
+   "su": 0.5015,
+   "tok_s": 1579410,
+   "tok_s_median_step": 1659139,
+   "first_step_s": 11.59006,
+   "compile_s": 11.57,
+   "step_s_median": 0.01975,
+   "gpu_util_mean": 91.9,
+   "power_mean_w": 667.7,
+   "vram_peak_mib": 10893.0,
+   "torch_peak_allocated_mib": 7601,
+   "first_loss": 9.06124,
+   "final": {
+    "loss": 1.41525,
+    "loss_32bit": 1.41503,
+    "held_out_tokens": 4610048,
+    "characters_per_token": 4.1407,
+    "loss_per_character": 0.34179,
+    "eval_s": 8.45
+   },
+   "eval_s": 14.76,
+   "partition": "gpuH200x8-interactive"
+  }
+ },
+ "cells": {
+  "h200": [
+   {
+    "gpu": "h200",
+    "cell": 0,
+    "precision": "32-bit",
+    "compiled": false,
+    "batch": 64,
+    "tokens_per_step": 32768,
+    "warmup_steps": 20,
+    "timed_steps": 100,
+    "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+    "status": "ok",
+    "step_s_median": 0.15021,
+    "step_s_mean": 0.15022,
+    "step_s_min": 0.15012,
+    "step_s_max": 0.15033,
+    "tok_s": 218148,
+    "first_step_s": 0.16201,
+    "warmup_s": 3.02,
+    "compile_s": null,
+    "loss_first": 9.06113,
+    "loss_last": 4.21194,
+    "torch_peak_allocated_mib": 13719,
+    "torch_peak_reserved_mib": 14560,
+    "wall_s": 18.71,
+    "gpu_samples": 30,
+    "gpu_util_mean": 99.6,
+    "gpu_util_max": 100.0,
+    "vram_peak_mib": 15329.0,
+    "power_mean_w": 662.3
+   },
+   {
+    "gpu": "h200",
+    "cell": 1,
+    "precision": "32-bit",
+    "compiled": true,
+    "batch": 64,
+    "tokens_per_step": 32768,
+    "warmup_steps": 20,
+    "timed_steps": 100,
+    "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+    "status": "ok",
+    "step_s_median": 0.14271,
+    "step_s_mean": 0.14273,
+    "step_s_min": 0.14262,
+    "step_s_max": 0.14329,
+    "tok_s": 229613,
+    "first_step_s": 6.08563,
+    "warmup_s": 8.8,
+    "compile_s": 5.94,
+    "loss_first": 9.06113,
+    "loss_last": 4.21195,
+    "torch_peak_allocated_mib": 12692,
+    "torch_peak_reserved_mib": 13724,
+    "wall_s": 23.75,
+    "gpu_samples": 29,
+    "gpu_util_mean": 99.8,
+    "gpu_util_max": 100.0,
+    "vram_peak_mib": 14493.0,
+    "power_mean_w": 669.6
+   },
+   {
+    "gpu": "h200",
+    "cell": 2,
+    "precision": "mixed",
+    "compiled": false,
+    "batch": 64,
+    "tokens_per_step": 32768,
+    "warmup_steps": 20,
+    "timed_steps": 100,
+    "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+    "status": "ok",
+    "step_s_median": 0.0301,
+    "step_s_mean": 0.0301,
+    "step_s_min": 0.03004,
+    "step_s_max": 0.03016,
+    "tok_s": 1088638,
+    "first_step_s": 0.03398,
+    "warmup_s": 0.61,
+    "compile_s": null,
+    "loss_first": 9.06124,
+    "loss_last": 4.20997,
+    "torch_peak_allocated_mib": 9648,
+    "torch_peak_reserved_mib": 10550,
+    "wall_s": 4.29,
+    "gpu_samples": 6,
+    "gpu_util_mean": 98.3,
+    "gpu_util_max": 99.0,
+    "vram_peak_mib": 11319.0,
+    "power_mean_w": 604.1
+   },
+   {
+    "gpu": "h200",
+    "cell": 3,
+    "precision": "mixed",
+    "compiled": true,
+    "batch": 64,
+    "tokens_per_step": 32768,
+    "warmup_steps": 20,
+    "timed_steps": 100,
+    "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+    "status": "ok",
+    "step_s_median": 0.01972,
+    "step_s_mean": 0.01989,
+    "step_s_min": 0.01956,
+    "step_s_max": 0.02151,
+    "tok_s": 1661663,
+    "first_step_s": 6.60631,
+    "warmup_s": 6.98,
+    "compile_s": 6.59,
+    "loss_first": 9.06124,
+    "loss_last": 4.20661,
+    "torch_peak_allocated_mib": 7598,
+    "torch_peak_reserved_mib": 8010,
+    "wall_s": 9.61,
+    "gpu_samples": 4,
+    "gpu_util_mean": 97.0,
+    "gpu_util_max": 98.0,
+    "vram_peak_mib": 8779.0,
+    "power_mean_w": 650.3
+   },
+   {
+    "gpu": "h200",
+    "cell": 4,
+    "precision": "mixed",
+    "compiled": true,
+    "batch": 16,
+    "tokens_per_step": 8192,
+    "warmup_steps": 20,
+    "timed_steps": 100,
+    "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+    "status": "ok",
+    "step_s_median": 0.00661,
+    "step_s_mean": 0.0066,
+    "step_s_min": 0.00655,
+    "step_s_max": 0.00668,
+    "tok_s": 1239334,
+    "first_step_s": 8.0346,
+    "warmup_s": 8.16,
+    "compile_s": 8.03,
+    "loss_first": 9.06689,
+    "loss_last": 4.25397,
+    "torch_peak_allocated_mib": 2917,
+    "torch_peak_reserved_mib": 3068,
+    "wall_s": 9.49,
+    "gpu_samples": 1,
+    "gpu_util_mean": 89.0,
+    "gpu_util_max": 89.0,
+    "vram_peak_mib": 3837.0,
+    "power_mean_w": 386.4
+   },
+   {
+    "gpu": "h200",
+    "cell": 5,
+    "precision": "mixed",
+    "compiled": true,
+    "batch": 256,
+    "tokens_per_step": 131072,
+    "warmup_steps": 20,
+    "timed_steps": 100,
+    "first_weights_sha256": "d04e5ad21eeeb1c4fed0f42ee2941eba40a2be250150d54f7f4c39f13ed5d1fb",
+    "status": "ok",
+    "step_s_median": 0.07293,
+    "step_s_mean": 0.07308,
+    "step_s_min": 0.07087,
+    "step_s_max": 0.0766,
+    "tok_s": 1797230,
+    "first_step_s": 7.94751,
+    "warmup_s": 9.32,
+    "compile_s": 7.87,
+    "loss_first": 9.0536,
+    "loss_last": 4.07555,
+    "torch_peak_allocated_mib": 26352,
+    "torch_peak_reserved_mib": 28592,
+    "wall_s": 17.3,
+    "gpu_samples": 14,
+    "gpu_util_mean": 98.7,
+    "gpu_util_max": 99.0,
+    "vram_peak_mib": 29363.0,
+    "power_mean_w": 693.4
+   }
+  ]
+ }
+}
