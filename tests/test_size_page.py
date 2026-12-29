@@ -223,4 +223,4 @@ def test_the_site_links_to_the_page():
         assert f'<section id="{anchor}"' in page
     row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B4 |"))
     assert "size.html" in row and "no page yet" not in row
-    assert "python scripts/build_size.py" in (ROOT / "README.md").read_text()
+    assert "python scripts/build_size.py" in (ROOT / "docs" / "REPORT.md").read_text()
