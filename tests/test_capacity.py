@@ -162,7 +162,7 @@ def test_the_published_sweep_of_a_card_is_what_its_runs_give(card):
         if r["rate"] <= rep["broke_rate"]:
             assert summary["backlog_peak"] == 0 and summary["send_delay_s"]["max"] < 0.05
     # the texts name the two rates of the report
-    for f in ("README.md", "docs/ROADMAP.md", "capacity/README.md", "results/capacity/README.md"):
+    for f in ("docs/REPORT.md", "docs/ROADMAP.md", "capacity/README.md", "results/capacity/README.md"):
         text = (ROOT / f).read_text()
         assert all(f"{rate:.2f}" in text for rate in (rep["kept_rate"], rep["broke_rate"])), f
 

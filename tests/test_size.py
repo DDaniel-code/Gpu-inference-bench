@@ -341,7 +341,7 @@ def test_measured_means_the_records_are_here():
     row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B4 |"))
     assert "measured in all three parts, one run per card" in row and "on an H200" in row and "not measured" not in row and "size.html" in row and "no page yet" not in row
     assert "results/raw_size/README.md" in row and "PLAN_SIZE.md" in row
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "docs" / "REPORT.md").read_text()
     assert "measured in all three of its parts, one run per card" in readme and "results/raw_size/README.md" in readme and "Gpu-inference-bench/size.html" in readme and "no page yet" not in readme
     text = (RAW / "README.md").read_text()
     assert "All three parts are measured, one run per card" in text and "five jobs" in text and "Gpu-inference-bench/size.html" in text

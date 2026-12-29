@@ -75,7 +75,7 @@ def test_the_readme_quotes_the_recorded_starts():
     assert f"{lo_hi(kept, 'before_first_line_s')} s ({share(kept, 'before_first_line_s')} of the start), against {lo_hi(cloud, 'before_first_line_s')} s" in text
     largest = sum(max(startup.PARTS, key=lambda k: r[k]) == "before_first_line_s" for r in kept)
     assert (largest, len(kept), len(rows)) == (8, 9, 19) and "In eight of those nine" in text and "reads the 19 recorded" in text
-    main = " ".join((ROOT / "README.md").read_text().split())
+    main = " ".join((ROOT / "docs" / "REPORT.md").read_text().split())
     assert f"On the cluster a start took {lo_hi(kept, 'startup_s')} s and reading the weights was {share(kept, 'weights_s')} of it" in main
     review = " ".join((ROOT / "incidents" / "2026-12-04-server-stalls.md").read_text().split())
     aside = next(r for r in rows if r["set_aside"])

@@ -94,7 +94,7 @@ def test_nothing_is_claimed_before_it_has_run():
     assert "PLAN_TRAIN.md" in row and "results/raw_train/README.md" in row
     road = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
     assert next(s for s in road["stages"] if s["id"] == "train")["status"] == "planned"
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "docs" / "REPORT.md").read_text()
     assert "Planned: training from scratch" in readme and not (ROOT / "docs" / "train.html").exists()
     # the roadmap, the plan and the records page name the same jobs as the records hold, and no more
     from gpubench import train_report

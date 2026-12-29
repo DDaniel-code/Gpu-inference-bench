@@ -125,7 +125,7 @@ def test_page_prints_numbers_as_the_readme_tables_do(published):
     cells = pd.read_csv(ROOT / "results" / "summary" / "cells.csv")
     cells = cells[(cells.model == published["model"]["id"]) & (cells.engine == published["engine"])]
     table = {(r.gpu, r.prompt, int(r.concurrency)): r for r in cells.itertuples()}
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "docs" / "REPORT.md").read_text()
     for c in published["cells"]:
         row = table[(c["gpu"], c["prompt"], c["concurrency"])]
         assert c["tok_s_text"] == readme_tables.num(row.agg_tok_s_mean)

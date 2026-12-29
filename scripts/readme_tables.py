@@ -1,9 +1,9 @@
-"""Write the result tables of README.md from results/summary/*.csv.
+"""Write the result tables of docs/REPORT.md from results/summary/*.csv.
 
-    python scripts/readme_tables.py           rewrite the block between the two markers in README.md
-    python scripts/readme_tables.py --check   exit non-zero if README.md is not up to date
+    python scripts/readme_tables.py           rewrite the block between the two markers in docs/REPORT.md
+    python scripts/readme_tables.py --check   exit non-zero if docs/REPORT.md is not up to date
 
-The tables in the README are never typed by hand: they are whatever this script prints for the
+The tables in the report are never typed by hand: they are whatever this script prints for the
 committed summary files.
 """
 from __future__ import annotations
@@ -199,18 +199,18 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
-    readme = ROOT / "README.md"
+    readme = ROOT / "docs" / "REPORT.md"
     text = readme.read_text()
     if BEGIN not in text or END not in text:
-        print(f"README.md needs the two markers:\n{BEGIN}\n{END}", file=sys.stderr)
+        print(f"docs/REPORT.md needs the two markers:\n{BEGIN}\n{END}", file=sys.stderr)
         return 1
     head, rest = text.split(BEGIN, 1)
     new = head + BEGIN + "\n\n" + build() + "\n\n" + END + rest.split(END, 1)[1]
     if args.check:
-        print("README tables are up to date" if new == text else "README tables are OUT OF DATE")
+        print("report tables are up to date" if new == text else "report tables are OUT OF DATE")
         return 0 if new == text else 1
     readme.write_text(new)
-    print("README tables rewritten")
+    print("report tables rewritten")
     return 0
 
 
