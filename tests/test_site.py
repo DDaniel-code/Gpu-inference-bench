@@ -60,7 +60,7 @@ def test_a_step_is_measured_only_with_results(published):
     runs = {c: json.loads((ROOT / "results" / "raw_train" / c / "main" / "summary.json").read_text()) for c in ("a40", "a100", "h200")}
     assert all(r["status"] == "ok" and (ROOT / "results" / "raw_train" / c / "main" / "DONE").read_text().strip() == "ok" for c, r in runs.items())
     assert first["facts"][0] == "The same run on the A40, A100 and H200: " + ", ".join(f"{runs[c]['train_s'] / 60:.1f}" for c in ("a40", "a100")) + f" and {runs['h200']['train_s'] / 60:.1f} minutes of training"
-    losses = [r["final"]["loss"] for r in runs.values()]
+    losses = [r["final"]["loss_32bit"] for r in runs.values()]                                 # the finished model evaluated as the page does
     report = json.loads((ROOT / "results" / "raw_train" / "report.json").read_text())
     assert first["facts"][1] == f"Held-out loss at the end: {min(losses):.3f} to {max(losses):.3f} on every card; {report['inside']} of {report['ranges']} expectations held"
     assert first["links"][0]["href"] == "train.html" and (ROOT / "docs" / "train.html").exists() and first["links"][1]["href"].endswith("results/raw_train/README.md")

@@ -42,7 +42,9 @@
     <dt>Loss</dt>
     <dd>How surprised the model is by the next token. Lower is better; a model that knows nothing has {{ln_vocab}}.</dd>
     <dt>Held-out loss</dt>
-    <dd>The loss on stories the model was never trained on. This is the number to trust.</dd>
+    <dd>The loss on stories the model was never trained on. This is the number to trust. For the loss
+      at the end of a run, this page evaluates every finished model in the same way: with 32-bit
+      arithmetic, on the whole held-out text.</dd>
     <dt>Mixed precision</dt>
     <dd>Most of the arithmetic is done with 16-bit numbers in place of 32-bit ones: faster, less exact.</dd>
     <dt>Compiling</dt>
@@ -93,7 +95,9 @@
   <figure>
     {{fig_finals}}
     <figcaption>Held-out loss after the last step, all {{n_runs}} runs. The shaded band is the
-      distance between the two runs on the same A40, {{again}}. All {{n_runs}} lie within {{spread_pct}} % of the loss.</figcaption>
+      distance between the two runs on the same A40, {{again}}. All {{n_runs}} lie within {{spread_pct}} % of
+      the loss. This last evaluation reads all {{held_out_all_m}} million held-out tokens; those during a run
+      read the first {{held_out_m}} million, other stories, and come out higher.</figcaption>
   </figure>
   <p>The A40 ran a second time with nothing changed, and ended {{again}} away from its first
     run. The records do not say why; arithmetic on a graphics card is often not done in a fixed
@@ -129,8 +133,7 @@
   <figure>
     {{fig_precision}}
     <figcaption>The same run on the A40, twice with mixed precision and once with 32-bit
-      arithmetic. The loss is the held-out loss after the last step, worked out with 32-bit
-      arithmetic for all three.</figcaption>
+      arithmetic. The loss is the held-out loss after the last step.</figcaption>
   </figure>
   <p>With 32-bit arithmetic the run took {{min_32bit}} minutes in place of {{min_a40}},
     {{x_32bit}} times as long, and {{more_memory}} GB more memory.</p>
@@ -164,7 +167,12 @@
   <figure>
     <div class="scroll">{{table_misses}}</div>
     <figcaption>The {{n_misses}} ranges that did not hold. Each number is how many times as fast.</figcaption>
-    <details><summary>All {{ranges}} ranges</summary><div class="scroll">{{table_expected}}</div></details>
+    <details><summary>All {{ranges}} ranges</summary>
+      <p class="note">In this list the loss after the last step is as each run evaluated it with its own
+        arithmetic, which is how the plan wrote its ranges. For the runs with mixed precision that is
+        about {{own_higher}} higher than the numbers above, and the two differences come out as
+        {{plan_between}} between cards and {{plan_again}} between the two A40 runs.</p>
+      <div class="scroll">{{table_expected}}</div></details>
   </figure>
   <p>Before any run, the plan wrote down a range for every result. {{inside}} of {{ranges}}
     held.</p>
@@ -198,7 +206,7 @@
     <dd>It waits for the compiling. The first step took {{first_step}} seconds on the {{cards}};
       a usual step takes {{usual_step}} seconds.</dd>
     <dt>Did the large card have enough to do?</dt>
-    <dd>Not quite. The model needed about {{memory_gb}} GB on every card, and the H200 has
+    <dd>Not quite. The model needed about {{peak_gb}} GB on every card, and the H200 has
       {{h200_gb}} GB. The H200 was busy {{busy_h200}} % of the time, the A40 {{busy_a40}} %.</dd>
     <dt>Did the model read all of the text?</dt>
     <dd>No. The run read {{tokens_m}} of the {{file_tokens_m}} million tokens, {{pass_pct}} % of

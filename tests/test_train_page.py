@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from gpubench import train
+from gpubench.gpus import GPUS
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "results" / "raw_train"
@@ -55,7 +56,7 @@ def test_the_figures_are_the_records(data, records):
     assert [c["id"] for c in data["cards"]] == list(CARDS)
     for c in data["cards"]:
         r = s[c["id"]]
-        assert c["minutes"] == pytest.approx(r["train_s"] / 60) and c["su"] == pytest.approx(r["su"]) and c["loss"] == r["final"]["loss"]
+        assert c["minutes"] == pytest.approx(r["train_s"] / 60) and c["su"] == pytest.approx(r["su"]) and c["loss"] == r["final"]["loss_32bit"]
         assert c["rate"] == PLAN["rates"][r["partition"]] and c["tok_s"] == r["tok_s"]
     # the loss figure: every evaluation of every card, at the step and the minute the run wrote down
     assert len(data["curves"]) == len(ev["a40"]) == PLAN["train"]["steps"] // PLAN["eval"]["every_steps"]
@@ -67,8 +68,8 @@ def test_the_figures_are_the_records(data, records):
     assert lo < min(e["loss"] for c in CARDS for e in ev[c]) and hi >= max(e["loss"] for c in CARDS for e in ev[c])
     # every run's last loss, the two A40 runs next to each other
     assert [f["id"] for f in data["finals"]] == ["a40", "a40-again", "a100", "h200", "a40-32bit"]
-    assert all(f["loss"] == s[f["id"]]["final"]["loss"] and f["loss_32bit"] == s[f["id"]]["final"]["loss_32bit"] for f in data["finals"])
-    assert data["between"] == [min(s[c]["final"]["loss"] for c in CARDS), max(s[c]["final"]["loss"] for c in CARDS)]
+    assert all(f["loss"] == s[f["id"]]["final"]["loss_32bit"] for f in data["finals"])
+    assert data["between"] == [min(s[c]["final"]["loss_32bit"] for c in CARDS), max(s[c]["final"]["loss_32bit"] for c in CARDS)]
     # the timed settings: all six of each card, the long run's own setting marked
     assert len(data["settings"]) == len(PLAN["grid"]["cells"]) == 6 and [x["main"] for x in data["settings"]].count(True) == 1
     for i, x in enumerate(data["settings"]):
@@ -78,7 +79,7 @@ def test_the_figures_are_the_records(data, records):
     main = next(x for x in data["settings"] if x["main"])
     assert (main["precision"], main["compiled"], main["batch"]) == (PLAN["train"]["precision"], PLAN["train"]["compile"], PLAN["train"]["batch"])
     assert [p["id"] for p in data["precision"]] == ["a40", "a40-again", "a40-32bit"] and s["a40-32bit"]["precision"] == "32-bit"
-    assert all(p["minutes"] == pytest.approx(s[p["id"]]["train_s"] / 60) and p["loss_32bit"] == s[p["id"]]["final"]["loss_32bit"] for p in data["precision"])
+    assert all(p["minutes"] == pytest.approx(s[p["id"]]["train_s"] / 60) and p["loss"] == s[p["id"]]["final"]["loss_32bit"] for p in data["precision"])
     # what was expected: every range of the report, and the misses among them
     rep = records["report"]
     assert len(data["expected"]) == rep["ranges"] == 38 and sum(e["inside"] for e in data["expected"]) == rep["inside"] == 33
@@ -92,7 +93,7 @@ def test_what_the_page_says_in_words(data, records):
     minutes = [s[c]["train_s"] / 60 for c in CARDS]
     assert say["minutes"] == "23.3, 10.4 and 4.1" == ", ".join(f"{m:.1f}" for m in minutes[:2]) + f" and {minutes[2]:.1f}"
     assert f"Only the time differed: {say['minutes']} minutes." in text and say["n_cards"] == "three" and say["n_runs"] == "five"
-    losses = [s[c]["final"]["loss"] for c in CARDS]
+    losses = [s[c]["final"]["loss_32bit"] for c in CARDS]
     assert say["loss_cards"] == f"{min(losses):.3f} to {max(losses):.3f}" and f"held-out loss, {say['loss_cards']}." in text
     # the fastest card was not the cheapest, also at the lower rate of its other partition
     su = {c: s[c]["su"] for c in CARDS}
@@ -103,7 +104,7 @@ def test_what_the_page_says_in_words(data, records):
     # mixed precision against 32-bit on the A40: the same loss in a fraction of the time
     assert float(say["mixed_pct"]) == pytest.approx(100 * s["a40"]["train_s"] / s["a40-32bit"]["train_s"], abs=0.5) and float(say["mixed_pct"]) < 100 / 3
     l32 = {j: s[j]["final"]["loss_32bit"] for j in s}
-    assert say["diff_32bit"] == "0.0018 and 0.0011" and abs(l32["a40-32bit"] - l32["a40"]) == pytest.approx(0.00175, abs=1e-6)
+    assert say["diff_32bit"] == "0.00175 and 0.00112" and abs(l32["a40-32bit"] - l32["a40"]) == pytest.approx(0.00175, abs=1e-6)
     assert max(abs(l32["a40-32bit"] - l32[j]) for j in ("a40", "a40-again")) < float(say["allowed_32bit"]) and "does not say which arithmetic ends lower" in text
     # the same loss after the same text; the level of loss and its minutes
     spread = max(max(ev[c][i]["loss"] for c in CARDS) - min(ev[c][i]["loss"] for c in CARDS) for i in range(len(ev["a40"])))
@@ -112,9 +113,9 @@ def test_what_the_page_says_in_words(data, records):
     reached = [next(e["train_s"] / 60 for e in ev[c] if e["loss"] <= level) for c in reversed(CARDS)]
     assert say["level"] == f"{level:g}" and say["level_minutes"] == ", ".join(f"{m:.1f}" for m in reached[:2]) + f" and {reached[2]:.1f}" and say["level_cards"] == "H200, A100 and A40"
     # two runs on one card against three cards
-    again, between = abs(s["a40"]["final"]["loss"] - s["a40-again"]["final"]["loss"]), max(losses) - min(losses)
-    assert float(say["again"]) == pytest.approx(again, abs=6e-5) and float(say["between"]) == pytest.approx(between, abs=6e-5)
-    assert float(say["between_over_again"]) == pytest.approx(between / again, abs=0.06) and "with one repeat nobody can say whether it is more than chance" in text
+    again, between = abs(l32["a40"] - l32["a40-again"]), max(losses) - min(losses)
+    assert float(say["again"]) == pytest.approx(again, abs=1e-9) and float(say["between"]) == pytest.approx(between, abs=1e-9)
+    assert float(say["between_over_again"]) == pytest.approx(between / again, abs=0.05) and "with one repeat nobody can say whether it is more than chance" in text
     assert between < float(say["allowed_between"]) and again < float(say["allowed_again"])
     # speed ratios of the timed pieces, as the report has them
     exp = {(r["id"], r["card"]): r["value"] for r in records["report"]["expected"]}
@@ -129,6 +130,58 @@ def test_what_the_page_says_in_words(data, records):
     for phrase in ("Each run was done once.", "No score is given to it here", "One run of each kind, one seed.", "Settings that nobody tuned.", "No price in money.", "SU are not money",
                    "was not measured", "The records do not say why"):
         assert phrase in text, phrase
+
+
+def test_one_loss_for_a_run_and_every_figure_follows_from_what_is_shown(data, records):
+    """A run has one final loss on the page, the one evaluated with 32-bit arithmetic, and a reader can redo every difference from the printed numbers."""
+    s, say, text = records["summary"], data["say"], plain(PAGE)
+    shown = {j: f"{s[j]['final']['loss_32bit']:.5f}" for j in s}
+    other = {j: f"{s[j]['final']['loss']:.5f}" for j in s}
+    flow = re.sub(r"<details>.*?</details>", "", PAGE, flags=re.S)
+    # the folded list of the plan's ranges is the one place with the run's own evaluation, and it says so there
+    note = plain(re.search(r'<p class="note">.*?</p>', PAGE, flags=re.S).group(0))
+    rep = {(r["id"], r["card"]): r["value"] for r in records["report"]["expected"]}
+    assert "as each run evaluated it with its own arithmetic" in note and f"{rep[('between_cards', 'all')]:.5f} between cards and {rep[('again', 'a40')]:.5f} between the two A40 runs" in note
+    gaps = [s[j]["final"]["loss"] - s[j]["final"]["loss_32bit"] for j in (*CARDS, "a40-again")]
+    assert say["own_higher"] == "0.0002" == f"{min(gaps):.4f}" == f"{max(gaps):.4f}" and f"about {say['own_higher']} higher" in note
+    for j in s:
+        # printed in the figure of all runs, and again wherever the run is compared; the other evaluation's number is nowhere
+        assert PAGE.count(f">{shown[j]}</text>") == 2 and (other[j] == shown[j] or other[j] not in flow)
+    for j in ("a40", "a40-again", "a40-32bit"):
+        assert f"loss {shown[j]}" in text                                                       # the bars of the 32-bit comparison
+    assert f"It ended at a loss of {shown['a40-32bit']}; the two runs with mixed precision at {shown['a40']} and {shown['a40-again']}." in text
+    assert "with 32-bit arithmetic, on the whole held-out text" in text and text.count("evaluates every finished model in the same way") == 1
+    num = lambda j: float(shown[j])                                                             # noqa: E731
+    cards = [num(c) for c in CARDS]
+    assert say["between"] == f"{max(cards) - min(cards):.5f}" == "0.00170" and say["again"] == f"{abs(num('a40') - num('a40-again')):.5f}" == "0.00063"
+    assert say["between_over_again"] == f"{float(say['between']) / float(say['again']):.1f}" == "2.7"
+    assert say["diff_32bit"] == f"{num('a40') - num('a40-32bit'):.5f} and {num('a40-again') - num('a40-32bit'):.5f}"
+    every = [num(j) for j in s]
+    assert say["spread_pct"] == f"{100 * (max(every) - min(every)) / min(every):.1f}" == "0.2" and say["loss_cards"] == f"{min(cards):.3f} to {max(cards):.3f}" == "1.415 to 1.417"
+    assert f"{say['between']} between the cards" in text and f"ended {say['again']} away" in text and f"differ by at most {say['between']}" in text
+    # the plan's own limits were written for the run's arithmetic; the page's numbers are inside them as well
+    assert float(say["between"]) < float(say["allowed_between"]) and float(say["again"]) < float(say["allowed_again"])
+    # the last evaluation against those during a run: more text, a lower loss
+    last = records["evals"]["a40"][-1]
+    assert say["held_out_all_m"] == f"{s['a40']['final']['held_out_tokens'] / 1e6:.1f}" and say["held_out_m"] == f"{last['held_out_tokens'] / 1e6:.0f}"
+    assert all(records["evals"][c][-1]["loss"] > s[c]["final"]["loss_32bit"] for c in CARDS) and "and come out higher" in text
+
+
+def test_no_number_is_printed_raw(data, records):
+    """Every number is rounded for reading, and the card's memory is the card's, not the run's."""
+    text = plain(re.sub(r"<title>.*?</title>", " ", PAGE, flags=re.S))
+    assert not re.search(r"\d\.\d{6,}", plain(PAGE)), re.findall(r"\S*\d\.\d{6,}\S*", plain(PAGE))
+    assert not re.search(r"\d\.\d{6,}", " ".join(map(str, data["say"].values())))
+    longest = max(re.findall(r"\d+\.(\d+)", text), key=len)
+    assert len(longest) == 5, longest                                                           # losses have five decimals, nothing has more
+    say = data["say"]
+    total = json.loads((RAW / "h200" / "env.json").read_text())
+    found = re.search(r'"memory_total_mib": ([0-9.]+)', json.dumps(total))
+    peak = [records["summary"][c]["vram_peak_mib"] * 2**20 / 1e9 for c in CARDS]
+    assert say["h200_gb"] == str(GPUS["h200"]["vram_gb"]) == "141" and float(found.group(1)) / 1024 == pytest.approx(float(say["h200_gb"]), rel=0.01)
+    assert say["peak_gb"] == "11" and all(round(p) == 11 for p in peak) and float(say["h200_gb"]) > 10 * max(peak)
+    assert f"The model needed about {say['peak_gb']} GB on every card, and the H200 has {say['h200_gb']} GB." in plain(PAGE)
+    assert [c["memory_gb"] for c in data["cards"]] == [GPUS[c]["vram_gb"] for c in CARDS] and all(c["peak_gb"] < c["memory_gb"] for c in data["cards"])
 
 
 def test_the_samples_are_the_models_own_words(data, records):

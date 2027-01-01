@@ -149,6 +149,7 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; font-f
 .written .same { background: var(--wash); }
 
 details { margin-top: 12px; }
+details .note { font-size: 15px; line-height: 1.5; color: var(--muted); margin: 10px 0 0; }
 summary { cursor: pointer; }
 summary:hover { color: var(--ink); }
 .scroll { overflow-x: auto; }
