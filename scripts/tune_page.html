@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a finished model something new | gpu-inference-bench</title>
+<meta name="description" content="Fine-tuning one language model on three GPUs in three ways: what fits on which card, and how fast a training step is. Only the cost of a step was measured.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / a model's life, step two: fine-tune</p>
+  <h1>Teaching a finished model something new</h1>
+  <p class="sub">The same model, the same training steps, {{n_cards}} graphics cards and {{n_ways}} ways of training: what fits on which card, and how fast a step is.</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>Whether a card can fine-tune a model at all is a question of memory. Training every number
+    of this model needed at least {{full_min}} GB, and of the {{n_cards}} cards only the
+    {{full_card}} has that much. The two light ways, which train a small addition, fitted on
+    every card with up to {{light_all}} tokens in a step. With such a step the {{fast}} trained
+    {{ratio}} times as fast as the {{slow}}. Only the cost of a step was measured, once on each
+    card: not whether the model got better, and not how training compares with answering
+    questions.</p>
+</aside>
+
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md">the records of the runs</a>.
+  Memory is in GB of a billion bytes.</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Fine-tuning</dt>
+    <dd>A short extra training of a finished language model, so that it learns one particular job or style.</dd>
+    <dt>Training step</dt>
+    <dd>The model reads some text, is told where its guesses were wrong, and every number that is being trained is corrected a little.</dd>
+    <dt>Token</dt>
+    <dd>A piece of a word. The amount of text in a step is counted in tokens.</dd>
+    <dt>{{name_lora}}</dt>
+    <dd>{{what_lora}}</dd>
+    <dt>{{name_qlora}}</dt>
+    <dd>{{what_qlora}}</dd>
+    <dt>{{name_full}}</dt>
+    <dd>{{what_full}}</dd>
+  </dl>
+  <details><summary>The model, the steps and the days</summary>
+    <p class="note">The model is {{repo}}, stored with 16 bits for each number: {{total}} billion numbers. Every
+      combination of card, way of training and step ran {{warmup}} steps to warm up and then
+      {{timed}} that were timed. In all, {{ran}} of the {{combinations}} combinations ran; the
+      others ran out of memory. Measured on {{days}} (UTC). The plan is {{plan}}, the measuring
+      program {{code}}.</p>
+  </details>
+</section>
+
+<section id="ways" aria-labelledby="ways-h">
+  <p class="num"></p>
+  <h2 id="ways-h">Two of the three ways leave the model as it is</h2>
+  <figure>
+    {{fig_ways}}
+    <figcaption>How many numbers each way corrects in a step. The bars of the two light ways are
+      drawn to the same scale and are almost too short to see.</figcaption>
+  </figure>
+  <p>A model is a very long list of numbers: here, {{total}} billion. Training all of them is
+    the heavy way. The light ways leave them alone and train a small addition of
+    {{trained}} numbers, about {{share}} % of that size.</p>
+  <p>The three ways differ in how many numbers are corrected and in how the others are stored.
+    That decides how much memory a step needs, and memory decides whether a card can do the
+    work at all.</p>
+</section>
+
+<section id="memory" aria-labelledby="memory-h">
+  <p class="num"></p>
+  <h2 id="memory-h">Training every number fits only on the largest card</h2>
+  <figure>
+    {{fig_memory}}
+    <figcaption>The most memory a training step needed. A step fits on a card when its bar ends
+      before that card's line.</figcaption>
+    <details><summary>How memory was measured, and every step</summary>
+      <p class="note">The memory is what the training program had in use at its highest point; the card needs
+        a little more for the software around it. For the same step it was within {{spread}} GB
+        on every card that ran it. A card's memory is what its driver reports ({{memories}}), so
+        it differs a little from the round number in the card's name. A step of a given size
+        was tried as one long text or as several shorter ones; the table names each.</p>
+      <div class="scroll">{{table_memory}}</div></details>
+  </figure>
+  <p>Training every number needed at least {{full_min}} GB, however little text was in the
+    step. Only the {{full_card}} has that much. The two light ways fitted on all {{n_cards}}
+    cards with up to {{light_all}} tokens in a step. A step of {{nowhere}} tokens ran out of
+    memory on every card, in all {{n_ways}} ways.</p>
+  <p>A step that does not fit cannot be made slower instead. It does not run at all.</p>
+  <p>{{name_qlora}} stores the model's own numbers with fewer bits, and it needed less memory than
+    {{name_lora}} with {{size_small}} and {{size_mid}} tokens in a step: {{qlora_small}} GB
+    against {{lora_small}}, and {{qlora_mid}} against {{lora_mid}}. With {{size_big}} tokens it
+    needed more, {{qlora_big}} GB against {{lora_big}}. Why was not looked into.</p>
+</section>
+
+<section id="speed" aria-labelledby="speed-h">
+  <p class="num"></p>
+  <h2 id="speed-h">The largest card trained several times as fast, and 4-bit storage cost speed on every card</h2>
+  <figure>
+    {{fig_speed}}
+    <figcaption>Tokens trained in a second, by the number of texts in one step. Every text has
+      {{seq}} tokens. The bars keep one scale when the choice changes.</figcaption>
+    <details><summary>How speed was measured, and every combination</summary>
+      <p class="note">Tokens trained per second is the tokens in one step divided by the time of the middle one
+        of the {{timed}} timed steps. The table also holds the steps made of longer texts. Its
+        last column is the most memory the step had in use on the cards that ran it.</p>
+      <div class="scroll">{{table_speed}}</div></details>
+  </figure>
+  <p>With {{speed_tokens}} tokens in a step, {{name_lora}} trained {{speeds_lora}}: the
+    {{fast}} was {{ratio}} times as fast as the {{slow}}. Full fine-tuning ran only on the
+    {{full_card}}, at {{full_speed}} tokens a second with the same step.</p>
+  <p>Storing the model with 4 bits saves memory in the smaller steps and costs speed on every
+    card: {{name_qlora}} ran at {{qlora_low}} to {{qlora_high}} % of {{name_lora}}'s
+    speed.</p>
+  <p>A step can hold a single text or several at once. More texts in a step need more memory
+    and usually make better use of the card. On the {{fast}}, {{name_lora}} trained
+    {{fast_single}} tokens a second with a single text in a step and {{fast_many}} with
+    {{many}}; with a single text the card reported itself busy only {{fast_busy_single}} % of
+    the time. The {{slow}} gained less, from {{slow_single}} to {{slow_mid}} with the largest
+    step it held.</p>
+</section>
+
+<section id="learned" aria-labelledby="learned-h">
+  <p class="num"></p>
+  <h2 id="learned-h">Only the cost of a step was measured, not whether the model learned</h2>
+  <figure>
+    {{fig_loss}}
+    <figcaption>The model's error after the warm-up steps, on the same card and the same text.
+      Lower is better.</figcaption>
+  </figure>
+  <p>The measurement is the time and the memory of a training step. A handful of steps on plain
+    text cannot show that a model got better at a job, and nothing here claims it.</p>
+  <p>The settings used for full fine-tuning would not train a model well. After the warm-up
+    steps the model's error stood at {{full_loss}}, where {{name_lora}} on the same text had
+    {{lora_loss}}, and in {{ended_higher}} of its {{full_cells}} combinations the error was
+    higher at the end than at the start.</p>
+  <p>The size of each correction was the one chosen for {{name_lora}}, so that the cost could
+    be compared. It is probably too large when every number is corrected; that was not checked.
+    The time and the memory are still what such a step costs.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>Whether the model learns anything.</b> Only the cost of a step was measured.</li>
+    <li><b>Each card was measured once.</b> There is no repeat, so nothing here says how much
+      the numbers move from one day to the next. A first attempt on one card was set aside
+      because the program had left an earlier model in the card's memory; it is kept in the
+      records and marked.</li>
+    <li><b>One model, one set of settings.</b> The texts are cut to a fixed length, the added
+      tables have one size, and no memory-saving options were used. Each of these changes both
+      memory and speed.</li>
+    <li><b>No comparison with answering questions.</b> <a href="index.html">The first page</a>
+      measures how fast the same model answers. A training step and an answer are different
+      kinds of work, and their speeds are not set side by side here.</li>
+    <li><b>No price in money.</b> This project has no hourly price for these cards, so nothing
+      here says what a fine-tuning run costs.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md">The records, with everything that went wrong</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_FINETUNE.md">the plan, written before the runs</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/gpubench/finetune.py">the measuring program</a></p>
+  <p>The step before this one: <a href="train.html">training a small model from scratch</a> ·
+    the step after: <a href="compress.html">the same model with fewer bits</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
+</footer>
+
+</body>
+</html>

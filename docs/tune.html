@@ -1,117 +1,181 @@
 <!doctype html>
+<!-- Made by scripts/build_tune.py from scripts/tune_page.html and results/raw_finetune/. Do not edit. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teaching a finished model something new | gpu-inference-bench</title>
-<meta name="description" content="One step of extra training for the same language model, three ways, on three GPUs: what fits in the card's memory and how fast it goes.">
-<link rel="stylesheet" href="assets/site.css">
+<meta name="description" content="Fine-tuning one language model on three GPUs in three ways: what fits on which card, and how fast a training step is. Only the cost of a step was measured.">
+<link rel="stylesheet" href="assets/explain.css">
 </head>
 <body>
 
-<header class="page-head" data-chrome>
-  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · a model's life, step two: fine-tune</p>
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / a model's life, step two: fine-tune</p>
   <h1>Teaching a finished model something new</h1>
-  <p class="lede">A finished language model can be given a short extra training, so that it learns
-    one particular job or style. This is called <b>fine-tuning</b>. Whether a GPU can do it at all
-    is a question of <b>memory</b>; how long it takes is a question of <b>speed</b>. Here the same
-    model took the same training steps on three cards, in three different ways. <b>Only the cost
-    of a step was measured</b>, not whether the model got better.</p>
-  <nav class="toc" aria-label="On this page">
-    <a href="#ways">Three ways</a>
-    <a href="#fit">Does it fit?</a>
-    <a href="#speed">How fast?</a>
-    <a href="#open">What is not shown</a>
-  </nav>
+  <p class="sub">The same model, the same training steps, three graphics cards and three ways of training: what fits on which card, and how fast a step is.</p>
 </header>
 
 <main>
 
-<section id="ways" class="panel" aria-labelledby="ways-h">
-  <p class="step">1 · The idea</p>
-  <h2 id="ways-h">Three ways to train the same model</h2>
-  <p class="finding" id="ways-finding"></p>
-  <p class="how">A model is a very long list of numbers. In a training step it reads some text,
-    is told where its guesses were wrong, and every number that is being trained is corrected a
-    little. The three ways differ in how many numbers are corrected and in how the rest are
-    stored. The amount of text in a step is counted in <b>tokens</b>, pieces of words.</p>
-  <dl class="words" id="ways-list"></dl>
-  <p class="caption" id="ways-caption"></p>
-</section>
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>Whether a card can fine-tune a model at all is a question of memory. Training every number
+    of this model needed at least 76.4 GB, and of the three cards only the
+    H200 has that much. The two light ways, which train a small addition, fitted on
+    every card with up to 2,048 tokens in a step. With such a step the H200 trained
+    5.3 times as fast as the A40. Only the cost of a step was measured, once on each
+    card: not whether the model got better, and not how training compares with answering
+    questions.</p>
+</aside>
 
-<section id="fit" class="panel" aria-labelledby="fit-h">
-  <p class="step">2 · Memory</p>
-  <h2 id="fit-h">Does it fit on the card?</h2>
-  <p class="finding" id="fit-finding"></p>
-  <p class="how">Each bar is the most memory a training step needed, for one way of training and
-    one amount of text in the step. The upright lines are the three cards: a step fits on a card
-    when its bar ends before that card's line. A step that does not fit cannot be made slower
-    instead; it does not run at all.</p>
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md">the records of the runs</a>.
+  Memory is in GB of a billion bytes.</p>
 
-  <div class="legend" id="fit-legend"></div>
-  <div class="tune" id="fit-chart"></div>
-
-  <p class="caption" id="fit-caption"></p>
-</section>
-
-<section id="speed" class="panel" aria-labelledby="speed-h">
-  <p class="step">3 · Speed</p>
-  <h2 id="speed-h">How fast does it train?</h2>
-  <p class="finding" id="speed-finding"></p>
-  <p class="how">Each bar is how much text a card works through in a second of training. A step
-    can hold one text or several at once; more texts in a step need more memory and usually make
-    better use of the card.</p>
-
-  <div class="controls">
-    <span class="field-label" id="speed-pick-label">Texts in one step</span>
-    <div class="seg" id="speed-pick" role="group" aria-labelledby="speed-pick-label"></div>
-  </div>
-  <div class="tune" id="speed-chart"></div>
-
-  <p class="caption" id="speed-caption"></p>
-  <details class="table-view">
-    <summary>Show every combination as a table</summary>
-    <div class="table-wrap"><table id="speed-table"></table></div>
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Fine-tuning</dt>
+    <dd>A short extra training of a finished language model, so that it learns one particular job or style.</dd>
+    <dt>Training step</dt>
+    <dd>The model reads some text, is told where its guesses were wrong, and every number that is being trained is corrected a little.</dd>
+    <dt>Token</dt>
+    <dd>A piece of a word. The amount of text in a step is counted in tokens.</dd>
+    <dt>LoRA</dt>
+    <dd>The model's own numbers are left as they are. Small extra tables are added next to them, and only those are trained.</dd>
+    <dt>QLoRA</dt>
+    <dd>The same small extra tables, and the model's own numbers are stored with 4 bits each instead of 16, to save memory.</dd>
+    <dt>Full fine-tuning</dt>
+    <dd>Every number of the model is trained. Besides the model the card must hold a correction for every number and two running averages of it.</dd>
+  </dl>
+  <details><summary>The model, the steps and the days</summary>
+    <p class="note">The model is Qwen/Qwen2.5-7B-Instruct, stored with 16 bits for each number: 7.6 billion numbers. Every
+      combination of card, way of training and step ran 3 steps to warm up and then
+      20 that were timed. In all, 27 of the 54 combinations ran; the
+      others ran out of memory. Measured on 2026-12-10 and 2026-12-11 (UTC). The plan is configs/plan_finetune.yaml, the measuring
+      program gpubench/finetune.py.</p>
   </details>
 </section>
 
-<section id="open" class="panel" aria-labelledby="open-h">
-  <p class="step">4 · Honesty</p>
-  <h2 id="open-h">What this does not show</h2>
-  <ul class="plain" id="open-list">
-    <li><b>Whether the model learns anything.</b> The measurement is the time and the memory of a
-      training step. A handful of steps on plain text cannot show that a model got better at a
-      job, and nothing here claims it.</li>
-    <li id="open-full"></li>
+<section id="ways" aria-labelledby="ways-h">
+  <p class="num"></p>
+  <h2 id="ways-h">Two of the three ways leave the model as it is</h2>
+  <figure>
+    <div class="bars"><div class="bar-row"><span class="bar-name">LoRA</span><span class="bar-track"><i class="bar look" style="width:0.1%"></i></span><span class="bar-val">10 million</span></div><div class="bar-row"><span class="bar-name">QLoRA</span><span class="bar-track"><i class="bar look" style="width:0.1%"></i></span><span class="bar-val">10 million</span></div><div class="bar-row"><span class="bar-name">Full fine-tuning</span><span class="bar-track"><i class="bar" style="width:100.0%"></i></span><span class="bar-val">all 7.6 billion</span></div></div>
+    <figcaption>How many numbers each way corrects in a step. The bars of the two light ways are
+      drawn to the same scale and are almost too short to see.</figcaption>
+  </figure>
+  <p>A model is a very long list of numbers: here, 7.6 billion. Training all of them is
+    the heavy way. The light ways leave them alone and train a small addition of
+    10 million numbers, about 0.13 % of that size.</p>
+  <p>The three ways differ in how many numbers are corrected and in how the others are stored.
+    That decides how much memory a step needs, and memory decides whether a card can do the
+    work at all.</p>
+</section>
+
+<section id="memory" aria-labelledby="memory-h">
+  <p class="num"></p>
+  <h2 id="memory-h">Training every number fits only on the largest card</h2>
+  <figure>
+    <div class="legend"><span class="key"><i class="dash"></i>what a card has, from the left: A100 42.9 GB, A40 48.3 GB, H200 150.8 GB</span><span class="key"><i class="box look"></i>every number trained</span></div><div class="bars stacked"><p class="bars-title">LoRA</p><div class="bar-row"><span class="bar-name">512 tokens in a step: fits on all three</span><span class="bar-track"><i class="bar" style="width:12.2%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">19.5 GB</span></div><div class="bar-row"><span class="bar-name">2,048 tokens in a step: fits on all three</span><span class="bar-track"><i class="bar" style="width:19.7%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">31.6 GB</span></div><div class="bar-row"><span class="bar-name">8,192 tokens in a step: only on the H200</span><span class="bar-track"><i class="bar" style="width:50.0%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">80.0 GB</span></div><div class="bar-row"><span class="bar-name">32,768 tokens in a step: did not fit on any card</span><span class="bar-track none"></span><span class="bar-val">none</span></div><p class="bars-title">QLoRA</p><div class="bar-row"><span class="bar-name">512 tokens in a step: fits on all three</span><span class="bar-track"><i class="bar" style="width:8.3%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">13.2 GB</span></div><div class="bar-row"><span class="bar-name">2,048 tokens in a step: fits on all three</span><span class="bar-track"><i class="bar" style="width:18.2%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">29.1 GB</span></div><div class="bar-row"><span class="bar-name">8,192 tokens in a step: only on the H200</span><span class="bar-track"><i class="bar" style="width:57.8%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">92.5 GB</span></div><div class="bar-row"><span class="bar-name">32,768 tokens in a step: did not fit on any card</span><span class="bar-track none"></span><span class="bar-val">none</span></div><p class="bars-title">Full fine-tuning</p><div class="bar-row"><span class="bar-name">512 tokens in a step: only on the H200</span><span class="bar-track"><i class="bar look" style="width:47.8%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">76.4 GB</span></div><div class="bar-row"><span class="bar-name">2,048 tokens in a step: only on the H200</span><span class="bar-track"><i class="bar look" style="width:47.8%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">76.4 GB</span></div><div class="bar-row"><span class="bar-name">8,192 tokens in a step: only on the H200</span><span class="bar-track"><i class="bar look" style="width:70.4%"></i><i class="ref" style="left:26.8%"></i><i class="ref" style="left:30.2%"></i><i class="ref" style="left:94.2%"></i></span><span class="bar-val">113 GB</span></div><div class="bar-row"><span class="bar-name">32,768 tokens in a step: did not fit on any card</span><span class="bar-track none"></span><span class="bar-val">none</span></div></div>
+    <figcaption>The most memory a training step needed. A step fits on a card when its bar ends
+      before that card's line.</figcaption>
+    <details><summary>How memory was measured, and every step</summary>
+      <p class="note">The memory is what the training program had in use at its highest point; the card needs
+        a little more for the software around it. For the same step it was within 0.05 GB
+        on every card that ran it. A card's memory is what its driver reports (A40 48.3 GB, A100 42.9 GB and H200 150.8 GB), so
+        it differs a little from the round number in the card's name. A step of a given size
+        was tried as one long text or as several shorter ones; the table names each.</p>
+      <div class="scroll"><table class="loose t2"><tr><th>Way of training</th><th>Tokens in a step (texts × tokens each)</th><th>Most memory in use, GB</th><th>Fits</th></tr><tr><td>LoRA</td><td>512 (1 × 512)</td><td>19.5</td><td>fits on all three</td></tr><tr><td>LoRA</td><td>2,048 (4 × 512, 1 × 2,048)</td><td>31.6</td><td>fits on all three</td></tr><tr><td>LoRA</td><td>8,192 (16 × 512, 4 × 2,048)</td><td>80.0</td><td>only on the H200</td></tr><tr><td>LoRA</td><td>32,768 (16 × 2,048)</td><td>not measured</td><td>did not fit on any card</td></tr><tr><td>QLoRA</td><td>512 (1 × 512)</td><td>13.2</td><td>fits on all three</td></tr><tr><td>QLoRA</td><td>2,048 (4 × 512, 1 × 2,048)</td><td>29.1</td><td>fits on all three</td></tr><tr><td>QLoRA</td><td>8,192 (16 × 512, 4 × 2,048)</td><td>92.5</td><td>only on the H200</td></tr><tr><td>QLoRA</td><td>32,768 (16 × 2,048)</td><td>not measured</td><td>did not fit on any card</td></tr><tr><td>Full fine-tuning</td><td>512 (1 × 512)</td><td>76.4</td><td>only on the H200</td></tr><tr><td>Full fine-tuning</td><td>2,048 (4 × 512, 1 × 2,048)</td><td>76.4</td><td>only on the H200</td></tr><tr><td>Full fine-tuning</td><td>8,192 (16 × 512, 4 × 2,048)</td><td>113</td><td>only on the H200</td></tr><tr><td>Full fine-tuning</td><td>32,768 (16 × 2,048)</td><td>not measured</td><td>did not fit on any card</td></tr></table></div></details>
+  </figure>
+  <p>Training every number needed at least 76.4 GB, however little text was in the
+    step. Only the H200 has that much. The two light ways fitted on all three
+    cards with up to 2,048 tokens in a step. A step of 32,768 tokens ran out of
+    memory on every card, in all three ways.</p>
+  <p>A step that does not fit cannot be made slower instead. It does not run at all.</p>
+  <p>QLoRA stores the model's own numbers with fewer bits, and it needed less memory than
+    LoRA with 512 and 2,048 tokens in a step: 13.2 GB
+    against 19.5, and 29.1 against 31.6. With 8,192 tokens it
+    needed more, 92.5 GB against 80.0. Why was not looked into.</p>
+</section>
+
+<section id="speed" aria-labelledby="speed-h">
+  <p class="num"></p>
+  <h2 id="speed-h">The largest card trained several times as fast, and 4-bit storage cost speed on every card</h2>
+  <figure>
+    <div class="switch" role="group" aria-label="Texts in one step"><input type="radio" name="texts" id="texts-0"><label for="texts-0">1 text</label><input type="radio" name="texts" id="texts-1" checked><label for="texts-1">4 texts</label><input type="radio" name="texts" id="texts-2"><label for="texts-2">16 texts</label><div class="legend"><span class="key"><i class="box look"></i>the H200</span></div><div class="views"><div class="view"><div class="bars"><p class="bars-title">LoRA</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track"><i class="bar" style="width:14.3%"></i></span><span class="bar-val">2,148</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track"><i class="bar" style="width:29.6%"></i></span><span class="bar-val">4,443</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:46.7%"></i></span><span class="bar-val">6,998</span></div><p class="bars-title">QLoRA</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track"><i class="bar" style="width:8.2%"></i></span><span class="bar-val">1,232</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track"><i class="bar" style="width:14.4%"></i></span><span class="bar-val">2,164</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:28.2%"></i></span><span class="bar-val">4,236</span></div><p class="bars-title">Full fine-tuning</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:27.1%"></i></span><span class="bar-val">4,068</span></div></div></div><div class="view"><div class="bars"><p class="bars-title">LoRA</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track"><i class="bar" style="width:16.7%"></i></span><span class="bar-val">2,512</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track"><i class="bar" style="width:35.2%"></i></span><span class="bar-val">5,280</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:89.2%"></i></span><span class="bar-val">13,387</span></div><p class="bars-title">QLoRA</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track"><i class="bar" style="width:10.5%"></i></span><span class="bar-val">1,571</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track"><i class="bar" style="width:18.2%"></i></span><span class="bar-val">2,736</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:45.5%"></i></span><span class="bar-val">6,829</span></div><p class="bars-title">Full fine-tuning</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:54.9%"></i></span><span class="bar-val">8,234</span></div></div></div><div class="view"><div class="bars"><p class="bars-title">LoRA</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:95.0%"></i></span><span class="bar-val">14,247</span></div><p class="bars-title">QLoRA</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:49.9%"></i></span><span class="bar-val">7,492</span></div><p class="bars-title">Full fine-tuning</p><div class="bar-row"><span class="bar-name">A40</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">A100</span><span class="bar-track none"></span><span class="bar-val">does not fit</span></div><div class="bar-row"><span class="bar-name">H200</span><span class="bar-track"><i class="bar look" style="width:72.6%"></i></span><span class="bar-val">10,892</span></div></div></div></div></div>
+    <figcaption>Tokens trained in a second, by the number of texts in one step. Every text has
+      512 tokens. The bars keep one scale when the choice changes.</figcaption>
+    <details><summary>How speed was measured, and every combination</summary>
+      <p class="note">Tokens trained per second is the tokens in one step divided by the time of the middle one
+        of the 20 timed steps. The table also holds the steps made of longer texts. Its
+        last column is the most memory the step had in use on the cards that ran it.</p>
+      <div class="scroll"><table class="loose t2 wide"><tr><th>Way of training</th><th>Texts × tokens each</th><th>A40: tokens a second</th><th>A100: tokens a second</th><th>H200: tokens a second</th><th>Most memory in use</th></tr><tr><td>LoRA</td><td>1 × 512</td><td>2,148</td><td>4,443</td><td>6,998</td><td>19.5 GB</td></tr><tr><td>LoRA</td><td>4 × 512</td><td>2,512</td><td>5,280</td><td>13,387</td><td>31.6 GB</td></tr><tr><td>LoRA</td><td>1 × 2,048</td><td>2,437</td><td>5,088</td><td>13,051</td><td>31.6 GB</td></tr><tr><td>LoRA</td><td>16 × 512</td><td>does not fit</td><td>does not fit</td><td>14,247</td><td>80.0 GB</td></tr><tr><td>LoRA</td><td>4 × 2,048</td><td>does not fit</td><td>does not fit</td><td>13,821</td><td>80.0 GB</td></tr><tr><td>LoRA</td><td>16 × 2,048</td><td>does not fit</td><td>does not fit</td><td>does not fit</td><td>not measured</td></tr><tr><td>QLoRA</td><td>1 × 512</td><td>1,232</td><td>2,164</td><td>4,236</td><td>13.2 GB</td></tr><tr><td>QLoRA</td><td>4 × 512</td><td>1,571</td><td>2,736</td><td>6,829</td><td>29.1 GB</td></tr><tr><td>QLoRA</td><td>1 × 2,048</td><td>1,327</td><td>2,411</td><td>5,690</td><td>29.1 GB</td></tr><tr><td>QLoRA</td><td>16 × 512</td><td>does not fit</td><td>does not fit</td><td>7,492</td><td>92.5 GB</td></tr><tr><td>QLoRA</td><td>4 × 2,048</td><td>does not fit</td><td>does not fit</td><td>6,282</td><td>92.5 GB</td></tr><tr><td>QLoRA</td><td>16 × 2,048</td><td>does not fit</td><td>does not fit</td><td>does not fit</td><td>not measured</td></tr><tr><td>Full fine-tuning</td><td>1 × 512</td><td>does not fit</td><td>does not fit</td><td>4,068</td><td>76.4 GB</td></tr><tr><td>Full fine-tuning</td><td>4 × 512</td><td>does not fit</td><td>does not fit</td><td>8,234</td><td>76.4 GB</td></tr><tr><td>Full fine-tuning</td><td>1 × 2,048</td><td>does not fit</td><td>does not fit</td><td>8,065</td><td>76.4 GB</td></tr><tr><td>Full fine-tuning</td><td>16 × 512</td><td>does not fit</td><td>does not fit</td><td>10,892</td><td>113 GB</td></tr><tr><td>Full fine-tuning</td><td>4 × 2,048</td><td>does not fit</td><td>does not fit</td><td>10,630</td><td>113 GB</td></tr><tr><td>Full fine-tuning</td><td>16 × 2,048</td><td>does not fit</td><td>does not fit</td><td>does not fit</td><td>not measured</td></tr></table></div></details>
+  </figure>
+  <p>With 2,048 tokens in a step, LoRA trained 2,512 tokens a second on the A40, 5,280 on the A100 and 13,387 on the H200: the
+    H200 was 5.3 times as fast as the A40. Full fine-tuning ran only on the
+    H200, at 8,234 tokens a second with the same step.</p>
+  <p>Storing the model with 4 bits saves memory in the smaller steps and costs speed on every
+    card: QLoRA ran at 44 to 63 % of LoRA's
+    speed.</p>
+  <p>A step can hold a single text or several at once. More texts in a step need more memory
+    and usually make better use of the card. On the H200, LoRA trained
+    6,998 tokens a second with a single text in a step and 14,247 with
+    16; with a single text the card reported itself busy only 27 % of
+    the time. The A40 gained less, from 2,148 to 2,512 with the largest
+    step it held.</p>
+</section>
+
+<section id="learned" aria-labelledby="learned-h">
+  <p class="num"></p>
+  <h2 id="learned-h">Only the cost of a step was measured, not whether the model learned</h2>
+  <figure>
+    <div class="bars"><div class="bar-row"><span class="bar-name">LoRA</span><span class="bar-track"><i class="bar" style="width:36.1%"></i></span><span class="bar-val">1.73</span></div><div class="bar-row"><span class="bar-name">Full fine-tuning</span><span class="bar-track"><i class="bar look" style="width:100.0%"></i></span><span class="bar-val">4.79</span></div></div>
+    <figcaption>The model's error after the warm-up steps, on the same card and the same text.
+      Lower is better.</figcaption>
+  </figure>
+  <p>The measurement is the time and the memory of a training step. A handful of steps on plain
+    text cannot show that a model got better at a job, and nothing here claims it.</p>
+  <p>The settings used for full fine-tuning would not train a model well. After the warm-up
+    steps the model's error stood at 4.79, where LoRA on the same text had
+    1.73, and in 4 of its 5 combinations the error was
+    higher at the end than at the start.</p>
+  <p>The size of each correction was the one chosen for LoRA, so that the cost could
+    be compared. It is probably too large when every number is corrected; that was not checked.
+    The time and the memory are still what such a step costs.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>Whether the model learns anything.</b> Only the cost of a step was measured.</li>
     <li><b>Each card was measured once.</b> There is no repeat, so nothing here says how much
       the numbers move from one day to the next. A first attempt on one card was set aside
       because the program had left an earlier model in the card's memory; it is kept in the
       records and marked.</li>
-    <li><b>One model, one set of settings.</b> The texts are cut to a fixed length, the
-      added tables have one size, and no memory-saving options were used. Each of these changes
-      both memory and speed.</li>
-    <li><b>The three cards sit in a shared research cluster.</b> They cannot be rented by the
-      hour, so there is no price here, and this page cannot say what a fine-tuning run costs in
-      money.</li>
-    <li><b>No comparison with answering questions.</b> The <a href="index.html">first page</a>
+    <li><b>One model, one set of settings.</b> The texts are cut to a fixed length, the added
+      tables have one size, and no memory-saving options were used. Each of these changes both
+      memory and speed.</li>
+    <li><b>No comparison with answering questions.</b> <a href="index.html">The first page</a>
       measures how fast the same model answers. A training step and an answer are different
       kinds of work, and their speeds are not set side by side here.</li>
+    <li><b>No price in money.</b> This project has no hourly price for these cards, so nothing
+      here says what a fine-tuning run costs.</li>
   </ul>
 </section>
 
 </main>
 
-<footer class="page-foot" data-chrome>
-  <p>Built from the fine-tuning records in
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
-    <code>scripts/build_tune.py</code>. The measuring program is <code>gpubench/finetune.py</code>;
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md">the records, with everything that went wrong</a>.
-    Back to <a href="index.html">how much the GPU matters</a>.</p>
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_finetune/README.md">The records, with everything that went wrong</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_FINETUNE.md">the plan, written before the runs</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/gpubench/finetune.py">the measuring program</a></p>
+  <p>The step before this one: <a href="train.html">training a small model from scratch</a> ·
+    the step after: <a href="compress.html">the same model with fewer bits</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
 </footer>
 
-<div class="tip" id="tip" role="tooltip" hidden></div>
-
-<script src="data/tune-data.js"></script>
-<script src="assets/tune.js"></script>
 </body>
 </html>

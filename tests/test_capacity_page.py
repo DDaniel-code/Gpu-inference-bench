@@ -1,10 +1,12 @@
-"""docs/capacity.html shows what the capacity records give, nothing typed in by hand."""
+"""docs/capacity.html shows what the capacity records give, nothing typed in by hand, and says that the count of cards is arithmetic."""
 from __future__ import annotations
 
+import html
 import importlib.util
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,6 +15,7 @@ from capacity import plan
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "results" / "capacity"
+sys.path.insert(0, str(ROOT / "scripts"))
 spec = importlib.util.spec_from_file_location("build_capacity", ROOT / "scripts" / "build_capacity.py")
 build_capacity = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build_capacity)
@@ -20,10 +23,57 @@ spec.loader.exec_module(build_capacity)
 CARDS = ("a40", "a100")
 
 
+PAGE = (ROOT / "docs" / "capacity.html").read_text()
+TEMPLATE = (ROOT / "scripts" / "capacity_page.html").read_text()
+CSS = (ROOT / "docs" / "assets" / "explain.css").read_text()
+NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
+CARD_NAMES = r"\b(A40|A100|H200|(16|8|4)(-bit| bits)?)(?![\w-])"          # the only figures the words may hold: names
+
+
+def plain(text: str) -> str:
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)))
+
+
+BODY = re.sub(r"<script[^>]*>.*?</script>", " ", PAGE[PAGE.index("<body>"):], flags=re.S)
+FLOW = re.sub(r"<details>.*?</details>", " ", BODY, flags=re.S)      # what is read without opening anything
+FOLDED = plain(" ".join(re.findall(r"<details>.*?</details>", BODY, flags=re.S)))
+TEXT, FLOW_TEXT = plain(BODY), plain(FLOW)
+
+
+def leaves(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from leaves(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from leaves(v)
+    else:
+        yield x
+
+
+def numbers_of(data: dict) -> set[str]:
+    known = set()
+    for v in leaves(data):
+        if isinstance(v, str):
+            known.update(re.findall(NUMBER, v))
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            known.add(str(v))
+    return known
+
+
+def folded_rows(summary: str) -> list[list[str]]:
+    """The rows of the table in the folded block with this heading, as plain text."""
+    block = BODY[BODY.index(summary):].split("</details>")[0]
+    return [[plain(re.sub(r"</?b>", "", c)).strip() for c in re.findall(r"<td>(.*?)</td>", row, flags=re.S)] for row in re.findall(r"<tr>(.*?)</tr>", block, flags=re.S)[1:]]
+
+
 @pytest.fixture(scope="module")
 def published() -> dict:
-    text = (ROOT / "docs" / "data" / "capacity-data.js").read_text()
-    return json.loads(text[text.index("{"):text.rindex("}") + 1])
+    """The page's data, as the build script takes it from the records."""
+    return json.loads(json.dumps(build_capacity.build()))
+
+
+SCRIPT = (ROOT / "docs" / "assets" / "capacity.js").read_text()
 
 
 @pytest.fixture(scope="module")
@@ -35,8 +85,8 @@ def requests(card: str, run: str) -> list[dict]:
     return [json.loads(line) for line in (RAW / card / run / "requests.jsonl").read_text().splitlines()]
 
 
-def test_generated_file_is_current():
-    assert (ROOT / "docs" / "data" / "capacity-data.js").read_text() == build_capacity.text(build_capacity.build()), "run scripts/build_capacity.py"
+def test_the_page_is_current(published):
+    assert PAGE == build_capacity.page(published), "run scripts/build_capacity.py"
 
 
 def test_steps_are_the_reports(published, reports):
@@ -120,24 +170,137 @@ def test_the_shortcut(published):
     assert float(say["ratio_text"]) == pytest.approx(cards["a100"]["kept"] / cards["a40"]["kept"], abs=0.05)
 
 
-def test_page_has_no_numbers_of_its_own(published):
-    page = (ROOT / "docs" / "capacity.html").read_text()
-    script = (ROOT / "docs" / "assets" / "capacity.js").read_text()
-    body = re.sub(r"<[^>]+>", " ", re.sub(r"<head>.*?</head>", "", page, flags=re.S))
-    assert not re.search(r"\d+(\.\d+)? ?(s|seconds|times|GB|tokens|requests|cards|%)\b", body), "a figure typed into the page"
-    quoted = re.findall(r'"[^"]*"', script)
-    for c in published["cards"]:
-        for figure in [c["peak_text"]] + [r[k] for r in c["runs"] for k in ("rate_text", "requests_text")]:
-            assert not any(figure in q for q in quoted)
-    assert not any(str(published["say"]["places"]) in q for q in quoted)
-    assert "data/capacity-data.js" in page and "window.CAPACITY_DATA" in script
+def test_the_page_has_no_numbers_of_its_own(published):
+    # the words: no figure typed in, only the names of the cards
+    body = re.sub(r"<head>.*?</head>", "", TEMPLATE, flags=re.S)
+    assert set(re.findall(r"\{\{([a-z0-9_]+)\}\}", body)) and "{{" not in PAGE
+    words = re.sub(r"\b(A40|A100|H200)\b", " ", plain(re.sub(r"\{\{[a-z0-9_]+\}\}", " ", body)))
+    assert not re.search(r"\d", words), re.findall(r"\S*\d\S*", words)
+    # the page: every number in its text is a number of the data
+    printed = set(re.findall(NUMBER, re.sub(r"\b(A40|A100|H200)\b", " ", TEXT)))
+    assert printed - numbers_of(published) == set(), sorted(printed - numbers_of(published))
+    assert len(printed) > 90
+    # the script holds no figure of the records either: it shows a line of the plan that the page carries
+    assert not re.findall(r"\d{2,}|\d\.\d", SCRIPT)
 
 
-def test_page_says_what_was_not_measured():
-    flat = lambda f: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", (ROOT / "docs" / f).read_text()))  # noqa: E731
-    page, script = flat("capacity.html"), (ROOT / "docs" / "assets" / "capacity.js").read_text()
-    for part in ("Every step was run once, on one card of each kind", "there is no price here", "Only one card was ever measured at a time",
-                 "assumes that requests are spread evenly", "All requests were one kind", "The H200.", "not taken from a real service"):
-        assert part in page
-    for part in ("not a measurement of several cards", "with more places was not tried", "that is a guess, not a measurement"):
-        assert part in script
+def test_the_slider_shows_the_plan_and_the_page_reads_without_it(published):
+    """The one script of the page moves the slider. It does no arithmetic and fetches nothing, and the count is on the page without it."""
+    dm, cards = published["demand"], published["cards"]
+    assert re.findall(r"<script[^>]*>", PAGE) == ['<script src="assets/capacity.js">'] and " on" + "input=" not in PAGE
+    assert len(SCRIPT.splitlines()) <= 40 and not re.search(r"fetch|XMLHttpRequest|import|https?:|eval|innerHTML|document\.write|localStorage|cookie", SCRIPT)
+    assert not re.search(r"Math\.|[*/%]", re.sub(r"/\*.*?\*/", "", SCRIPT, flags=re.S))                 # it adds nothing up; the spare is the difference of two numbers it is given
+    # the slider is hidden until the script shows it, and stands at the number the figure is built for
+    assert f'<input type="range" id="demand" min="1" max="{dm["max"]}" step="1" value="{dm["default"]}" hidden>' in PAGE and "input.hidden = false" in SCRIPT
+    assert f'<output id="demand-out" for="demand">{dm["default"]}</output>' in PAGE
+    # every line of the plan is in the page, as the report's planning program gives it
+    plans = [json.loads(html.unescape(x)) for x in re.findall(r'data-plan="([^"]+)"', PAGE)]
+    assert plans == [[[p["need"], p["need"] + dm["spare"], p["used_text"], p["room_text"]] for p in c["plan"]] for c in cards]
+    # and the line for the number it opens with is written out, with a square for every card
+    blocks = re.findall(r'<div class="count" data-plan="[^"]+">(.*?)</div>', PAGE, flags=re.S)
+    for c, block in zip(cards, blocks):
+        p = c["plan"][dm["default"] - 1]
+        assert block.count('<i class="box"></i>') == p["need"] and block.count('<i class="box light"></i>') == dm["spare"]
+        assert plain(block).split() == (f"{c['short']} up to {c['kept_text']} requests a second each {p['need']} + {dm['spare']} spare = {p['need'] + dm['spare']} cards · "
+                                        f"{p['used_text']} % of the load that kept the promise, room for {p['room_text']} more requests a second").split()
+    # other numbers of requests are in a table that needs no script
+    step = build_capacity.TABLE_STEP
+    assert folded_rows("The count for other numbers of requests") == [[str(n), *[f"{c['plan'][n - 1]['need']} + {dm['spare']} spare" for c in cards]] for n in range(step, dm["max"] + 1, step)]
+    assert "The slider needs a script; without one the figure stays at" in FLOW_TEXT
+
+
+def test_each_result_stands_on_the_page(published):
+    """Read back out of the page, result by result, and set against the data."""
+    cards, pr = published["cards"], published["promise"]
+    steps = folded_rows("Every step as a table")
+    assert steps == [[c["short"], r["rate_text"], r["requests_text"], r["first_text"], r["answer_text"], r["end_answer_text"], r["answer_p95_text"], "kept" if r["kept"] else "broken"]
+                     for c in cards for r in c["runs"]]
+    log = folded_rows("What the server's log showed at every step")
+    assert log == [[c["short"], r["rate_text"], str(r["open_peak"]), str(r["log_running"]), str(r["log_waiting"]), str(r["held_back"]), str(r["log_memory"])] for c in cards for r in c["runs"]]
+    promise = [[plain(c).strip() for c in re.findall(r"<td>(.*?)</td>", row, flags=re.S)][:2] for row in re.findall(r"<tr>(.*?)</tr>", FLOW[FLOW.index('id="promise"'):FLOW.index('id="limit"')], flags=re.S)[1:]]
+    assert promise == [["The first word", f"within {pr['first_text']} seconds, for at least {pr['share_text']} % of requests"],
+                       ["The whole answer", f"within {pr['answer_text']} seconds, for at least {pr['share_text']} % of requests"],
+                       ["No answer at all", f"for at most {pr['unanswered_text']} % of requests"]]
+    # the figures: every step's share in time, the two steps of each card around its limit, the old peak beside the kept load
+    for c in cards:
+        for r in c["runs"]:
+            assert (f'<span class="bar-name">{r["rate_text"]} requests a second: {"kept" if r["kept"] else "broken"}</span><span class="bar-track"><i class="bar{"" if r["kept"] else " look"}" '
+                    f'style="width:{100 * r["answer_share"]:.1f}%"></i>') in FLOW
+            assert f'<span class="bar-val">{r["answer_text"]} % in time</span>' in FLOW
+        for rate, word in ((c["kept"], "kept"), (c["broke"], "broken")):
+            r = next(x for x in c["runs"] if x["rate"] == rate)
+            assert f'{c["short"]}, {r["rate_text"]} requests a second: {word}</span>' in FLOW and f'<span class="bar-val">{r["whole_text"]} s in all</span>' in FLOW
+        assert f'earlier peak figure, with {c["peak_open"]} requests kept open</span>' in FLOW and f'promise kept at, with up to {c["open_at_kept"]} open</span>' in FLOW
+        assert f'<span class="bar-val">{c["peak_text"]}</span>' in FLOW and f'<span class="bar-val">{c["kept_text"]}</span>' in FLOW
+    # the dashed lines: the promised share in the first figure, the promised time in the other
+    assert FLOW.count(f'<i class="ref" style="left:{100 * pr["share"]:.1f}%"></i>') == sum(len(c["runs"]) for c in cards)
+    assert FLOW.count(f'<i class="ref" style="left:{100 * pr["answer_s"] / published["time_axis"]["max"]:.1f}%"></i>') == 2 * len(cards)
+
+
+def test_what_the_page_does_not_show_is_said(published):
+    """That the count is arithmetic is said in the short answer, in the section's heading and under its figure; every other limit is in the text that is read without opening anything."""
+    say, a, b = published["say"], *published["cards"]
+    answer = plain(re.search(r'<aside class="answer".*?</aside>', PAGE, flags=re.S).group())
+    assert "arithmetic on one card's measurement, not a measurement of several cards" in answer and "Every step was run once, on one card of each kind." in answer
+    assert ">The number of cards is arithmetic on one card's limit, not a measurement of several cards</h2>" in PAGE
+    cards_section = plain(re.search(r'<section id="cards".*?</section>', FLOW, flags=re.S).group())
+    assert ("This is arithmetic on one card's measurement, not a measurement of several cards. Only one card was ever measured at a time. "
+            "The count assumes that requests are spread evenly over the cards, which was never tested here; if they are not, more cards may be needed.") in cards_section
+    for words in ("Every step was run once, on one card of each kind", "there is no price here", "This project has no hourly price for these cards", "Fewer cards does not mean less money",
+                  "Only one card was ever measured at a time", "All requests were one kind", "A rush at noon was not tried", "The H200.", "They are not taken from a real service",
+                  "a stricter promise needs more cards", "Where exactly was not measured, so everything below uses the lower one",
+                  "A card that is close to the full load has no room for a busy minute", "with more places was not tried", "that is a guess, not a measurement",
+                  "This may not be a difference between the two cards", f"Memory was not the reason: at most {say['memory_text']} % of the room for running answers was in use",
+                  "It does not say whether anybody waited too long, and it depends on how many requests were kept open",
+                  "the peak itself does not say which", f"about {say['ratio_text']} times the load"):
+        assert words in FLOW_TEXT, words
+    for words in ("A step counts as kept only if its last third kept the promise as well and answers were not getting slower and slower",
+                  "so short peaks between two lines are not seen", "averages of the requests that were due in the last third of each step",
+                  "The percentage in the figure leaves out the spare", "which was set to the server's number of places"):
+        assert words in FOLDED, words
+    # the sentences about the steps past the limit are the data
+    broke = {c["id"]: next(r for r in c["runs"] if r["rate"] == c["broke"]) for c in (a, b)}
+    kept = {c["id"]: next(r for r in c["runs"] if r["rate"] == c["kept"]) for c in (a, b)}
+    assert f"{broke['a40']['answer_text']} % of whole answers were in time on the A40 and {broke['a100']['answer_text']} % on the A100" in FLOW_TEXT
+    assert f"first word in time for {broke['a40']['first_text']} % of requests at {a['broke_text']} a second" in FLOW_TEXT
+    assert f"up to {broke['a40']['log_running']} answers in progress and nobody waiting" in FLOW_TEXT and broke["a40"]["log_waiting"] == 0
+    assert f"took {broke['a40']['write_text']} seconds on average, against {kept['a40']['write_text']} at the step before" in FLOW_TEXT
+    assert f"{broke['a100']['wait_text']} seconds on average near the end" in FLOW_TEXT
+    assert f"never worked on more than {say['places']} requests at once. At {b['broke_text']} a second all those places were taken and up to {broke['a100']['log_waiting']} requests waited for one" in FLOW_TEXT
+    after = a["runs"][a["runs"].index(broke["a40"]) + 1]
+    assert f"at {after['rate_text']} requests a second, the A40 also had {say['places']} requests in progress" in FLOW_TEXT and after["first_share"] < published["promise"]["share"]
+    assert f"the peak would give {say['by_peak']['a40']} × A40 and {say['by_peak']['a100']} × A100; the promise gives {say['by_promise']['a40']} and {say['by_promise']['a100']}, without spares" in FLOW_TEXT
+
+
+def test_the_page_follows_the_plain_layout():
+    # the browser asks nobody but this site for anything
+    assert re.findall(r'<link[^>]+href="([^"]+)"', PAGE) == ["assets/explain.css"] and not re.search(r"<(img|iframe|video|audio|object|embed|source|svg)\b", PAGE)
+    assert "site.css" not in PAGE and not (ROOT / "docs" / "data" / "capacity-data.js").exists() and "javascript:" not in PAGE
+    # in what is read without opening anything: one figure a section, one table of three columns, at most three paragraphs
+    assert FLOW.count("<figure>") == FLOW.count("<figcaption>") == 5 and BODY.count('<p class="num"></p>') == 6 and FLOW.count("<table") == 1
+    for tab in re.findall(r"<table.*?</table>", FLOW, flags=re.S):
+        assert max(row.count("<th>") + row.count("<td>") for row in tab.split("<tr>")[1:]) <= 4
+    for tab in re.findall(r"<table.*?</table>", BODY, flags=re.S):
+        assert ("wide" in tab.split(">")[0]) == (max(row.count("<th>") for row in tab.split("<tr>")[1:]) > 4)
+    for section in re.findall(r"<section id=.*?</section>", FLOW, flags=re.S):
+        assert len(re.findall(r"<p>", section)) <= 3, section[:60]
+    prose = plain(re.sub(r"<figure>.*?</figure>|<details>.*?</details>", " ", BODY, flags=re.S))
+    captions = plain(" ".join(re.findall(r"<figcaption>.*?</figcaption>", FLOW, flags=re.S)))
+    assert 1200 <= len(prose.split()) + len(captions.split()) <= 1500, len(prose.split()) + len(captions.split())
+    assert PAGE.index('class="answer"') < PAGE.index("In plain words") < PAGE.index("<figure>")
+    for heading in ("The promise is about the wait, not about the card", "Each card kept the promise up to a load, and one step further broke it",
+                    "The number of cards is arithmetic on one card's limit, not a measurement of several cards",
+                    "Past the limit one card wrote too slowly, and on the other requests queued",
+                    "Dividing by the peak speed was right for one card and wrong for the other", "What this does not show"):
+        assert f">{heading}</h2>" in PAGE
+
+
+def test_the_site_links_to_the_page():
+    assert 'href="capacity.html"' in (ROOT / "docs" / "index.html").read_text()
+    for target in ("index.html", "drills.html", "compress.html"):
+        assert f'href="{target}"' in PAGE and (ROOT / "docs" / target).exists()
+    assert "blob/main/results/capacity/README.md" in PAGE and "blob/main/capacity/README.md" in PAGE
+    assert (ROOT / "results" / "capacity" / "README.md").exists() and (ROOT / "capacity" / "README.md").exists()
+    assert "python scripts/build_capacity.py" in (ROOT / "docs" / "REPORT.md").read_text()
+    for text in (PAGE, TEMPLATE, SCRIPT, (ROOT / "scripts" / "build_capacity.py").read_text()):
+        assert not re.search("/proj" + "ects/|/work" + r"/hdd|/" + r"u/|\bgpu[a-e][0-9]{2,3}\b|<root>|<home>", text)

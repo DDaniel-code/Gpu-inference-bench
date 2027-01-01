@@ -1,5 +1,5 @@
 /* The plain explainer layout: one narrow column of large text, one figure a section, thin rules.
-   Used by train.html only. One accent colour, for the one thing in a figure to look at; the rest
+   Used by every explainer page but the front page. One accent colour, for the one thing in a figure to look at; the rest
    is ink and greys. System fonts only: nothing is fetched from another site. */
 :root {
   color-scheme: light dark;
@@ -147,6 +147,7 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; font-f
 .ref { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 1px dashed var(--ink); }
 .key .dash { display: inline-block; height: 14px; width: 0; border-left: 1px dashed var(--ink); margin: 0 5px; }
 .bars.stacked { grid-template-columns: 1fr max-content; gap: 3px 12px; }
+.bars.stacked .bars-title:not(:first-child) { margin-top: 18px; }
 .bars.stacked .bar-name { grid-column: 1 / -1; font-weight: 400; color: var(--ink2); border-top: 1px solid var(--grid); padding-top: 9px; margin-top: 8px; }
 
 /* bars in parts: a 2px gap of the page between the parts */
@@ -160,6 +161,16 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; font-f
 .box.look { background: var(--accent); }
 .box.light { background: transparent; border: 1px solid var(--mark); box-sizing: border-box; }
 .legend { flex-wrap: wrap; row-gap: 4px; }
+figure > .legend { margin: 0 0 6px; }
+
+/* counting cards: one block a kind of card, a square for every card */
+.ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 4px; font-size: 15px; color: var(--ink); }
+.ask output { font: 500 28px/1 var(--serif); color: var(--ink); min-width: 3ch; }
+.ask input { flex: 1 1 100%; margin: 6px 0 2px; accent-color: var(--accent); }
+.count { border-top: 1px solid var(--grid); padding: 12px 0 4px; margin-top: 12px; font-size: 15px; }
+.count p { margin: 0 0 6px; }
+.units { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
+.units .box { width: 18px; height: 18px; }
 
 .sample { border-top: 1px solid var(--grid); padding: 14px 0 6px; }
 .written { font: 18px/1.55 var(--serif); white-space: pre-line; margin: 0 0 10px; color: var(--ink2); }

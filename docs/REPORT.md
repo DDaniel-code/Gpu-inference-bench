@@ -504,9 +504,10 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  tune.html (fine-tuning: what fits on which card and how fast), capacity.html (how
                  many cards a promise about waiting time needs), compress.html (the same model with
                  fewer bits), size.html (the same family in five sizes) and train.html (a small model trained
-                 from scratch on three cards); the last three are written out whole by their build scripts
+                 from scratch on three cards); the last five are written out whole by their build scripts
                  (words in scripts/*_page.html, shared parts in scripts/plain_page.py, styles in
-                 assets/explain.css) and have no script in the page;
+                 assets/explain.css) and have no script in the page, but for the slider of capacity.html
+                 (assets/capacity.js, which only shows another line of the plan the page carries);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
@@ -554,8 +555,8 @@ python scripts/readme_tables.py --check # the tables in this file are the ones t
 python scripts/build_site.py            # data and animation of the page in docs/ (--check: are they current?)
 python scripts/build_watch.py           # data of docs/watch.html: the recorded stall and the alert rules
 python scripts/build_drills.py          # data of docs/drills.html: the fault drills
-python scripts/build_tune.py            # data of docs/tune.html: the fine-tuning records
-python scripts/build_capacity.py        # data of docs/capacity.html: the capacity sweeps
+python scripts/build_tune.py            # docs/tune.html itself: the fine-tuning records
+python scripts/build_capacity.py        # docs/capacity.html itself: the capacity sweeps
 python scripts/build_compress.py        # docs/compress.html itself: the compression records
 python scripts/build_size.py            # docs/size.html itself: the size records
 python scripts/build_train.py           # docs/train.html itself: the train-from-scratch records

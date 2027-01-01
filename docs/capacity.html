@@ -1,147 +1,203 @@
 <!doctype html>
+<!-- Made by scripts/build_capacity.py from scripts/capacity_page.html and results/capacity/. Do not edit. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How many GPUs does a promise need? | gpu-inference-bench</title>
-<meta name="description" content="A promise about waiting time, the load at which one GPU can no longer keep it, and how many cards a given number of requests a second then needs. Measured on two GPUs.">
-<link rel="stylesheet" href="assets/site.css">
+<meta name="description" content="Begin with a promise about how long people wait, find the load at which one GPU breaks it, and only then count cards. Measured on two GPUs with the same model.">
+<link rel="stylesheet" href="assets/explain.css">
 </head>
 <body>
 
-<header class="page-head" data-chrome>
-  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · running a model for other people</p>
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / running a model for other people</p>
   <h1>How many GPUs does a promise need?</h1>
-  <p class="lede">People who ask a language model something do not care how busy the GPU is. They
-    care how long they wait. So begin with <b>a promise about the wait</b>, find out how much work
-    <b>one card</b> can take before it breaks that promise, and only then count cards. Here that was
-    done with the same model and the same kind of question on two cards.</p>
-  <nav class="toc" aria-label="On this page">
-    <a href="#promise">The promise</a>
-    <a href="#limit">One card's limit</a>
-    <a href="#cards">How many cards?</a>
-    <a href="#breaking">How it breaks</a>
-    <a href="#peak">Why not peak speed</a>
-    <a href="#open">What is not shown</a>
-  </nav>
+  <p class="sub">Begin with a promise about the wait, find out how much one card can take before it breaks that promise, and only then count cards.</p>
 </header>
 
 <main>
 
-<section id="promise" class="panel" aria-labelledby="promise-h">
-  <p class="step">1 · The promise</p>
-  <h2 id="promise-h">What are people promised?</h2>
-  <p class="finding" id="promise-finding"></p>
-  <p class="how">The answer appears word by word, so there are two waits: until the first word is
-    there, and until the last one is. The promise sets a limit for each. It speaks of most requests
-    and not of all, because a few slow ones are hard to avoid.</p>
-  <dl class="words" id="promise-list"></dl>
-  <p class="caption" id="promise-caption"></p>
-</section>
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>The promise here: 95 % of requests show their first word within 2 seconds
+    and have the whole answer within 10. One A40 kept it at 10.07 requests a
+    second and broke it at 11.72; one A100 kept it at 26.12 and broke it at
+    30.32. The number of cards for a given demand is then arithmetic on one card's
+    measurement, not a measurement of several cards: for 40 requests a second,
+    4 × A40 or 2 × A100, plus 1 spare. Every step was run
+    once, on one card of each kind.</p>
+</aside>
 
-<section id="limit" class="panel" aria-labelledby="limit-h">
-  <p class="step">2 · One card</p>
-  <h2 id="limit-h">How much can one card take?</h2>
-  <p class="finding" id="limit-finding"></p>
-  <p class="how">One card is sent more and more requests a second, one step after the other. They
-    arrive whether or not the card keeps up, as they would from real people. Each bar is the share
-    of requests that got their whole answer in time. Once a bar ends before the dashed line, the
-    promise is broken.</p>
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/capacity/README.md">the records of the runs</a>.
+  The judgement of a step and the count of cards are those of
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/capacity/README.md">the project's planning program</a>.</p>
 
-  <div class="legend" id="limit-legend"></div>
-  <div class="tune" id="limit-chart"></div>
-
-  <p class="caption" id="limit-caption"></p>
-  <details class="table-view">
-    <summary>Show every step as a table</summary>
-    <div class="table-wrap"><table id="limit-table"></table></div>
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Promise</dt>
+    <dd>A limit on how long people wait, for most requests and not for all, because a few slow ones are hard to avoid.</dd>
+    <dt>Request</dt>
+    <dd>One question to the model and its answer. Here: a question of about 260 tokens (pieces of words) and an answer of exactly 128 tokens, about 590 characters of text.</dd>
+    <dt>Load</dt>
+    <dd>The number of requests that arrive each second. They arrive whether or not the card keeps up, as they would from real people.</dd>
+    <dt>Step</dt>
+    <dd>120 seconds at one load. A card is tried at one step after the other, each higher than the last.</dd>
+    <dt>Spare</dt>
+    <dd>One card more than the count, so that the others can carry on while one of them restarts.</dd>
+    <dt>Peak speed</dt>
+    <dd>What benchmarks usually report: a fixed number of requests is kept open all the time, and the finished ones are counted.</dd>
+  </dl>
+  <details><summary>The model, the days, and when a step counts as kept</summary>
+    <p class="note">The model is qwen2.5-7b, the same on both cards. A step counts as kept only if its last
+      third kept the promise as well and answers were not getting slower and slower. Measured on
+      2026-12-16 (A40) and 2026-12-17 (A100), UTC. The promise is written down in capacity/promise.yaml; the program that judges a
+      step and counts cards is capacity/plan.py.</p>
   </details>
 </section>
 
-<section id="cards" class="panel" aria-labelledby="cards-h">
-  <p class="step">3 · Counting cards</p>
-  <h2 id="cards-h">How many cards do you need?</h2>
-  <p class="finding" id="cards-finding" aria-live="polite"></p>
-  <p class="how">Move the slider to the number of requests that arrive each second. Each card is
-    given at most the load at which it was measured to keep the promise. One more card is added as
-    a spare, so that the others can carry on while one of them restarts.</p>
-
-  <div class="cap-pick">
-    <label for="demand">Requests arriving each second</label>
-    <input type="range" id="demand" min="1" step="1">
-    <output id="demand-out" for="demand"></output>
-  </div>
-  <div class="legend" id="cards-legend"></div>
-  <div id="cards-chart"></div>
-
-  <p class="caption" id="cards-caption"></p>
+<section id="promise" aria-labelledby="promise-h">
+  <p class="num"></p>
+  <h2 id="promise-h">The promise is about the wait, not about the card</h2>
+  <figure>
+    <div class="scroll"><table class="loose t3"><tr><th>What</th><th>Promised</th><th>Why it is counted this way</th></tr><tr><td>The first word</td><td>within 2 seconds, for at least 95 % of requests</td><td>Until then the screen is empty and nobody knows whether anything is happening.</td></tr><tr><td>The whole answer</td><td>within 10 seconds, for at least 95 % of requests</td><td>Counted from the moment the request was made, so time spent in a queue counts too.</td></tr><tr><td>No answer at all</td><td>for at most 1 % of requests</td><td>A request that fails or is turned away also counts as late.</td></tr></table></div>
+    <figcaption>The promise that every step on this page is judged by.</figcaption>
+  </figure>
+  <p>People who ask a language model something do not care how busy the GPU is. They care how
+    long they wait. The answer appears word by word, so there are two waits: until the first
+    word is there, and until the last one is. The promise sets a limit for each.</p>
+  <p>The limits were chosen for this project. They are not taken from a real service, and a
+    stricter promise needs more cards.</p>
 </section>
 
-<section id="breaking" class="panel" aria-labelledby="breaking-h">
-  <p class="step">4 · Beyond the limit</p>
-  <h2 id="breaking-h">What does it look like when a card has too much to do?</h2>
-  <p class="finding" id="breaking-finding"></p>
-  <p class="how">Each bar is an average request near the end of a step: first the wait for the first
-    word, then the time in which the answer is written. For each card there are two steps, the last
-    one that kept the promise and the first one that broke it.</p>
-
-  <div class="legend" id="breaking-legend"></div>
-  <div class="tune" id="breaking-chart"></div>
-
-  <ul class="plain cap-notes" id="breaking-notes"></ul>
-  <p class="caption" id="breaking-caption"></p>
+<section id="limit" aria-labelledby="limit-h">
+  <p class="num"></p>
+  <h2 id="limit-h">Each card kept the promise up to a load, and one step further broke it</h2>
+  <figure>
+    <div class="legend"><span class="key"><i class="dash"></i>the share that was promised</span><span class="key"><i class="box look"></i>promise broken</span></div><div class="bars stacked"><p class="bars-title">A40</p><div class="bar-row"><span class="bar-name">4.02 requests a second: kept</span><span class="bar-track"><i class="bar" style="width:100.0%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">100 % in time</span></div><div class="bar-row"><span class="bar-name">7.88 requests a second: kept</span><span class="bar-track"><i class="bar" style="width:100.0%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">100 % in time</span></div><div class="bar-row"><span class="bar-name">10.07 requests a second: kept</span><span class="bar-track"><i class="bar" style="width:100.0%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">100 % in time</span></div><div class="bar-row"><span class="bar-name">11.72 requests a second: broken</span><span class="bar-track"><i class="bar look" style="width:69.2%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">69.2 % in time</span></div><div class="bar-row"><span class="bar-name">14.62 requests a second: broken</span><span class="bar-track"><i class="bar look" style="width:7.8%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">7.8 % in time</span></div><p class="bars-title">A100</p><div class="bar-row"><span class="bar-name">18.00 requests a second: kept</span><span class="bar-track"><i class="bar" style="width:100.0%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">100 % in time</span></div><div class="bar-row"><span class="bar-name">21.92 requests a second: kept</span><span class="bar-track"><i class="bar" style="width:100.0%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">100 % in time</span></div><div class="bar-row"><span class="bar-name">26.12 requests a second: kept</span><span class="bar-track"><i class="bar" style="width:100.0%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">100 % in time</span></div><div class="bar-row"><span class="bar-name">30.32 requests a second: broken</span><span class="bar-track"><i class="bar look" style="width:42.6%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">42.6 % in time</span></div><div class="bar-row"><span class="bar-name">34.73 requests a second: broken</span><span class="bar-track"><i class="bar look" style="width:9.4%"></i><i class="ref" style="left:95.0%"></i></span><span class="bar-val">9.4 % in time</span></div></div>
+    <figcaption>The share of requests that got their whole answer in time, at each load tried. Once
+      a bar ends before the dashed line, the promise is broken.</figcaption>
+    <details><summary>Every step as a table</summary>
+      <p class="note">Each step sent requests for 120 seconds. The last third is judged on its own,
+        because a card that is falling behind looks worst at the end.</p>
+      <div class="scroll"><table class="loose t1 wide"><tr><th>Card</th><th>Requests a second</th><th>Requests sent</th><th>First word in time, %</th><th>Whole answer in time, %</th><th>Whole answer in time in the last third, %</th><th>95 % of answers were done within, s</th><th>Promise</th></tr><tr><td>A40</td><td>4.02</td><td>482</td><td>100</td><td>100</td><td>100</td><td>4.4</td><td>kept</td></tr><tr><td>A40</td><td>7.88</td><td>946</td><td>100</td><td>100</td><td>100</td><td>5.6</td><td>kept</td></tr><tr><td>A40</td><td>10.07</td><td>1,209</td><td>100</td><td>100</td><td>100</td><td>8.1</td><td>kept</td></tr><tr><td>A40</td><td>11.72</td><td>1,407</td><td>99.9</td><td>69.2</td><td>15.2</td><td>13.9</td><td>broken</td></tr><tr><td>A40</td><td>14.62</td><td>1,755</td><td>27.4</td><td>7.8</td><td>0</td><td>34.8</td><td>broken</td></tr><tr><td>A100</td><td>18.00</td><td>2,160</td><td>100</td><td>100</td><td>100</td><td>2.9</td><td>kept</td></tr><tr><td>A100</td><td>21.92</td><td>2,630</td><td>100</td><td>100</td><td>100</td><td>3.4</td><td>kept</td></tr><tr><td>A100</td><td>26.12</td><td>3,134</td><td>100</td><td>100</td><td>100</td><td>5.4</td><td>kept</td></tr><tr><td>A100</td><td>30.32</td><td>3,638</td><td>51.1</td><td>42.6</td><td>0</td><td>16.8</td><td>broken</td></tr><tr><td>A100</td><td>34.73</td><td>4,168</td><td>10.5</td><td>9.4</td><td>0</td><td>33.5</td><td>broken</td></tr></table></div></details>
+  </figure>
+  <p>One A40 kept the promise at 10.07 requests a second and broke it at
+    11.72. One A100 kept it at 26.12 and broke it at 30.32, so it takes
+    about 2.6 times the load.</p>
+  <p>The limit of each card is somewhere between its two steps. Where exactly was not measured,
+    so everything below uses the lower one.</p>
+  <p>The break is sharp. One step past the last that was kept, 69.2 % of whole answers
+    were in time on the A40 and 42.6 % on the A100.</p>
 </section>
 
-<section id="peak" class="panel" aria-labelledby="peak-h">
-  <p class="step">5 · A tempting shortcut</p>
-  <h2 id="peak-h">Why not divide by the card's peak speed?</h2>
-  <p class="finding" id="peak-finding"></p>
-  <p class="how">Benchmarks usually report a peak: a fixed number of requests is kept open all the
-    time, and the finished ones are counted. That says how much leaves the card. It does not say
-    whether anybody waited too long, and it depends on how many requests were kept open.</p>
-
-  <div class="tune" id="peak-chart"></div>
-
-  <p class="caption" id="peak-caption"></p>
+<section id="cards" aria-labelledby="cards-h">
+  <p class="num"></p>
+  <h2 id="cards-h">The number of cards is arithmetic on one card's limit, not a measurement of several cards</h2>
+  <figure>
+    <div class="counts"><p class="ask"><label for="demand">Requests arriving each second</label> <output id="demand-out" for="demand">40</output><input type="range" id="demand" min="1" max="120" step="1" value="40" hidden></p><div class="legend"><span class="key"><i class="box main"></i>a card that answers requests</span><span class="key"><i class="box light"></i>a spare</span></div><div class="count" data-plan="[[1,2,&quot;10&quot;,&quot;9.1&quot;],[1,2,&quot;20&quot;,&quot;8.1&quot;],[1,2,&quot;30&quot;,&quot;7.1&quot;],[1,2,&quot;40&quot;,&quot;6.1&quot;],[1,2,&quot;50&quot;,&quot;5.1&quot;],[1,2,&quot;60&quot;,&quot;4.1&quot;],[1,2,&quot;70&quot;,&quot;3.1&quot;],[1,2,&quot;79&quot;,&quot;2.1&quot;],[1,2,&quot;89&quot;,&quot;1.1&quot;],[1,2,&quot;99&quot;,&quot;0.1&quot;],[2,3,&quot;55&quot;,&quot;9.1&quot;],[2,3,&quot;60&quot;,&quot;8.1&quot;],[2,3,&quot;64&quot;,&quot;7.1&quot;],[2,3,&quot;70&quot;,&quot;6.1&quot;],[2,3,&quot;74&quot;,&quot;5.1&quot;],[2,3,&quot;79&quot;,&quot;4.1&quot;],[2,3,&quot;84&quot;,&quot;3.1&quot;],[2,3,&quot;89&quot;,&quot;2.1&quot;],[2,3,&quot;94&quot;,&quot;1.1&quot;],[2,3,&quot;99&quot;,&quot;0.1&quot;],[3,4,&quot;70&quot;,&quot;9.2&quot;],[3,4,&quot;73&quot;,&quot;8.2&quot;],[3,4,&quot;76&quot;,&quot;7.2&quot;],[3,4,&quot;79&quot;,&quot;6.2&quot;],[3,4,&quot;83&quot;,&quot;5.2&quot;],[3,4,&quot;86&quot;,&quot;4.2&quot;],[3,4,&quot;89&quot;,&quot;3.2&quot;],[3,4,&quot;93&quot;,&quot;2.2&quot;],[3,4,&quot;96&quot;,&quot;1.2&quot;],[3,4,&quot;99&quot;,&quot;0.2&quot;],[4,5,&quot;77&quot;,&quot;9.3&quot;],[4,5,&quot;79&quot;,&quot;8.3&quot;],[4,5,&quot;82&quot;,&quot;7.3&quot;],[4,5,&quot;84&quot;,&quot;6.3&quot;],[4,5,&quot;87&quot;,&quot;5.3&quot;],[4,5,&quot;89&quot;,&quot;4.3&quot;],[4,5,&quot;92&quot;,&quot;3.3&quot;],[4,5,&quot;94&quot;,&quot;2.3&quot;],[4,5,&quot;97&quot;,&quot;1.3&quot;],[4,5,&quot;99&quot;,&quot;0.3&quot;],[5,6,&quot;81&quot;,&quot;9.4&quot;],[5,6,&quot;83&quot;,&quot;8.4&quot;],[5,6,&quot;85&quot;,&quot;7.4&quot;],[5,6,&quot;87&quot;,&quot;6.4&quot;],[5,6,&quot;89&quot;,&quot;5.4&quot;],[5,6,&quot;91&quot;,&quot;4.4&quot;],[5,6,&quot;93&quot;,&quot;3.4&quot;],[5,6,&quot;95&quot;,&quot;2.4&quot;],[5,6,&quot;97&quot;,&quot;1.4&quot;],[5,6,&quot;99&quot;,&quot;0.4&quot;],[6,7,&quot;84&quot;,&quot;9.4&quot;],[6,7,&quot;86&quot;,&quot;8.4&quot;],[6,7,&quot;88&quot;,&quot;7.4&quot;],[6,7,&quot;89&quot;,&quot;6.4&quot;],[6,7,&quot;91&quot;,&quot;5.4&quot;],[6,7,&quot;93&quot;,&quot;4.4&quot;],[6,7,&quot;94&quot;,&quot;3.4&quot;],[6,7,&quot;96&quot;,&quot;2.4&quot;],[6,7,&quot;98&quot;,&quot;1.4&quot;],[6,7,&quot;99&quot;,&quot;0.4&quot;],[7,8,&quot;86&quot;,&quot;9.5&quot;],[7,8,&quot;88&quot;,&quot;8.5&quot;],[7,8,&quot;89&quot;,&quot;7.5&quot;],[7,8,&quot;91&quot;,&quot;6.5&quot;],[7,8,&quot;92&quot;,&quot;5.5&quot;],[7,8,&quot;94&quot;,&quot;4.5&quot;],[7,8,&quot;95&quot;,&quot;3.5&quot;],[7,8,&quot;96&quot;,&quot;2.5&quot;],[7,8,&quot;98&quot;,&quot;1.5&quot;],[7,8,&quot;99&quot;,&quot;0.5&quot;],[8,9,&quot;88&quot;,&quot;9.6&quot;],[8,9,&quot;89&quot;,&quot;8.6&quot;],[8,9,&quot;91&quot;,&quot;7.6&quot;],[8,9,&quot;92&quot;,&quot;6.6&quot;],[8,9,&quot;93&quot;,&quot;5.6&quot;],[8,9,&quot;94&quot;,&quot;4.6&quot;],[8,9,&quot;96&quot;,&quot;3.6&quot;],[8,9,&quot;97&quot;,&quot;2.6&quot;],[8,9,&quot;98&quot;,&quot;1.6&quot;],[8,9,&quot;99&quot;,&quot;0.6&quot;],[9,10,&quot;89&quot;,&quot;9.7&quot;],[9,10,&quot;90&quot;,&quot;8.7&quot;],[9,10,&quot;92&quot;,&quot;7.7&quot;],[9,10,&quot;93&quot;,&quot;6.7&quot;],[9,10,&quot;94&quot;,&quot;5.7&quot;],[9,10,&quot;95&quot;,&quot;4.7&quot;],[9,10,&quot;96&quot;,&quot;3.7&quot;],[9,10,&quot;97&quot;,&quot;2.7&quot;],[9,10,&quot;98&quot;,&quot;1.7&quot;],[9,10,&quot;99&quot;,&quot;0.7&quot;],[10,11,&quot;90&quot;,&quot;9.8&quot;],[10,11,&quot;91&quot;,&quot;8.8&quot;],[10,11,&quot;92&quot;,&quot;7.8&quot;],[10,11,&quot;93&quot;,&quot;6.8&quot;],[10,11,&quot;94&quot;,&quot;5.8&quot;],[10,11,&quot;95&quot;,&quot;4.8&quot;],[10,11,&quot;96&quot;,&quot;3.8&quot;],[10,11,&quot;97&quot;,&quot;2.8&quot;],[10,11,&quot;98&quot;,&quot;1.8&quot;],[10,11,&quot;99&quot;,&quot;0.8&quot;],[11,12,&quot;91&quot;,&quot;9.8&quot;],[11,12,&quot;92&quot;,&quot;8.8&quot;],[11,12,&quot;93&quot;,&quot;7.8&quot;],[11,12,&quot;94&quot;,&quot;6.8&quot;],[11,12,&quot;95&quot;,&quot;5.8&quot;],[11,12,&quot;96&quot;,&quot;4.8&quot;],[11,12,&quot;96&quot;,&quot;3.8&quot;],[11,12,&quot;98&quot;,&quot;2.8&quot;],[11,12,&quot;98&quot;,&quot;1.8&quot;],[11,12,&quot;99&quot;,&quot;0.8&quot;],[12,13,&quot;92&quot;,&quot;9.9&quot;],[12,13,&quot;93&quot;,&quot;8.9&quot;],[12,13,&quot;94&quot;,&quot;7.9&quot;],[12,13,&quot;94&quot;,&quot;6.9&quot;],[12,13,&quot;95&quot;,&quot;5.9&quot;],[12,13,&quot;96&quot;,&quot;4.9&quot;],[12,13,&quot;97&quot;,&quot;3.9&quot;],[12,13,&quot;98&quot;,&quot;2.9&quot;],[12,13,&quot;98&quot;,&quot;1.9&quot;],[12,13,&quot;99&quot;,&quot;0.9&quot;]]"><p class="count-name"><b>A40</b> up to 10.07 requests a second each</p><p class="units"><i class="box"></i><i class="box"></i><i class="box"></i><i class="box"></i><i class="box light"></i></p><p class="count-say"><b class="count-n">4 + 1 spare = 5 cards</b> · <span class="count-used">99</span> % of the load that kept the promise, room for <span class="count-room">0.3</span> more requests a second</p></div><div class="count" data-plan="[[1,2,&quot;4&quot;,&quot;25.1&quot;],[1,2,&quot;8&quot;,&quot;24.1&quot;],[1,2,&quot;12&quot;,&quot;23.1&quot;],[1,2,&quot;15&quot;,&quot;22.1&quot;],[1,2,&quot;19&quot;,&quot;21.1&quot;],[1,2,&quot;23&quot;,&quot;20.1&quot;],[1,2,&quot;27&quot;,&quot;19.1&quot;],[1,2,&quot;31&quot;,&quot;18.1&quot;],[1,2,&quot;34&quot;,&quot;17.1&quot;],[1,2,&quot;38&quot;,&quot;16.1&quot;],[1,2,&quot;42&quot;,&quot;15.1&quot;],[1,2,&quot;46&quot;,&quot;14.1&quot;],[1,2,&quot;50&quot;,&quot;13.1&quot;],[1,2,&quot;54&quot;,&quot;12.1&quot;],[1,2,&quot;57&quot;,&quot;11.1&quot;],[1,2,&quot;61&quot;,&quot;10.1&quot;],[1,2,&quot;65&quot;,&quot;9.1&quot;],[1,2,&quot;69&quot;,&quot;8.1&quot;],[1,2,&quot;73&quot;,&quot;7.1&quot;],[1,2,&quot;77&quot;,&quot;6.1&quot;],[1,2,&quot;80&quot;,&quot;5.1&quot;],[1,2,&quot;84&quot;,&quot;4.1&quot;],[1,2,&quot;88&quot;,&quot;3.1&quot;],[1,2,&quot;92&quot;,&quot;2.1&quot;],[1,2,&quot;96&quot;,&quot;1.1&quot;],[1,2,&quot;100&quot;,&quot;0.1&quot;],[2,3,&quot;52&quot;,&quot;25.2&quot;],[2,3,&quot;54&quot;,&quot;24.2&quot;],[2,3,&quot;56&quot;,&quot;23.2&quot;],[2,3,&quot;57&quot;,&quot;22.2&quot;],[2,3,&quot;59&quot;,&quot;21.2&quot;],[2,3,&quot;61&quot;,&quot;20.2&quot;],[2,3,&quot;63&quot;,&quot;19.2&quot;],[2,3,&quot;65&quot;,&quot;18.2&quot;],[2,3,&quot;67&quot;,&quot;17.2&quot;],[2,3,&quot;69&quot;,&quot;16.2&quot;],[2,3,&quot;71&quot;,&quot;15.2&quot;],[2,3,&quot;73&quot;,&quot;14.2&quot;],[2,3,&quot;75&quot;,&quot;13.2&quot;],[2,3,&quot;77&quot;,&quot;12.2&quot;],[2,3,&quot;78&quot;,&quot;11.2&quot;],[2,3,&quot;80&quot;,&quot;10.2&quot;],[2,3,&quot;82&quot;,&quot;9.2&quot;],[2,3,&quot;84&quot;,&quot;8.2&quot;],[2,3,&quot;86&quot;,&quot;7.2&quot;],[2,3,&quot;88&quot;,&quot;6.2&quot;],[2,3,&quot;90&quot;,&quot;5.2&quot;],[2,3,&quot;92&quot;,&quot;4.2&quot;],[2,3,&quot;94&quot;,&quot;3.2&quot;],[2,3,&quot;96&quot;,&quot;2.2&quot;],[2,3,&quot;98&quot;,&quot;1.2&quot;],[2,3,&quot;100&quot;,&quot;0.2&quot;],[3,4,&quot;68&quot;,&quot;25.4&quot;],[3,4,&quot;69&quot;,&quot;24.4&quot;],[3,4,&quot;70&quot;,&quot;23.4&quot;],[3,4,&quot;72&quot;,&quot;22.4&quot;],[3,4,&quot;73&quot;,&quot;21.4&quot;],[3,4,&quot;74&quot;,&quot;20.4&quot;],[3,4,&quot;75&quot;,&quot;19.4&quot;],[3,4,&quot;77&quot;,&quot;18.4&quot;],[3,4,&quot;78&quot;,&quot;17.4&quot;],[3,4,&quot;79&quot;,&quot;16.4&quot;],[3,4,&quot;80&quot;,&quot;15.4&quot;],[3,4,&quot;82&quot;,&quot;14.4&quot;],[3,4,&quot;83&quot;,&quot;13.4&quot;],[3,4,&quot;84&quot;,&quot;12.4&quot;],[3,4,&quot;86&quot;,&quot;11.4&quot;],[3,4,&quot;87&quot;,&quot;10.4&quot;],[3,4,&quot;88&quot;,&quot;9.4&quot;],[3,4,&quot;89&quot;,&quot;8.4&quot;],[3,4,&quot;91&quot;,&quot;7.4&quot;],[3,4,&quot;92&quot;,&quot;6.4&quot;],[3,4,&quot;93&quot;,&quot;5.4&quot;],[3,4,&quot;94&quot;,&quot;4.4&quot;],[3,4,&quot;96&quot;,&quot;3.4&quot;],[3,4,&quot;97&quot;,&quot;2.4&quot;],[3,4,&quot;98&quot;,&quot;1.4&quot;],[3,4,&quot;100&quot;,&quot;0.4&quot;],[4,5,&quot;76&quot;,&quot;25.5&quot;],[4,5,&quot;77&quot;,&quot;24.5&quot;],[4,5,&quot;78&quot;,&quot;23.5&quot;],[4,5,&quot;78&quot;,&quot;22.5&quot;],[4,5,&quot;80&quot;,&quot;21.5&quot;],[4,5,&quot;80&quot;,&quot;20.5&quot;],[4,5,&quot;81&quot;,&quot;19.5&quot;],[4,5,&quot;82&quot;,&quot;18.5&quot;],[4,5,&quot;83&quot;,&quot;17.5&quot;],[4,5,&quot;84&quot;,&quot;16.5&quot;],[4,5,&quot;85&quot;,&quot;15.5&quot;],[4,5,&quot;86&quot;,&quot;14.5&quot;],[4,5,&quot;87&quot;,&quot;13.5&quot;],[4,5,&quot;88&quot;,&quot;12.5&quot;],[4,5,&quot;89&quot;,&quot;11.5&quot;],[4,5,&quot;90&quot;,&quot;10.5&quot;],[4,5,&quot;91&quot;,&quot;9.5&quot;],[4,5,&quot;92&quot;,&quot;8.5&quot;],[4,5,&quot;93&quot;,&quot;7.5&quot;],[4,5,&quot;94&quot;,&quot;6.5&quot;],[4,5,&quot;95&quot;,&quot;5.5&quot;],[4,5,&quot;96&quot;,&quot;4.5&quot;],[4,5,&quot;97&quot;,&quot;3.5&quot;],[4,5,&quot;98&quot;,&quot;2.5&quot;],[4,5,&quot;99&quot;,&quot;1.5&quot;],[4,5,&quot;100&quot;,&quot;0.5&quot;],[5,6,&quot;80&quot;,&quot;25.6&quot;],[5,6,&quot;81&quot;,&quot;24.6&quot;],[5,6,&quot;82&quot;,&quot;23.6&quot;],[5,6,&quot;83&quot;,&quot;22.6&quot;],[5,6,&quot;84&quot;,&quot;21.6&quot;],[5,6,&quot;84&quot;,&quot;20.6&quot;],[5,6,&quot;85&quot;,&quot;19.6&quot;],[5,6,&quot;86&quot;,&quot;18.6&quot;],[5,6,&quot;86&quot;,&quot;17.6&quot;],[5,6,&quot;87&quot;,&quot;16.6&quot;],[5,6,&quot;88&quot;,&quot;15.6&quot;],[5,6,&quot;89&quot;,&quot;14.6&quot;],[5,6,&quot;90&quot;,&quot;13.6&quot;],[5,6,&quot;90&quot;,&quot;12.6&quot;],[5,6,&quot;91&quot;,&quot;11.6&quot;],[5,6,&quot;92&quot;,&quot;10.6&quot;]]"><p class="count-name"><b>A100</b> up to 26.12 requests a second each</p><p class="units"><i class="box"></i><i class="box"></i><i class="box light"></i></p><p class="count-say"><b class="count-n">2 + 1 spare = 3 cards</b> · <span class="count-used">77</span> % of the load that kept the promise, room for <span class="count-room">12.2</span> more requests a second</p></div></div>
+    <figcaption>Cards for a number of requests a second, each card given at most the load at which
+      it kept the promise. The slider needs a script; without one the figure stays at
+      40 requests a second, and the table below has other numbers.</figcaption>
+    <details><summary>The count for other numbers of requests</summary>
+      <p class="note">Each cell is the cards that answer requests, plus the spare. The percentage in the
+        figure leaves out the spare.</p>
+      <div class="scroll"><table class="loose t0"><tr><th>Requests a second</th><th>A40</th><th>A100</th></tr><tr><td>20</td><td>2 + 1 spare</td><td>1 + 1 spare</td></tr><tr><td>40</td><td>4 + 1 spare</td><td>2 + 1 spare</td></tr><tr><td>60</td><td>6 + 1 spare</td><td>3 + 1 spare</td></tr><tr><td>80</td><td>8 + 1 spare</td><td>4 + 1 spare</td></tr><tr><td>100</td><td>10 + 1 spare</td><td>4 + 1 spare</td></tr><tr><td>120</td><td>12 + 1 spare</td><td>5 + 1 spare</td></tr></table></div></details>
+  </figure>
+  <p>This is arithmetic on one card's measurement, not a measurement of several cards. Only
+    one card was ever measured at a time. The count assumes that requests are spread evenly
+    over the cards, which was never tested here; if they are not, more cards may be needed.</p>
+  <p>For 40 requests a second it gives 4 × A40 or 2 ×
+    A100, plus 1 spare. The A40 would then run at 99 % of the load that kept
+    the promise, the A100 at 77 %.</p>
+  <p>A card that is close to the full load has no room for a busy minute.</p>
 </section>
 
-<section id="open" class="panel" aria-labelledby="open-h">
-  <p class="step">6 · Honesty</p>
-  <h2 id="open-h">What this does not show</h2>
-  <ul class="plain" id="open-list">
-    <li><b>Which card is the better deal.</b> Both cards sit in a shared research cluster and cannot
-      be rented by the hour, so there is no price here. Fewer cards does not mean less money.</li>
-    <li><b>How much the limit moves.</b> Every step was run once, on one card of each kind. A second
-      day or a second card could give a somewhat different limit.</li>
+<section id="breaking" aria-labelledby="breaking-h">
+  <p class="num"></p>
+  <h2 id="breaking-h">Past the limit one card wrote too slowly, and on the other requests queued</h2>
+  <figure>
+    <div class="legend"><span class="key"><i class="box look"></i>waiting for the first word</span><span class="key"><i class="box main"></i>the answer is being written</span><span class="key"><i class="dash"></i>the time promised for the whole answer</span></div><div class="bars stacked"><div class="bar-row"><span class="bar-name">A40, 10.07 requests a second: kept</span><span class="bar-track stack"><i class="ref" style="left:50.0%"></i><i class="seg look" style="width:0.85%"></i><i class="seg main" style="width:28.45%"></i></span><span class="bar-val">5.9 s in all</span></div><div class="bar-row"><span class="bar-name">A40, 11.72 requests a second: broken</span><span class="bar-track stack"><i class="ref" style="left:50.0%"></i><i class="seg look" style="width:2.05%"></i><i class="seg main" style="width:59.50%"></i></span><span class="bar-val">12.3 s in all</span></div><div class="bar-row"><span class="bar-name">A100, 26.12 requests a second: kept</span><span class="bar-track stack"><i class="ref" style="left:50.0%"></i><i class="seg look" style="width:0.50%"></i><i class="seg main" style="width:18.00%"></i></span><span class="bar-val">3.7 s in all</span></div><div class="bar-row"><span class="bar-name">A100, 30.32 requests a second: broken</span><span class="bar-track stack"><i class="ref" style="left:50.0%"></i><i class="seg look" style="width:35.05%"></i><i class="seg main" style="width:41.75%"></i></span><span class="bar-val">15.4 s in all</span></div></div>
+    <figcaption>An average request near the end of a step: the wait for the first word, then the
+      time in which the answer is written. For each card, the last step that kept the promise
+      and the first that broke it.</figcaption>
+    <details><summary>What the server's log showed at every step</summary>
+      <p class="note">The bars are averages of the requests that were due in the last third of each step. The
+        server writes a line about itself every ten seconds, so short peaks between two lines
+        are not seen. "Open at once" is counted by the program that sends the requests; it
+        held requests back only when it had reached its own limit, which was set to the
+        server's number of places.</p>
+      <div class="scroll"><table class="loose t1 wide"><tr><th>Card</th><th>Requests a second</th><th>Open at once, at most</th><th>In progress in the server, at most</th><th>Waiting in the server, at most</th><th>Held back by the sender, at most</th><th>Room for running answers in use, at most %</th></tr><tr><td>A40</td><td>4.02</td><td>34</td><td>27</td><td>0</td><td>0</td><td>2.1</td></tr><tr><td>A40</td><td>7.88</td><td>65</td><td>55</td><td>0</td><td>0</td><td>4.2</td></tr><tr><td>A40</td><td>10.07</td><td>110</td><td>90</td><td>0</td><td>0</td><td>6.8</td></tr><tr><td>A40</td><td>11.72</td><td>189</td><td>157</td><td>0</td><td>0</td><td>12.2</td></tr><tr><td>A40</td><td>14.62</td><td>256</td><td>256</td><td>0</td><td>243</td><td>20.5</td></tr><tr><td>A100</td><td>18.00</td><td>77</td><td>75</td><td>0</td><td>0</td><td>7.2</td></tr><tr><td>A100</td><td>21.92</td><td>101</td><td>89</td><td>0</td><td>0</td><td>8.3</td></tr><tr><td>A100</td><td>26.12</td><td>202</td><td>153</td><td>0</td><td>0</td><td>14.2</td></tr><tr><td>A100</td><td>30.32</td><td>527</td><td>256</td><td>241</td><td>0</td><td>24.6</td></tr><tr><td>A100</td><td>34.73</td><td>1003</td><td>256</td><td>735</td><td>0</td><td>25.0</td></tr></table></div></details>
+  </figure>
+  <p>The A40 still showed the first word in time for 99.9 % of requests at
+    11.72 a second, but wrote too slowly. A card works on many answers at once and shares
+    its speed among them: the server's log shows up to 157 answers in progress and
+    nobody waiting. Near the end, writing an answer took 11.9 seconds on average, against
+    5.7 at the step before.</p>
+  <p>On the A100 requests waited before their answer was even begun: 7.0 seconds on
+    average near the end. The server never worked on more than 256 requests at once. At
+    30.32 a second all those places were taken and up to 241 requests waited for
+    one. Memory was not the reason: at most 25 % of the room for running answers was in
+    use. Whether the card would keep the promise at a higher load with more places was not
+    tried.</p>
+  <p>This may not be a difference between the two cards. One step further, at 14.62
+    requests a second, the A40 also had 256 requests in progress and first words
+    came late there too. A longer test just past the limit might have filled the
+    A40's places as well; that is a guess, not a measurement.</p>
+</section>
+
+<section id="peak" aria-labelledby="peak-h">
+  <p class="num"></p>
+  <h2 id="peak-h">Dividing by the peak speed was right for one card and wrong for the other</h2>
+  <figure>
+    <div class="legend"><span class="key"><i class="box look"></i>the load at which the promise was kept</span></div><div class="bars stacked"><p class="bars-title">A40</p><div class="bar-row"><span class="bar-name">earlier peak figure, with 64 requests kept open</span><span class="bar-track"><i class="bar" style="width:34.2%"></i></span><span class="bar-val">10.26</span></div><div class="bar-row"><span class="bar-name">promise kept at, with up to 110 open</span><span class="bar-track"><i class="bar look" style="width:33.6%"></i></span><span class="bar-val">10.07</span></div><p class="bars-title">A100</p><div class="bar-row"><span class="bar-name">earlier peak figure, with 64 requests kept open</span><span class="bar-track"><i class="bar" style="width:73.9%"></i></span><span class="bar-val">22.16</span></div><div class="bar-row"><span class="bar-name">promise kept at, with up to 202 open</span><span class="bar-track"><i class="bar look" style="width:87.1%"></i></span><span class="bar-val">26.12</span></div></div>
+    <figcaption>Requests a second: the peak measured earlier in this project, and the load at which
+      the promise was kept. Same model, same kind of request.</figcaption>
+  </figure>
+  <p>A peak says how much leaves the card. It does not say whether anybody waited too long, and
+    it depends on how many requests were kept open.</p>
+  <p>The peak measured here earlier was 22.16 requests a second for the A100, yet it
+    kept the promise at 26.12: keeping 64 requests open did not fill that card.
+    For the A40 the peak was 10.26, a little more than the 10.07 at which it
+    kept the promise.</p>
+  <p>For 100 requests a second the peak would give 10 × A40 and
+    5 × A100; the promise gives 10 and 4, without
+    spares. The shortcut came out right for one card and wrong for the other, and the peak
+    itself does not say which.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
     <li><b>Several cards working together.</b> Only one card was ever measured at a time. The
-      count assumes that requests are spread evenly over the cards; if they are not, more cards may
-      be needed.</li>
-    <li><b>Other questions.</b> All requests were one kind: a short question and an answer of a fixed
-      length. Longer texts need their own measurement.</li>
-    <li><b>Sudden crowds.</b> Requests came at random moments, but at the same rate on average from
-      start to end. A rush at noon was not tried.</li>
-    <li><b>The H200.</b> It is on the <a href="index.html">first page</a>, but this measurement has
-      not been made on it.</li>
-    <li><b>Whether this is the right promise.</b> The limits were chosen for this project and are not
-      taken from a real service. A stricter promise needs more cards.</li>
+      count of cards is arithmetic.</li>
+    <li><b>How much the limit moves.</b> Every step was run once, on one card of each kind. A
+      second day or a second card could give a somewhat different limit.</li>
+    <li><b>Which card is the better deal.</b> This project has no hourly price for these cards,
+      so there is no price here. Fewer cards does not mean less money.</li>
+    <li><b>Other questions.</b> All requests were one kind: a short question and an answer of a
+      fixed length. Longer texts need their own measurement.</li>
+    <li><b>Sudden crowds.</b> Requests came at random moments, but at the same rate on average
+      from start to end. A rush at noon was not tried.</li>
+    <li><b>The H200.</b> It is on <a href="index.html">the first page</a>, but this measurement
+      has not been made on it.</li>
+    <li><b>Whether this is the right promise.</b> The limits were chosen for this project.</li>
   </ul>
 </section>
 
 </main>
 
-<footer class="page-foot" data-chrome>
-  <p>Built from the capacity records in
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
-    <code>scripts/build_capacity.py</code>.
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/capacity/README.md">How a step is judged</a>;
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/capacity/README.md">the records</a>.
-    What a restart looks like has its own page: <a href="drills.html">breaking a server on purpose</a>.
-    Back to <a href="index.html">how much the GPU matters</a>.</p>
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/capacity/README.md">The records</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/capacity/README.md">how a step is judged</a></p>
+  <p>What a restart looks like: <a href="drills.html">breaking a server on purpose</a> ·
+    a smaller model on the same card: <a href="compress.html">the same model with fewer bits</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
 </footer>
 
-<div class="tip" id="tip" role="tooltip" hidden></div>
-
-<script src="data/capacity-data.js"></script>
 <script src="assets/capacity.js"></script>
 </body>
 </html>

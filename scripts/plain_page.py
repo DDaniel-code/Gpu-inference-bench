@@ -26,18 +26,32 @@ def listed(items: list) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def bar_rows(rows: list[tuple[str, float, str, bool]], top: float | None = None, ref: float | None = None) -> str:
-    """Horizontal bars: name, length, printed value, and whether this is the one to look at. `ref` draws a line across every bar at that value."""
-    top = top or max(r[1] for r in rows)
-    line = f'<i class="ref" style="left:{100 * ref / top:.1f}%"></i>' if ref is not None else ""
-    return "".join(f'<div class="bar-row"><span class="bar-name">{esc(name)}</span><span class="bar-track"><i class="bar{" look" if look else ""}" style="width:{100 * value / top:.1f}%"></i>{line}</span>'
-                   f'<span class="bar-val">{esc(text)}</span></div>' for name, value, text, look in rows)
+def lines(ref, top: float) -> str:
+    """A dashed line across a bar at each of these values (one value, several, or none)."""
+    at = [] if ref is None else list(ref) if isinstance(ref, (list, tuple)) else [ref]
+    return "".join(f'<i class="ref" style="left:{100 * x / top:.1f}%"></i>' for x in at)
 
 
-def stack_row(name: str, parts: list[tuple[float, str]], total: float, text: str) -> str:
+def bar_rows(rows: list[tuple[str, float | None, str, bool]], top: float | None = None, ref=None) -> str:
+    """Horizontal bars: name, length, printed value, and whether this is the one to look at.
+
+    `ref` draws a line across every bar at that value (or at each of several). A row whose
+    length is None was not measured: it gets a dashed track and no bar.
+    """
+    top = top or max(r[1] for r in rows if r[1] is not None)
+    line = lines(ref, top)
+    out = []
+    for name, value, text, look in rows:
+        track = ('<span class="bar-track none"></span>' if value is None else
+                 f'<span class="bar-track"><i class="bar{" look" if look else ""}" style="width:{100 * value / top:.1f}%"></i>{line}</span>')
+        out.append(f'<div class="bar-row"><span class="bar-name">{esc(name)}</span>{track}<span class="bar-val">{esc(text)}</span></div>')
+    return "".join(out)
+
+
+def stack_row(name: str, parts: list[tuple[float, str]], total: float, text: str, ref=None) -> str:
     """One bar in several parts: (length, kind) with kind one of main, look, light."""
     segs = "".join(f'<i class="seg {kind}" style="width:{100 * v / total:.2f}%"></i>' for v, kind in parts if v > 0)
-    return f'<div class="bar-row"><span class="bar-name">{esc(name)}</span><span class="bar-track stack">{segs}</span><span class="bar-val">{esc(text)}</span></div>'
+    return f'<div class="bar-row"><span class="bar-name">{esc(name)}</span><span class="bar-track stack">{lines(ref, total)}{segs}</span><span class="bar-val">{esc(text)}</span></div>'
 
 
 def switch(name: str, label: str, options: list[tuple[str, str]], legend: str = "", first: int = 0) -> str:
@@ -53,8 +67,13 @@ def table(head: list[str], rows: list[list[str]], text: int = 1) -> str:
 
 
 def legend(*keys: tuple[str, str]) -> str:
-    """(kind, words) for each part of a bar: kind is main, look or light."""
-    return '<div class="legend">' + "".join(f'<span class="key"><i class="box {kind}"></i>{esc(words)}</span>' for kind, words in keys) + "</div>"
+    """(kind, words) for each part of a bar: kind is main, look or light, or dash for the dashed line."""
+    return '<div class="legend">' + "".join(f'<span class="key"><i class="{"dash" if kind == "dash" else "box " + kind}"></i>{esc(words)}</span>' for kind, words in keys) + "</div>"
+
+
+def title(words: str) -> str:
+    """A small heading inside one set of bars."""
+    return f'<p class="bars-title">{esc(words)}</p>'
 
 
 def fill(template: Path, values: dict, made_by: str) -> str:

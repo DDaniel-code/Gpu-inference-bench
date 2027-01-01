@@ -1,5 +1,7 @@
 """What several pages say about the same thing is said the same way.
 
+Two things so far: how much memory a card has, and why no page gives a price in money.
+
 A card's memory, as a quantity, is the total its driver reports, in GB of 10^9 bytes with one
 decimal. The number in a card's name (A40 48 GB, H200 141 GB) is part of the name: the front
 page shows it as a label under the name, and no page counts with it.
@@ -20,7 +22,7 @@ DOCS = ROOT / "docs"
 CARDS = ("a40", "a100", "h200")
 # every set of records that has these cards, and the file in it that states what the driver reported
 ENVS = {"raw_size/16bit": "env.json", "raw_compress": "env.json", "raw_train": "env.json"}
-PLAIN = ("train.html", "size.html", "compress.html")          # the pages in the plain layout, written out whole
+PLAIN = ("train.html", "tune.html", "compress.html", "size.html", "capacity.html")          # the pages in the plain layout, written out whole
 
 
 def plain(text: str) -> str:
@@ -59,6 +61,8 @@ def test_the_pages_state_a_card_s_memory_as_its_measured_total():
         assert f"{short[c]}, {total[c]} GB" in pages["size.html"]                                # the card switch of the memory figure
     for c in ("a40", "a100"):
         assert f"{short[c]}, {total[c]} GB" in pages["compress.html"]
+    for c in CARDS:
+        assert pages["tune.html"].count(f"{short[c]} {total[c]} GB") == 2                        # under the memory figure, and in the note on how memory was measured
     # and no page in the plain layout counts with the number of a card's name
     for name, text in pages.items():
         for c in CARDS:
@@ -66,3 +70,13 @@ def test_the_pages_state_a_card_s_memory_as_its_measured_total():
             assert not re.search(rf"(?<![\d.,]){nominal} GB\b", text), (name, short[c], nominal)
             for said in re.findall(rf"{short[c]}(?: card)? has ([\d.]+) GB", text):
                 assert said == total[c], (name, short[c], said)
+
+
+def test_the_pages_give_one_reason_for_having_no_price():
+    """The records hold no hourly price for the cluster's cards. That is all they show: not that such a card cannot be rented."""
+    from gpubench.gpus import priced
+    assert not set(CARDS) & priced() and priced()                       # the rented cards of the first page have one; these have none
+    for name in PLAIN:
+        text = plain((DOCS / name).read_text())
+        assert "his project has no hourly price for these cards" in text, name
+        assert not re.search(r"cannot be rented|can not be rented|can't be rented|not rented by the hour|not be rented", text), name

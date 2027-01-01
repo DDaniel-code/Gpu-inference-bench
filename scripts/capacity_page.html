@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many GPUs does a promise need? | gpu-inference-bench</title>
+<meta name="description" content="Begin with a promise about how long people wait, find the load at which one GPU breaks it, and only then count cards. Measured on two GPUs with the same model.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / running a model for other people</p>
+  <h1>How many GPUs does a promise need?</h1>
+  <p class="sub">Begin with a promise about the wait, find out how much one card can take before it breaks that promise, and only then count cards.</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>The promise here: {{share}} % of requests show their first word within {{first}} seconds
+    and have the whole answer within {{answer}}. One {{card_a}} kept it at {{kept_a}} requests a
+    second and broke it at {{broke_a}}; one {{card_b}} kept it at {{kept_b}} and broke it at
+    {{broke_b}}. The number of cards for a given demand is then arithmetic on one card's
+    measurement, not a measurement of several cards: for {{demand}} requests a second,
+    {{need_a}} × {{card_a}} or {{need_b}} × {{card_b}}, plus {{spare}} spare. Every step was run
+    once, on one card of each kind.</p>
+</aside>
+
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/capacity/README.md">the records of the runs</a>.
+  The judgement of a step and the count of cards are those of
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/capacity/README.md">the project's planning program</a>.</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Promise</dt>
+    <dd>A limit on how long people wait, for most requests and not for all, because a few slow ones are hard to avoid.</dd>
+    <dt>Request</dt>
+    <dd>One question to the model and its answer. Here: a question of about {{prompt_tokens}} tokens (pieces of words) and an answer of exactly {{tokens}} tokens, about {{chars}} characters of text.</dd>
+    <dt>Load</dt>
+    <dd>The number of requests that arrive each second. They arrive whether or not the card keeps up, as they would from real people.</dd>
+    <dt>Step</dt>
+    <dd>{{seconds}} seconds at one load. A card is tried at one step after the other, each higher than the last.</dd>
+    <dt>Spare</dt>
+    <dd>One card more than the count, so that the others can carry on while one of them restarts.</dd>
+    <dt>Peak speed</dt>
+    <dd>What benchmarks usually report: a fixed number of requests is kept open all the time, and the finished ones are counted.</dd>
+  </dl>
+  <details><summary>The model, the days, and when a step counts as kept</summary>
+    <p class="note">The model is {{model}}, the same on both cards. A step counts as kept only if its last
+      third kept the promise as well and answers were not getting slower and slower. Measured on
+      {{days}}, UTC. The promise is written down in {{promise_file}}; the program that judges a
+      step and counts cards is {{code}}.</p>
+  </details>
+</section>
+
+<section id="promise" aria-labelledby="promise-h">
+  <p class="num"></p>
+  <h2 id="promise-h">The promise is about the wait, not about the card</h2>
+  <figure>
+    <div class="scroll">{{table_promise}}</div>
+    <figcaption>The promise that every step on this page is judged by.</figcaption>
+  </figure>
+  <p>People who ask a language model something do not care how busy the GPU is. They care how
+    long they wait. The answer appears word by word, so there are two waits: until the first
+    word is there, and until the last one is. The promise sets a limit for each.</p>
+  <p>The limits were chosen for this project. They are not taken from a real service, and a
+    stricter promise needs more cards.</p>
+</section>
+
+<section id="limit" aria-labelledby="limit-h">
+  <p class="num"></p>
+  <h2 id="limit-h">Each card kept the promise up to a load, and one step further broke it</h2>
+  <figure>
+    {{fig_limit}}
+    <figcaption>The share of requests that got their whole answer in time, at each load tried. Once
+      a bar ends before the dashed line, the promise is broken.</figcaption>
+    <details><summary>Every step as a table</summary>
+      <p class="note">Each step sent requests for {{seconds}} seconds. The last third is judged on its own,
+        because a card that is falling behind looks worst at the end.</p>
+      <div class="scroll">{{table_steps}}</div></details>
+  </figure>
+  <p>One {{card_a}} kept the promise at {{kept_a}} requests a second and broke it at
+    {{broke_a}}. One {{card_b}} kept it at {{kept_b}} and broke it at {{broke_b}}, so it takes
+    about {{ratio}} times the load.</p>
+  <p>The limit of each card is somewhere between its two steps. Where exactly was not measured,
+    so everything below uses the lower one.</p>
+  <p>The break is sharp. One step past the last that was kept, {{late_a}} % of whole answers
+    were in time on the {{card_a}} and {{late_b}} % on the {{card_b}}.</p>
+</section>
+
+<section id="cards" aria-labelledby="cards-h">
+  <p class="num"></p>
+  <h2 id="cards-h">The number of cards is arithmetic on one card's limit, not a measurement of several cards</h2>
+  <figure>
+    {{fig_cards}}
+    <figcaption>Cards for a number of requests a second, each card given at most the load at which
+      it kept the promise. The slider needs a script; without one the figure stays at
+      {{demand}} requests a second, and the table below has other numbers.</figcaption>
+    <details><summary>The count for other numbers of requests</summary>
+      <p class="note">Each cell is the cards that answer requests, plus the spare. The percentage in the
+        figure leaves out the spare.</p>
+      <div class="scroll">{{table_counts}}</div></details>
+  </figure>
+  <p>This is arithmetic on one card's measurement, not a measurement of several cards. Only
+    one card was ever measured at a time. The count assumes that requests are spread evenly
+    over the cards, which was never tested here; if they are not, more cards may be needed.</p>
+  <p>For {{demand}} requests a second it gives {{need_a}} × {{card_a}} or {{need_b}} ×
+    {{card_b}}, plus {{spare}} spare. The {{card_a}} would then run at {{used_a}} % of the load that kept
+    the promise, the {{card_b}} at {{used_b}} %.</p>
+  <p>A card that is close to the full load has no room for a busy minute.</p>
+</section>
+
+<section id="breaking" aria-labelledby="breaking-h">
+  <p class="num"></p>
+  <h2 id="breaking-h">Past the limit one card wrote too slowly, and on the other requests queued</h2>
+  <figure>
+    {{fig_breaking}}
+    <figcaption>An average request near the end of a step: the wait for the first word, then the
+      time in which the answer is written. For each card, the last step that kept the promise
+      and the first that broke it.</figcaption>
+    <details><summary>What the server's log showed at every step</summary>
+      <p class="note">The bars are averages of the requests that were due in the last third of each step. The
+        server writes a line about itself every ten seconds, so short peaks between two lines
+        are not seen. "Open at once" is counted by the program that sends the requests; it
+        held requests back only when it had reached its own limit, which was set to the
+        server's number of places.</p>
+      <div class="scroll">{{table_log}}</div></details>
+  </figure>
+  <p>The {{card_a}} still showed the first word in time for {{first_a}} % of requests at
+    {{broke_a}} a second, but wrote too slowly. A card works on many answers at once and shares
+    its speed among them: the server's log shows up to {{running_a}} answers in progress and
+    nobody waiting. Near the end, writing an answer took {{write_a}} seconds on average, against
+    {{write_a_kept}} at the step before.</p>
+  <p>On the {{card_b}} requests waited before their answer was even begun: {{wait_b}} seconds on
+    average near the end. The server never worked on more than {{places}} requests at once. At
+    {{broke_b}} a second all those places were taken and up to {{waiting_b}} requests waited for
+    one. Memory was not the reason: at most {{memory}} % of the room for running answers was in
+    use. Whether the card would keep the promise at a higher load with more places was not
+    tried.</p>
+  <p>This may not be a difference between the two cards. One step further, at {{next_a}}
+    requests a second, the {{card_a}} also had {{places}} requests in progress and first words
+    came late there too. A longer test just past the limit might have filled the
+    {{card_a}}'s places as well; that is a guess, not a measurement.</p>
+</section>
+
+<section id="peak" aria-labelledby="peak-h">
+  <p class="num"></p>
+  <h2 id="peak-h">Dividing by the peak speed was right for one card and wrong for the other</h2>
+  <figure>
+    {{fig_peak}}
+    <figcaption>Requests a second: the peak measured earlier in this project, and the load at which
+      the promise was kept. Same model, same kind of request.</figcaption>
+  </figure>
+  <p>A peak says how much leaves the card. It does not say whether anybody waited too long, and
+    it depends on how many requests were kept open.</p>
+  <p>The peak measured here earlier was {{peak_b}} requests a second for the {{card_b}}, yet it
+    kept the promise at {{kept_b}}: keeping {{peak_open}} requests open did not fill that card.
+    For the {{card_a}} the peak was {{peak_a}}, a little more than the {{kept_a}} at which it
+    kept the promise.</p>
+  <p>For {{compared}} requests a second the peak would give {{by_peak_a}} × {{card_a}} and
+    {{by_peak_b}} × {{card_b}}; the promise gives {{by_promise_a}} and {{by_promise_b}}, without
+    spares. The shortcut came out right for one card and wrong for the other, and the peak
+    itself does not say which.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>Several cards working together.</b> Only one card was ever measured at a time. The
+      count of cards is arithmetic.</li>
+    <li><b>How much the limit moves.</b> Every step was run once, on one card of each kind. A
+      second day or a second card could give a somewhat different limit.</li>
+    <li><b>Which card is the better deal.</b> This project has no hourly price for these cards,
+      so there is no price here. Fewer cards does not mean less money.</li>
+    <li><b>Other questions.</b> All requests were one kind: a short question and an answer of a
+      fixed length. Longer texts need their own measurement.</li>
+    <li><b>Sudden crowds.</b> Requests came at random moments, but at the same rate on average
+      from start to end. A rush at noon was not tried.</li>
+    <li><b>The H200.</b> It is on <a href="index.html">the first page</a>, but this measurement
+      has not been made on it.</li>
+    <li><b>Whether this is the right promise.</b> The limits were chosen for this project.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/capacity/README.md">The records</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/capacity/README.md">how a step is judged</a></p>
+  <p>What a restart looks like: <a href="drills.html">breaking a server on purpose</a> ·
+    a smaller model on the same card: <a href="compress.html">the same model with fewer bits</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
+</footer>
+
+<script src="assets/capacity.js"></script>
+</body>
+</html>
