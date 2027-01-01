@@ -504,7 +504,9 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  tune.html (fine-tuning: what fits on which card and how fast), capacity.html (how
                  many cards a promise about waiting time needs), compress.html (the same model with
                  fewer bits), size.html (the same family in five sizes) and train.html (a small model trained
-                 from scratch on three cards; written out whole by its build script, no script in the page);
+                 from scratch on three cards); the last three are written out whole by their build scripts
+                 (words in scripts/*_page.html, shared parts in scripts/plain_page.py, styles in
+                 assets/explain.css) and have no script in the page;
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
@@ -554,8 +556,8 @@ python scripts/build_watch.py           # data of docs/watch.html: the recorded 
 python scripts/build_drills.py          # data of docs/drills.html: the fault drills
 python scripts/build_tune.py            # data of docs/tune.html: the fine-tuning records
 python scripts/build_capacity.py        # data of docs/capacity.html: the capacity sweeps
-python scripts/build_compress.py        # data of docs/compress.html: the compression records
-python scripts/build_size.py            # data of docs/size.html: the size records
+python scripts/build_compress.py        # docs/compress.html itself: the compression records
+python scripts/build_size.py            # docs/size.html itself: the size records
 python scripts/build_train.py           # docs/train.html itself: the train-from-scratch records
 ```
 

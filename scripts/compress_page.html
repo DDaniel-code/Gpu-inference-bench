@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The same model with fewer bits | gpu-inference-bench</title>
+<meta name="description" content="One language model stored with 16, 8 and 4 bits a number, on two GPUs: what it saves in memory, when it is faster, and whether the answers get worse.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / a model's life, step three: compress</p>
+  <h1>The same model with fewer bits</h1>
+  <p class="sub">One language model in {{n_versions}} sizes on {{n_cards}} graphics cards: what fewer bits save, when they are faster, and whether the answers get worse.</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>Stored with 8 bits for each number in place of 16, the model takes {{w_eight}} GB of a
+    card's memory in place of {{w_base}}; with 4 bits, {{w_four}}. Alone, the smaller versions
+    wrote {{alone_low}} to {{alone_high}} times as fast. With many requests at once little of
+    that was left, and in one case the 8-bit version was slower. No loss of right answers was
+    seen in {{questions}} questions, but the 4-bit model is not the same model: it answered
+    {{letters_four}} of them differently. One way of compressing, one run on each card.</p>
+</aside>
+
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md">the records of the runs</a>.
+  Every comparison of speed and of answers is made with the 16-bit model of the same job, on the same card.</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Bit</dt>
+    <dd>The smallest piece of storage. The more bits a number gets, the more exactly it can be written down.</dd>
+    <dt>Compressing</dt>
+    <dd>Rewriting a model's numbers with fewer bits, so that what it says changes as little as possible. Also called quantisation.</dd>
+    <dt>The versions</dt>
+    <dd>{{base}}, {{eight}} and {{four}}: the model as its maker published it, and the maker's own two smaller versions. Nothing was compressed for this page.</dd>
+    <dt>Working memory</dt>
+    <dd>The part of a card in which the server keeps what it has read of every request it is answering. More of it means more or longer requests at once.</dd>
+    <dt>Right answers</dt>
+    <dd>Every version got the same {{questions}} multiple-choice questions. An answer is one letter.</dd>
+    <dt>Point</dt>
+    <dd>One right answer in a hundred questions.</dd>
+  </dl>
+  <details><summary>The three versions, and how they ran</summary>
+    <p class="note">The versions are {{repos}}, each fixed to one revision. In the smaller ones the numbers of the
+      model's large tables are stored with 8 or 4 bits each in place of 16; the method that chose
+      the shorter numbers is called GPTQ. The 16-bit model is the model of the other pages. All
+      were served by the same program ({{engine}}) with the same settings, one after the other in
+      one job on each card, on {{day}} (UTC). The memory a model takes is what the server's log
+      states after loading, here in GB of a billion bytes.</p>
+    <div class="scroll">{{table_versions}}</div>
+  </details>
+</section>
+
+<section id="size" aria-labelledby="size-h">
+  <p class="num"></p>
+  <h2 id="size-h">Fewer bits make a smaller model</h2>
+  <figure>
+    {{fig_weights}}
+    <figcaption>The memory the model itself takes on a card, in each version.</figcaption>
+  </figure>
+  <p>A language model is a very long list of numbers. With 16 bits for each it takes
+    {{w_base}} GB of a card's memory, with 8 bits {{w_eight}} GB and with 4 bits {{w_four}}
+    GB.</p>
+  <p>A smaller model leaves more of the card free and has less to read for every word it
+    writes. But its numbers are no longer exact, so it is no longer quite the same model. The
+    next three sections take these one at a time.</p>
+</section>
+
+<section id="memory" aria-labelledby="memory-h">
+  <p class="num"></p>
+  <h2 id="memory-h">The saved memory goes to the requests</h2>
+  <figure>
+    {{fig_memory}}
+    <figcaption>Each bar is one card's whole memory while the model is served. The number at the
+      right is the working memory.</figcaption>
+    <details><summary>How memory was measured, and every version and card</summary>
+      <p class="note">The size of the working memory (the server's key/value cache) is what the server reports
+        when it starts; a card's total is what its driver reports. The 16-bit server found a
+        prepared piece of its own program left by an earlier run and kept {{aside_base}} GB aside
+        for its own work; the two smaller versions were started for the first time and kept
+        {{aside_packed}} GB. On a first start the 16-bit model had less ({{first_starts}}); those
+        first starts are from this project's earlier measurements of the same cards.</p>
+      <div class="scroll">{{table_memory}}</div></details>
+  </figure>
+  <p>The card is as full as before: the server takes the same share of it in every case. What
+    the smaller model saves, the server gives to the requests. On the {{card_a}} the working
+    memory grew from {{room_base}} GB to {{room_eight}} GB with 8 bits and to {{room_four}} GB
+    with 4 bits.</p>
+  <p>One thing is not even in these runs. The 16-bit server found work left by an earlier run
+    and so had {{found}} GB more working memory than on a first start. Against a first start the
+    gain is {{first_eight}} GB with 8 bits and {{first_four}} GB with 4 bits, which is what the
+    model saves.</p>
+</section>
+
+<section id="speed" aria-labelledby="speed-h">
+  <p class="num"></p>
+  <h2 id="speed-h">Faster alone, not faster in a crowd</h2>
+  <figure>
+    {{fig_speed}}
+    <figcaption>How fast each smaller version wrote, against the 16-bit model doing the same work
+      in the same job. The bars keep one scale when the card changes.</figcaption>
+    <details><summary>How speed was measured, and every speed</summary>
+      <p class="note">Speed is the number of tokens (pieces of words) that all requests together receive in a
+        second, with a fixed number of requests kept open. A short question has about
+        {{short_tokens}} tokens, a long text about {{long_tokens}}, and every answer has
+        {{output_tokens}}. Each case was timed {{repeats}} times; the timed runs lay within
+        {{spread}} % of each other everywhere. A difference of less than {{margin}} % is called
+        no clear difference.</p>
+      <div class="scroll">{{table_speed}}</div></details>
+  </figure>
+  <p>With one short question at a time the smaller versions wrote {{alone_low}} to
+    {{alone_high}} times as fast as the 16-bit model. With {{crowd_users}} requests at once
+    little of that was left: {{crowd_low}} to {{crowd_high}} times.</p>
+  <p>With long texts and {{heavy_users}} requests at once the 8-bit version was slower: by
+    {{heavy_a}} % on the {{card_a}} and by {{heavy_o}} % on the {{card_o}}. The 4-bit version was
+    {{heavy_four}}.</p>
+  <p>A likely reason: serving one request, a card spends most of its time reading the model's
+    numbers, and a smaller model is less to read. Serving many, the calculating takes the time,
+    and the packed numbers have to be unpacked first. The measurements fit this explanation but
+    do not test it.</p>
+</section>
+
+<section id="answers" aria-labelledby="answers-h">
+  <p class="num"></p>
+  <h2 id="answers-h">No loss of right answers was seen, but the answers changed</h2>
+  <figure>
+    {{fig_answers}}
+    <figcaption>Questions of {{questions}} where one was right and the other wrong: each version
+      against the 16-bit model, and the 16-bit model against itself asked again.</figcaption>
+    <details><summary>Both cards and both rounds, and what the questions can show</summary>
+      <p class="note">Every version was asked all {{questions}} questions {{rounds}} times; the figure and the
+        sentences use the first round. The comparison is made question by question. In the table
+        a negative loss is a gain. On the two cards {{shared_lost}} of the questions the 4-bit
+        model lost and {{shared_gained}} of those it gained are the same ones. On the
+        {{card_o}} the two rounds differ a little: the 16-bit model had {{o_right}} right
+        answers in the first round and {{o_right_again}} in the second. Compared in the first
+        round {{o_first}}; compared in the second round {{o_second}}. In neither round was a
+        loss seen that the questions can tell from chance.</p>
+      <div class="scroll">{{table_answers}}</div></details>
+  </figure>
+  <p>No loss of right answers was seen. On the {{card_a}} the 16-bit model answered
+    {{right_base}} of {{questions}} questions right, the 8-bit model {{right_eight}} and the
+    4-bit model {{right_four}}.</p>
+  <p>"Not worse" and "not changed" are different things. The 4-bit model gave a different
+    answer to {{letters_four}} questions: {{lost_four}} right answers became wrong and
+    {{gained_four}} wrong ones became right. The same model asked twice changed at most
+    {{again_most}} answers, so that is not chance. The 8-bit model differed in
+    {{letters_eight}}.</p>
+  <p>What {{questions}} questions can show is limited. A loss of about {{show_eight}} points
+    with 8 bits, or {{show_four}} with 4 bits, would most likely have shown; a smaller one can
+    hide. On the {{card_o}} the two rounds of questions differ a little, and in neither was a
+    loss seen.</p>
+</section>
+
+<section id="expected" aria-labelledby="expected-h">
+  <p class="num"></p>
+  <h2 id="expected-h">What was expected mostly held, and the misses were on the good side</h2>
+  <figure>
+    <div class="scroll">{{table_misses}}</div>
+    <figcaption>The {{n_misses}} ranges that did not hold on both cards. Speeds are multiples of the
+      16-bit speed.</figcaption>
+    <details><summary>All {{ranges}} ranges</summary>
+      <p class="note">The ranges were written into {{plan}} before any job was submitted, and the program that
+        made the report compared them with the results. The plan states the size of the weights
+        in GiB, so that line is in GiB here too.</p>
+      <div class="scroll">{{table_expected}}</div></details>
+  </figure>
+  <p>A range was written down before the runs for every result that mattered. {{held}} of
+    {{ranges}} held on both cards: how much memory the smaller versions take, how fast they are
+    with many requests at once, and that 8 bits cost no right answers that this many questions
+    can show.</p>
+  <p>Wrong beforehand: a single request became faster than the ranges said, and the 4-bit
+    model was expected to cost right answers. It cost none that could be seen, although it does
+    answer differently.</p>
+  <p>Not foreseen: that the 16-bit server would find work left by an earlier run and start with
+    a little more working memory than the others.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>Each card was measured once.</b> Nothing here says how much the numbers move from one
+      run to the next. Inside a run, the timed repeats agreed closely.</li>
+    <li><b>One way of compressing, one model.</b> The smaller versions are the maker's own
+      files, made with one method. Other methods, other models and smaller sizes can behave
+      differently.</li>
+    <li><b>Only questions with a letter as the answer.</b> A model can keep choosing the right
+      letter and still write worse long answers. Written answers were not judged.</li>
+    <li><b>Small losses.</b> The questions cannot show a small loss of right answers.</li>
+    <li><b>The working memory is not compared quite evenly.</b> A second start of the smaller
+      versions should gain what the 16-bit server gained; that was not measured.</li>
+    <li><b>The cards' software had changed.</b> These runs used driver {{driver}}; the earlier
+      measurements of the same cards were made with {{earlier_driver}}. Speed and answers are
+      compared inside one job, so the change does not touch them, and the 16-bit model's speeds
+      came out within {{base_repeat}} % of the earlier ones. The comparison with a first start
+      does reach across the change.</li>
+    <li><b>Waiting times and money.</b> How long somebody waits when requests arrive at random
+      was measured for the 16-bit model only, on <a href="capacity.html">another page</a>. And
+      the cards cannot be rented by the hour, so nothing here says what a smaller model saves in
+      rent.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md">All records, with every result set against the plan</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_COMPRESS.md">the plan, written before the runs</a></p>
+  <p>The step before this one: <a href="tune.html">teaching a finished model something new</a> ·
+    the other way to make a model fit: <a href="size.html">a smaller or a larger model</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
+</footer>
+
+</body>
+</html>

@@ -134,25 +134,20 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; font-f
 .chart .bracket { fill: none; stroke: var(--soft); stroke-width: 1; }
 
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 36px; }
-.bars-title { margin: 0 0 8px; }
-.bar-row { display: grid; grid-template-columns: 3.4em 1fr auto; align-items: center; gap: 10px; padding: 7px 0; font-size: 15px; }
+/* bars: the rows of one figure share their columns, so that every track has the same length */
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 14px 10px; align-items: center; font-size: 15px; }
+.bars-title { grid-column: 1 / -1; margin: 0 0 -4px; }
+.bar-row { display: contents; }
 .bar-name { color: var(--ink); font-weight: 600; }
 .bar-track { position: relative; height: 12px; }
 .bar { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; background: var(--mark); border-radius: 0 4px 4px 0; }
 .bar.look { background: var(--accent); }
 .ghost { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px solid var(--page); outline: 1.5px solid var(--ink); outline-offset: -1px; }
-.bar-val { color: var(--ink2); min-width: 5.2em; text-align: right; }
-.bars.stacked .bar-row { grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--grid); }
-.bars.stacked .bar-name { grid-column: 1 / -1; font-weight: 400; color: var(--ink2); }
-.bars.stacked .bar-val { min-width: 11.5em; }
-
-/* bars that share their columns, so that every track in one figure has the same length */
-.bars.even { display: grid; grid-template-columns: max-content 1fr max-content; gap: 14px 10px; align-items: center; font-size: 15px; }
-.bars.even .bar-row { display: contents; }
-.bars.even .bars-title { grid-column: 1 / -1; margin: 0 0 -4px; }
-.bars.even .bar-val { min-width: 0; }
-.bars.even.stacked { grid-template-columns: 1fr max-content; gap: 3px 12px; }
-.bars.even.stacked .bar-name { grid-column: 1 / -1; border-top: 1px solid var(--grid); padding-top: 9px; margin-top: 8px; }
+.bar-val { color: var(--ink2); text-align: right; }
+.ref { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 1px dashed var(--ink); }
+.key .dash { display: inline-block; height: 14px; width: 0; border-left: 1px dashed var(--ink); margin: 0 5px; }
+.bars.stacked { grid-template-columns: 1fr max-content; gap: 3px 12px; }
+.bars.stacked .bar-name { grid-column: 1 / -1; font-weight: 400; color: var(--ink2); border-top: 1px solid var(--grid); padding-top: 9px; margin-top: 8px; }
 
 /* bars in parts: a 2px gap of the page between the parts */
 .bar-track.stack { display: flex; gap: 2px; }
@@ -186,7 +181,6 @@ table.loose td:first-child { min-width: 8.5em; }
 table.wide { min-width: 820px; }
 table.wide td { white-space: nowrap; }
 table.t2 :is(th, td):nth-child(2), table.t3 :is(th, td):nth-child(-n+3), table.t4 :is(th, td) { text-align: left; }
-.trial { font-size: 15px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin: 0 0 28px; }
 
 footer.end { border-top: 1px solid var(--rule); margin-top: 20px; padding-top: 22px; padding-bottom: 64px; font-size: 16px; color: var(--muted); }
 footer.end p { margin: 0 0 8px; }
@@ -204,7 +198,6 @@ footer.end p { margin: 0 0 8px; }
   .plain dt { padding-bottom: 0; }
   .plain dd { border-top: 0; padding-top: 2px; }
   .pair { grid-template-columns: 1fr; }
-  .bars.stacked .bar-val { min-width: 0; }
   .written { font-size: 17px; }
 }
 @media print {

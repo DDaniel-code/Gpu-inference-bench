@@ -1,0 +1,68 @@
+"""What several pages say about the same thing is said the same way.
+
+A card's memory, as a quantity, is the total its driver reports, in GB of 10^9 bytes with one
+decimal. The number in a card's name (A40 48 GB, H200 141 GB) is part of the name: the front
+page shows it as a label under the name, and no page counts with it.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from gpubench.gpus import GPUS
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+CARDS = ("a40", "a100", "h200")
+# every set of records that has these cards, and the file in it that states what the driver reported
+ENVS = {"raw_size/16bit": "env.json", "raw_compress": "env.json", "raw_train": "env.json"}
+PLAIN = ("train.html", "size.html", "compress.html")          # the pages in the plain layout, written out whole
+
+
+def plain(text: str) -> str:
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text[text.index("<body>"):])))
+
+
+def measured() -> dict[str, set[str]]:
+    """card -> the totals the records give, as the pages print them"""
+    got: dict[str, set[str]] = {c: set() for c in CARDS}
+    for root, name in ENVS.items():
+        for c in CARDS:
+            file = ROOT / "results" / root / c / name
+            if file.exists():
+                got[c].add(f"{json.loads(file.read_text())['gpu']['memory_total_mib'] * 2**20 / 1e9:.1f}")
+    return got
+
+
+def test_every_set_of_records_gives_a_card_the_same_memory():
+    got = measured()
+    assert {c: len(v) for c, v in got.items()} == {c: 1 for c in CARDS}, got
+    assert {c: v.pop() for c, v in got.items()} == {"a40": "48.3", "a100": "42.9", "h200": "150.8"}
+    # the front page's data states the same totals, and keeps the number of the name apart from them
+    text = (DOCS / "data" / "site-data.js").read_text()
+    site = {g["id"]: g for g in json.loads(text[text.index("{"):text.rindex("}") + 1])["gpus"]}
+    for c, total in {"a40": 48.3, "a100": 42.9, "h200": 150.8}.items():
+        assert site[c]["memory_gb"] == pytest.approx(total, abs=0.06) and site[c]["vram_gb"] == GPUS[c]["vram_gb"] != round(total, 1)
+
+
+def test_the_pages_state_a_card_s_memory_as_its_measured_total():
+    total = {c: v.pop() for c, v in measured().items()}
+    short = {c: GPUS[c]["short"] for c in CARDS}
+    pages = {name: plain((DOCS / name).read_text()) for name in PLAIN}
+    # where a page says what a card has, it is the measured total
+    assert f"the H200 has {total['h200']} GB" in pages["train.html"]
+    for c in CARDS:
+        assert f"{short[c]}, {total[c]} GB" in pages["size.html"]                                # the card switch of the memory figure
+    for c in ("a40", "a100"):
+        assert f"{short[c]}, {total[c]} GB" in pages["compress.html"]
+    # and no page in the plain layout counts with the number of a card's name
+    for name, text in pages.items():
+        for c in CARDS:
+            nominal = GPUS[c]["vram_gb"]
+            assert not re.search(rf"(?<![\d.,]){nominal} GB\b", text), (name, short[c], nominal)
+            for said in re.findall(rf"{short[c]}(?: card)? has ([\d.]+) GB", text):
+                assert said == total[c], (name, short[c], said)

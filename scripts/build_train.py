@@ -53,7 +53,7 @@ def apart(a: float, b: float) -> str:
 
 
 def gb(mib: float) -> float:
-    return mib * 2**20 / 1e9                               # GB of 10^9 bytes, as in the cards' names
+    return mib * 2**20 / 1e9                               # GB of 10^9 bytes, as on the other pages; the driver reports MiB
 
 
 def listed(items: list[str]) -> str:
@@ -79,7 +79,8 @@ def build() -> dict:
     cards = []
     for c in CARDS:
         r = runs[c]
-        cards.append({"id": c, "name": short[c], "memory_gb": GPUS[c]["vram_gb"], "minutes": r["train_s"] / 60, "su": r["su"],
+        env = json.loads((RAW / c / "env.json").read_text())
+        cards.append({"id": c, "name": short[c], "memory_gb": gb(env["gpu"]["memory_total_mib"]), "minutes": r["train_s"] / 60, "su": r["su"],
                       "partition": r["partition"], "rate": rates[r["partition"]], "tok_s": r["tok_s"], "loss": r["final"][LOSS],
                       "first_step_s": r["first_step_s"], "step_s": r["step_s_median"], "busy": r["gpu_util_mean"],
                       "peak_gb": gb(r["vram_peak_mib"])})
@@ -178,7 +179,7 @@ def build() -> dict:
         "sample_same_again": WORDS[agree[(AGAIN, SAMPLE["opening"], SAMPLE["way"])]],
         "inside": str(rep["inside"]), "ranges": str(rep["ranges"]), "n_misses": WORDS[len(misses)],
         "first_step": listed([f"{by[c]['first_step_s']:.0f}" for c in CARDS]), "usual_step": listed([f"{by[c]['step_s']:.2f}" for c in CARDS]),
-        "peak_gb": span([by[c]["peak_gb"] for c in CARDS], "{:.0f}"), "h200_gb": f"{h200['memory_gb']:g}",
+        "peak_gb": span([by[c]["peak_gb"] for c in CARDS], "{:.0f}"), "h200_gb": f"{h200['memory_gb']:.1f}",
         "busy_h200": f"{h200['busy']:.0f}", "busy_a40": f"{by['a40']['busy']:.0f}",
         "pass_pct": f"{100 * budget['tokens'] / tokens['train']['tokens']:.0f}", "file_tokens_m": f"{tokens['train']['tokens'] / 1e6:.0f}",
         "stories_m": f"{tokens['train']['stories'] / 1e6:.1f}",

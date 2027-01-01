@@ -1,164 +1,224 @@
 <!doctype html>
+<!-- Made by scripts/build_compress.py from scripts/compress_page.html and results/raw_compress/. Do not edit. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The same model with fewer bits | gpu-inference-bench</title>
-<meta name="description" content="One language model stored with fewer bits for each number, on two GPUs: how much memory that saves, when it writes faster, and whether its answers get worse.">
-<link rel="stylesheet" href="assets/site.css">
+<meta name="description" content="One language model stored with 16, 8 and 4 bits a number, on two GPUs: what it saves in memory, when it is faster, and whether the answers get worse.">
+<link rel="stylesheet" href="assets/explain.css">
 </head>
 <body>
 
-<header class="page-head" data-chrome>
-  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · a model's life, step three: compress</p>
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / a model's life, step three: compress</p>
   <h1>The same model with fewer bits</h1>
-  <p class="lede">A language model is a very long list of numbers. Each number can be stored with
-    fewer bits, which makes the model smaller. This is called <b>compression</b>, or quantisation.
-    A smaller model leaves more of the card's <b>memory</b> free and has less to read for every
-    word it writes, but its numbers are no longer exact. Here the same model answered in three
-    sizes on two cards: what it saves, when it is <b>faster</b>, and whether the <b>answers</b>
-    get worse. <b>One way of compressing, one run on each card.</b></p>
-  <nav class="toc" aria-label="On this page">
-    <a href="#idea">Three sizes</a>
-    <a href="#memory">Memory</a>
-    <a href="#speed">Speed</a>
-    <a href="#answers">Answers</a>
-    <a href="#expected">What was expected</a>
-    <a href="#open">What is not shown</a>
-  </nav>
+  <p class="sub">One language model in three sizes on two graphics cards: what fewer bits save, when they are faster, and whether the answers get worse.</p>
 </header>
 
 <main>
 
-<section id="idea" class="panel" aria-labelledby="idea-h">
-  <p class="step">1 · The idea</p>
-  <h2 id="idea-h">Three sizes of the same model</h2>
-  <p class="finding" id="idea-finding"></p>
-  <p class="how">A bit is the smallest piece of storage. The more bits a number gets, the more
-    exactly it can be written down. Compressing a model means rewriting its numbers with fewer
-    bits, in a way that changes what the model says as little as possible. The model's maker has
-    done this and published the results; nothing was compressed for this page.</p>
-  <dl class="words" id="idea-list"></dl>
-  <p class="caption" id="idea-caption"></p>
-</section>
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>Stored with 8 bits for each number in place of 16, the model takes 8.9 GB of a
+    card's memory in place of 15.3; with 4 bits, 5.7. Alone, the smaller versions
+    wrote 1.6 to 3.0 times as fast. With many requests at once little of
+    that was left, and in one case the 8-bit version was slower. No loss of right answers was
+    seen in 450 questions, but the 4-bit model is not the same model: it answered
+    22 of them differently. One way of compressing, one run on each card.</p>
+</aside>
 
-<section id="memory" class="panel" aria-labelledby="memory-h">
-  <p class="step">2 · Memory</p>
-  <h2 id="memory-h">Where the saved memory goes</h2>
-  <p class="finding" id="memory-finding"></p>
-  <p class="how">Each bar is one card's whole memory while the model is being served. The grey
-    part is the model. The blue part is working memory: the server needs some for every request
-    it is answering, so more of it means more or longer requests at the same time.</p>
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md">the records of the runs</a>.
+  Every comparison of speed and of answers is made with the 16-bit model of the same job, on the same card.</p>
 
-  <div class="legend" id="memory-legend"></div>
-  <div class="mem-bars" id="memory-bars"></div>
-
-  <p class="caption" id="memory-caption"></p>
-</section>
-
-<section id="speed" class="panel" aria-labelledby="speed-h">
-  <p class="step">3 · Speed</p>
-  <h2 id="speed-h">Faster alone, not faster in a crowd</h2>
-  <p class="finding" id="speed-finding"></p>
-  <p class="how">Each bar says how fast a smaller version wrote, compared with the full-size
-    model doing the same work on the same card. A bar that ends on the dashed line is no faster;
-    a bar that ends before it is slower. A likely reason for the pattern: when a card serves one
-    request, most of its time goes into reading the model's numbers, and a smaller model is less
-    to read. When it serves many at once, the calculating takes the time, and the packed numbers
-    have to be unpacked first. The measurements fit this explanation but do not test it.</p>
-
-  <div class="controls">
-    <span class="field-label" id="speed-pick-label">Card</span>
-    <div class="seg" id="speed-pick" role="group" aria-labelledby="speed-pick-label"></div>
-  </div>
-  <div class="tune cmp" id="speed-chart"></div>
-
-  <p class="caption" id="speed-caption"></p>
-  <details class="table-view">
-    <summary>Show the measured speeds as a table</summary>
-    <div class="table-wrap"><table id="speed-table"></table></div>
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Bit</dt>
+    <dd>The smallest piece of storage. The more bits a number gets, the more exactly it can be written down.</dd>
+    <dt>Compressing</dt>
+    <dd>Rewriting a model's numbers with fewer bits, so that what it says changes as little as possible. Also called quantisation.</dd>
+    <dt>The versions</dt>
+    <dd>16 bit, 8 bit and 4 bit: the model as its maker published it, and the maker's own two smaller versions. Nothing was compressed for this page.</dd>
+    <dt>Working memory</dt>
+    <dd>The part of a card in which the server keeps what it has read of every request it is answering. More of it means more or longer requests at once.</dd>
+    <dt>Right answers</dt>
+    <dd>Every version got the same 450 multiple-choice questions. An answer is one letter.</dd>
+    <dt>Point</dt>
+    <dd>One right answer in a hundred questions.</dd>
+  </dl>
+  <details><summary>The three versions, and how they ran</summary>
+    <p class="note">The versions are Qwen/Qwen2.5-7B-Instruct, Qwen/Qwen2.5-7B-Instruct-GPTQ-Int8 and Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4, each fixed to one revision. In the smaller ones the numbers of the
+      model's large tables are stored with 8 or 4 bits each in place of 16; the method that chose
+      the shorter numbers is called GPTQ. The 16-bit model is the model of the other pages. All
+      were served by the same program (vLLM 0.34.0) with the same settings, one after the other in
+      one job on each card, on 2026-12-18 (UTC). The memory a model takes is what the server's log
+      states after loading, here in GB of a billion bytes.</p>
+    <div class="scroll"><table class="loose t2"><tr><th>Version</th><th>Published as</th><th>The model itself, GB</th><th>Saved, GB</th></tr><tr><td>16 bit</td><td>Qwen/Qwen2.5-7B-Instruct</td><td>15.3</td><td>the starting point</td></tr><tr><td>8 bit</td><td>Qwen/Qwen2.5-7B-Instruct-GPTQ-Int8</td><td>8.9</td><td>6.4, 1.7 times smaller</td></tr><tr><td>4 bit</td><td>Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4</td><td>5.7</td><td>9.7, 2.7 times smaller</td></tr></table></div>
   </details>
 </section>
 
-<section id="answers" class="panel" aria-labelledby="answers-h">
-  <p class="step">4 · Answers</p>
-  <h2 id="answers-h">Do the answers get worse?</h2>
-  <p class="finding" id="answers-finding"></p>
-  <p class="how">Every version answered the same questions, and each answer was compared with
-    the full-size model's answer to the same question. A bar counts the questions where one was
-    right and the other wrong. The first pair of bars is the full-size model compared with
-    itself, asked again: that is how much answers change with no reason at all. "Not worse" and
-    "not changed" are different things, and the chart shows both.</p>
-
-  <div class="controls">
-    <span class="field-label" id="answers-pick-label">Card</span>
-    <div class="seg" id="answers-pick" role="group" aria-labelledby="answers-pick-label"></div>
-  </div>
-  <div class="tune cmp" id="answers-chart"></div>
-
-  <div class="table-wrap cmp-table"><table id="answers-table"></table></div>
-  <p class="caption" id="answers-caption"></p>
+<section id="size" aria-labelledby="size-h">
+  <p class="num"></p>
+  <h2 id="size-h">Fewer bits make a smaller model</h2>
+  <figure>
+    <div class="bars stacked"><div class="bar-row"><span class="bar-name">16 bit</span><span class="bar-track"><i class="bar" style="width:100.0%"></i></span><span class="bar-val">15.3 GB</span></div><div class="bar-row"><span class="bar-name">8 bit: 1.7 times smaller</span><span class="bar-track"><i class="bar" style="width:58.3%"></i></span><span class="bar-val">8.9 GB</span></div><div class="bar-row"><span class="bar-name">4 bit: 2.7 times smaller</span><span class="bar-track"><i class="bar" style="width:37.0%"></i></span><span class="bar-val">5.7 GB</span></div></div>
+    <figcaption>The memory the model itself takes on a card, in each version.</figcaption>
+  </figure>
+  <p>A language model is a very long list of numbers. With 16 bits for each it takes
+    15.3 GB of a card's memory, with 8 bits 8.9 GB and with 4 bits 5.7
+    GB.</p>
+  <p>A smaller model leaves more of the card free and has less to read for every word it
+    writes. But its numbers are no longer exact, so it is no longer quite the same model. The
+    next three sections take these one at a time.</p>
 </section>
 
-<section id="expected" class="panel" aria-labelledby="expected-h">
-  <p class="step">5 · Before and after</p>
-  <h2 id="expected-h">What was expected, and what came</h2>
-  <p class="finding" id="expected-finding"></p>
-  <p class="how">Before the runs, a range was written down for every result that mattered, so
-    that a surprise could not be explained away afterwards.</p>
-  <div class="table-wrap"><table id="expected-table"></table></div>
-  <p class="caption" id="expected-caption"></p>
-  <ul class="plain cmp-notes">
-    <li><b>Right beforehand:</b> how much memory the smaller versions take, how fast they are when
-      many requests are served at once, and that the middle size costs no right answers that this
-      many questions can show.</li>
-    <li><b>Wrong beforehand:</b> how much faster a single request becomes, which was more than the
-      ranges said, and that the smallest size would cost right answers. It cost none that could be
-      seen, although it does answer differently.</li>
-    <li><b>Not foreseen:</b> that the full-size server would find work left by an earlier run and
-      start with a little more working memory than the others. It is explained under Memory.</li>
-  </ul>
+<section id="memory" aria-labelledby="memory-h">
+  <p class="num"></p>
+  <h2 id="memory-h">The saved memory goes to the requests</h2>
+  <figure>
+    <div class="switch" role="group" aria-label="Card"><input type="radio" name="room" id="room-0" checked><label for="room-0">A40, 48.3 GB</label><input type="radio" name="room" id="room-1"><label for="room-1">A100, 42.9 GB</label><div class="legend"><span class="key"><i class="box main"></i>the model itself</span><span class="key"><i class="box look"></i>working memory for requests</span><span class="key"><i class="box light"></i>software and a safety margin</span></div><div class="views"><div class="view"><div class="bars stacked"><div class="bar-row"><span class="bar-name">16 bit</span><span class="bar-track stack"><i class="seg main" style="width:31.75%"></i><i class="seg look" style="width:54.09%"></i><i class="seg light" style="width:14.16%"></i></span><span class="bar-val">26.1 GB</span></div><div class="bar-row"><span class="bar-name">8 bit</span><span class="bar-track stack"><i class="seg main" style="width:18.51%"></i><i class="seg look" style="width:66.36%"></i><i class="seg light" style="width:15.11%"></i></span><span class="bar-val">32.1 GB</span></div><div class="bar-row"><span class="bar-name">4 bit</span><span class="bar-track stack"><i class="seg main" style="width:11.76%"></i><i class="seg look" style="width:73.05%"></i><i class="seg light" style="width:15.19%"></i></span><span class="bar-val">35.3 GB</span></div></div></div><div class="view"><div class="bars stacked"><div class="bar-row"><span class="bar-name">16 bit</span><span class="bar-track stack"><i class="seg main" style="width:35.72%"></i><i class="seg look" style="width:49.64%"></i><i class="seg light" style="width:14.64%"></i></span><span class="bar-val">21.3 GB</span></div><div class="bar-row"><span class="bar-name">8 bit</span><span class="bar-track stack"><i class="seg main" style="width:20.81%"></i><i class="seg look" style="width:63.45%"></i><i class="seg light" style="width:15.74%"></i></span><span class="bar-val">27.2 GB</span></div><div class="bar-row"><span class="bar-name">4 bit</span><span class="bar-track stack"><i class="seg main" style="width:13.22%"></i><i class="seg look" style="width:70.97%"></i><i class="seg light" style="width:15.81%"></i></span><span class="bar-val">30.5 GB</span></div></div></div></div></div>
+    <figcaption>Each bar is one card's whole memory while the model is served. The number at the
+      right is the working memory.</figcaption>
+    <details><summary>How memory was measured, and every version and card</summary>
+      <p class="note">The size of the working memory (the server's key/value cache) is what the server reports
+        when it starts; a card's total is what its driver reports. The 16-bit server found a
+        prepared piece of its own program left by an earlier run and kept 0.57 GB aside
+        for its own work; the two smaller versions were started for the first time and kept
+        1.11 GB. On a first start the 16-bit model had less (A40: 25.7 GB on the first start, room for 447,488 tokens; A100: 20.9 GB on the first start, room for 364,544 tokens); those
+        first starts are from this project's earlier measurements of the same cards.</p>
+      <div class="scroll"><table class="loose t2 wide"><tr><th>Card</th><th>Version</th><th>The model itself, GB</th><th>Working memory, GB</th><th>Room in it, tokens</th><th>Set aside by the server, GB</th></tr><tr><td>A40</td><td>16 bit</td><td>15.3</td><td>26.1</td><td>455,680</td><td>0.57</td></tr><tr><td>A40</td><td>8 bit</td><td>8.9</td><td>32.1</td><td>559,104</td><td>1.11</td></tr><tr><td>A40</td><td>4 bit</td><td>5.7</td><td>35.3</td><td>615,424</td><td>1.11</td></tr><tr><td>A100</td><td>16 bit</td><td>15.3</td><td>21.3</td><td>371,712</td><td>0.57</td></tr><tr><td>A100</td><td>8 bit</td><td>8.9</td><td>27.2</td><td>475,136</td><td>1.11</td></tr><tr><td>A100</td><td>4 bit</td><td>5.7</td><td>30.5</td><td>531,456</td><td>1.11</td></tr></table></div></details>
+  </figure>
+  <p>The card is as full as before: the server takes the same share of it in every case. What
+    the smaller model saves, the server gives to the requests. On the A40 the working
+    memory grew from 26.1 GB to 32.1 GB with 8 bits and to 35.3 GB
+    with 4 bits.</p>
+  <p>One thing is not even in these runs. The 16-bit server found work left by an earlier run
+    and so had 0.4 to 0.5 GB more working memory than on a first start. Against a first start the
+    gain is 6.3 to 6.4 GB with 8 bits and 9.6 GB with 4 bits, which is what the
+    model saves.</p>
 </section>
 
-<section id="open" class="panel" aria-labelledby="open-h">
-  <p class="step">6 · Honesty</p>
-  <h2 id="open-h">What this does not show</h2>
-  <ul class="plain" id="open-list">
-    <li><b>Each card was measured once.</b> There is no second day, so nothing here says how much
-      the numbers move from one run to the next. Inside a run, the timed repeats agreed closely.</li>
-    <li><b>One way of compressing, one model.</b> The smaller versions are the maker's own files,
-      made with one method (GPTQ). Other methods, other models and smaller sizes can behave
-      differently, and nothing here says they would not.</li>
+<section id="speed" aria-labelledby="speed-h">
+  <p class="num"></p>
+  <h2 id="speed-h">Faster alone, not faster in a crowd</h2>
+  <figure>
+    <div class="switch" role="group" aria-label="Card"><input type="radio" name="speed" id="speed-0" checked><label for="speed-0">A40</label><input type="radio" name="speed" id="speed-1"><label for="speed-1">A100</label><div class="legend"><span class="key"><i class="dash"></i>as fast as 16 bit</span><span class="key"><i class="box look"></i>slower</span></div><div class="views"><div class="view"><div class="pair"><div class="bars stacked"><p class="bars-title">8 bit</p><div class="bar-row"><span class="bar-name">Short question, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:53.8%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.88 times</span></div><div class="bar-row"><span class="bar-name">Short question, 4 requests at once</span><span class="bar-track"><i class="bar" style="width:52.1%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.82 times</span></div><div class="bar-row"><span class="bar-name">Short question, 16 requests at once</span><span class="bar-track"><i class="bar" style="width:44.7%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.56 times</span></div><div class="bar-row"><span class="bar-name">Short question, 32 requests at once</span><span class="bar-track"><i class="bar" style="width:36.9%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.29 times</span></div><div class="bar-row"><span class="bar-name">Short question, 64 requests at once</span><span class="bar-track"><i class="bar" style="width:30.9%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.08 times</span></div><div class="bar-row"><span class="bar-name">Long text, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:40.6%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.42 times</span></div><div class="bar-row"><span class="bar-name">Long text, 16 requests at once</span><span class="bar-track"><i class="bar look" style="width:23.8%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">0.83 times</span></div></div><div class="bars stacked"><p class="bars-title">4 bit</p><div class="bar-row"><span class="bar-name">Short question, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:85.8%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">3.00 times</span></div><div class="bar-row"><span class="bar-name">Short question, 4 requests at once</span><span class="bar-track"><i class="bar" style="width:82.2%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">2.88 times</span></div><div class="bar-row"><span class="bar-name">Short question, 16 requests at once</span><span class="bar-track"><i class="bar" style="width:66.7%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">2.33 times</span></div><div class="bar-row"><span class="bar-name">Short question, 32 requests at once</span><span class="bar-track"><i class="bar" style="width:52.3%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.83 times</span></div><div class="bar-row"><span class="bar-name">Short question, 64 requests at once</span><span class="bar-track"><i class="bar" style="width:41.1%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.44 times</span></div><div class="bar-row"><span class="bar-name">Long text, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:59.1%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">2.07 times</span></div><div class="bar-row"><span class="bar-name">Long text, 16 requests at once</span><span class="bar-track"><i class="bar" style="width:30.7%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.07 times</span></div></div></div></div><div class="view"><div class="pair"><div class="bars stacked"><p class="bars-title">8 bit</p><div class="bar-row"><span class="bar-name">Short question, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:45.3%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.59 times</span></div><div class="bar-row"><span class="bar-name">Short question, 4 requests at once</span><span class="bar-track"><i class="bar" style="width:42.0%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.47 times</span></div><div class="bar-row"><span class="bar-name">Short question, 16 requests at once</span><span class="bar-track"><i class="bar" style="width:37.3%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.30 times</span></div><div class="bar-row"><span class="bar-name">Short question, 32 requests at once</span><span class="bar-track"><i class="bar" style="width:33.8%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.18 times</span></div><div class="bar-row"><span class="bar-name">Short question, 64 requests at once</span><span class="bar-track"><i class="bar" style="width:28.0%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">0.98 times</span></div><div class="bar-row"><span class="bar-name">Long text, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:35.4%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.24 times</span></div><div class="bar-row"><span class="bar-name">Long text, 16 requests at once</span><span class="bar-track"><i class="bar look" style="width:21.9%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">0.77 times</span></div></div><div class="bars stacked"><p class="bars-title">4 bit</p><div class="bar-row"><span class="bar-name">Short question, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:63.8%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">2.23 times</span></div><div class="bar-row"><span class="bar-name">Short question, 4 requests at once</span><span class="bar-track"><i class="bar" style="width:58.2%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">2.04 times</span></div><div class="bar-row"><span class="bar-name">Short question, 16 requests at once</span><span class="bar-track"><i class="bar" style="width:49.5%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.73 times</span></div><div class="bar-row"><span class="bar-name">Short question, 32 requests at once</span><span class="bar-track"><i class="bar" style="width:42.7%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.49 times</span></div><div class="bar-row"><span class="bar-name">Short question, 64 requests at once</span><span class="bar-track"><i class="bar" style="width:33.0%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.15 times</span></div><div class="bar-row"><span class="bar-name">Long text, 1 request at a time</span><span class="bar-track"><i class="bar" style="width:46.5%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">1.63 times</span></div><div class="bar-row"><span class="bar-name">Long text, 16 requests at once</span><span class="bar-track"><i class="bar look" style="width:26.2%"></i><i class="ref" style="left:28.6%"></i></span><span class="bar-val">0.92 times</span></div></div></div></div></div></div>
+    <figcaption>How fast each smaller version wrote, against the 16-bit model doing the same work
+      in the same job. The bars keep one scale when the card changes.</figcaption>
+    <details><summary>How speed was measured, and every speed</summary>
+      <p class="note">Speed is the number of tokens (pieces of words) that all requests together receive in a
+        second, with a fixed number of requests kept open. A short question has about
+        260 tokens, a long text about 6,230, and every answer has
+        128. Each case was timed 3 times; the timed runs lay within
+        1.4 % of each other everywhere. A difference of less than 5 % is called
+        no clear difference.</p>
+      <div class="scroll"><table class="loose t3"><tr><th>Card</th><th>Version</th><th>Load</th><th>Speed</th></tr><tr><td>A40</td><td>16 bit</td><td>Short question, 1 request at a time</td><td>35 tokens a second (the measure)</td></tr><tr><td>A40</td><td>16 bit</td><td>Short question, 4 requests at once</td><td>135 tokens a second (the measure)</td></tr><tr><td>A40</td><td>16 bit</td><td>Short question, 16 requests at once</td><td>471 tokens a second (the measure)</td></tr><tr><td>A40</td><td>16 bit</td><td>Short question, 32 requests at once</td><td>849 tokens a second (the measure)</td></tr><tr><td>A40</td><td>16 bit</td><td>Short question, 64 requests at once</td><td>1,317 tokens a second (the measure)</td></tr><tr><td>A40</td><td>16 bit</td><td>Long text, 1 request at a time</td><td>28 tokens a second (the measure)</td></tr><tr><td>A40</td><td>16 bit</td><td>Long text, 16 requests at once</td><td>102 tokens a second (the measure)</td></tr><tr><td>A40</td><td>8 bit</td><td>Short question, 1 request at a time</td><td>67 tokens a second (1.88 times: faster)</td></tr><tr><td>A40</td><td>8 bit</td><td>Short question, 4 requests at once</td><td>246 tokens a second (1.82 times: faster)</td></tr><tr><td>A40</td><td>8 bit</td><td>Short question, 16 requests at once</td><td>737 tokens a second (1.56 times: faster)</td></tr><tr><td>A40</td><td>8 bit</td><td>Short question, 32 requests at once</td><td>1,098 tokens a second (1.29 times: faster)</td></tr><tr><td>A40</td><td>8 bit</td><td>Short question, 64 requests at once</td><td>1,426 tokens a second (1.08 times: faster)</td></tr><tr><td>A40</td><td>8 bit</td><td>Long text, 1 request at a time</td><td>40 tokens a second (1.42 times: faster)</td></tr><tr><td>A40</td><td>8 bit</td><td>Long text, 16 requests at once</td><td>84 tokens a second (0.83 times: slower)</td></tr><tr><td>A40</td><td>4 bit</td><td>Short question, 1 request at a time</td><td>106 tokens a second (3.00 times: faster)</td></tr><tr><td>A40</td><td>4 bit</td><td>Short question, 4 requests at once</td><td>388 tokens a second (2.88 times: faster)</td></tr><tr><td>A40</td><td>4 bit</td><td>Short question, 16 requests at once</td><td>1,100 tokens a second (2.33 times: faster)</td></tr><tr><td>A40</td><td>4 bit</td><td>Short question, 32 requests at once</td><td>1,556 tokens a second (1.83 times: faster)</td></tr><tr><td>A40</td><td>4 bit</td><td>Short question, 64 requests at once</td><td>1,893 tokens a second (1.44 times: faster)</td></tr><tr><td>A40</td><td>4 bit</td><td>Long text, 1 request at a time</td><td>58 tokens a second (2.07 times: faster)</td></tr><tr><td>A40</td><td>4 bit</td><td>Long text, 16 requests at once</td><td>109 tokens a second (1.07 times: faster)</td></tr><tr><td>A100</td><td>16 bit</td><td>Short question, 1 request at a time</td><td>81 tokens a second (the measure)</td></tr><tr><td>A100</td><td>16 bit</td><td>Short question, 4 requests at once</td><td>319 tokens a second (the measure)</td></tr><tr><td>A100</td><td>16 bit</td><td>Short question, 16 requests at once</td><td>1,096 tokens a second (the measure)</td></tr><tr><td>A100</td><td>16 bit</td><td>Short question, 32 requests at once</td><td>1,852 tokens a second (the measure)</td></tr><tr><td>A100</td><td>16 bit</td><td>Short question, 64 requests at once</td><td>2,824 tokens a second (the measure)</td></tr><tr><td>A100</td><td>16 bit</td><td>Long text, 1 request at a time</td><td>63 tokens a second (the measure)</td></tr><tr><td>A100</td><td>16 bit</td><td>Long text, 16 requests at once</td><td>230 tokens a second (the measure)</td></tr><tr><td>A100</td><td>8 bit</td><td>Short question, 1 request at a time</td><td>128 tokens a second (1.59 times: faster)</td></tr><tr><td>A100</td><td>8 bit</td><td>Short question, 4 requests at once</td><td>469 tokens a second (1.47 times: faster)</td></tr><tr><td>A100</td><td>8 bit</td><td>Short question, 16 requests at once</td><td>1,430 tokens a second (1.30 times: faster)</td></tr><tr><td>A100</td><td>8 bit</td><td>Short question, 32 requests at once</td><td>2,194 tokens a second (1.18 times: faster)</td></tr><tr><td>A100</td><td>8 bit</td><td>Short question, 64 requests at once</td><td>2,766 tokens a second (0.98 times: no clear difference)</td></tr><tr><td>A100</td><td>8 bit</td><td>Long text, 1 request at a time</td><td>78 tokens a second (1.24 times: faster)</td></tr><tr><td>A100</td><td>8 bit</td><td>Long text, 16 requests at once</td><td>176 tokens a second (0.77 times: slower)</td></tr><tr><td>A100</td><td>4 bit</td><td>Short question, 1 request at a time</td><td>180 tokens a second (2.23 times: faster)</td></tr><tr><td>A100</td><td>4 bit</td><td>Short question, 4 requests at once</td><td>650 tokens a second (2.04 times: faster)</td></tr><tr><td>A100</td><td>4 bit</td><td>Short question, 16 requests at once</td><td>1,900 tokens a second (1.73 times: faster)</td></tr><tr><td>A100</td><td>4 bit</td><td>Short question, 32 requests at once</td><td>2,767 tokens a second (1.49 times: faster)</td></tr><tr><td>A100</td><td>4 bit</td><td>Short question, 64 requests at once</td><td>3,260 tokens a second (1.15 times: faster)</td></tr><tr><td>A100</td><td>4 bit</td><td>Long text, 1 request at a time</td><td>102 tokens a second (1.63 times: faster)</td></tr><tr><td>A100</td><td>4 bit</td><td>Long text, 16 requests at once</td><td>211 tokens a second (0.92 times: slower)</td></tr></table></div></details>
+  </figure>
+  <p>With one short question at a time the smaller versions wrote 1.6 to
+    3.0 times as fast as the 16-bit model. With 64 requests at once
+    little of that was left: 1.0 to 1.4 times.</p>
+  <p>With long texts and 16 requests at once the 8-bit version was slower: by
+    17 % on the A40 and by 23 % on the A100. The 4-bit version was
+    7 % faster on the A40 and 8 % slower on the A100.</p>
+  <p>A likely reason: serving one request, a card spends most of its time reading the model's
+    numbers, and a smaller model is less to read. Serving many, the calculating takes the time,
+    and the packed numbers have to be unpacked first. The measurements fit this explanation but
+    do not test it.</p>
+</section>
+
+<section id="answers" aria-labelledby="answers-h">
+  <p class="num"></p>
+  <h2 id="answers-h">No loss of right answers was seen, but the answers changed</h2>
+  <figure>
+    <div class="switch" role="group" aria-label="Card"><input type="radio" name="answers" id="answers-0" checked><label for="answers-0">A40</label><input type="radio" name="answers" id="answers-1"><label for="answers-1">A100</label><div class="views"><div class="view"><div class="bars stacked"><div class="bar-row"><span class="bar-name">16 bit, asked a second time: right, then wrong</span><span class="bar-track"><i class="bar" style="width:0.0%"></i></span><span class="bar-val">0</span></div><div class="bar-row"><span class="bar-name">16 bit, asked a second time: wrong, then right</span><span class="bar-track"><i class="bar" style="width:0.0%"></i></span><span class="bar-val">0</span></div><div class="bar-row"><span class="bar-name">8 bit against 16 bit: right, then wrong</span><span class="bar-track"><i class="bar" style="width:16.7%"></i></span><span class="bar-val">2</span></div><div class="bar-row"><span class="bar-name">8 bit against 16 bit: wrong, then right</span><span class="bar-track"><i class="bar" style="width:8.3%"></i></span><span class="bar-val">1</span></div><div class="bar-row"><span class="bar-name">4 bit against 16 bit: right, then wrong</span><span class="bar-track"><i class="bar look" style="width:66.7%"></i></span><span class="bar-val">8</span></div><div class="bar-row"><span class="bar-name">4 bit against 16 bit: wrong, then right</span><span class="bar-track"><i class="bar look" style="width:83.3%"></i></span><span class="bar-val">10</span></div></div></div><div class="view"><div class="bars stacked"><div class="bar-row"><span class="bar-name">16 bit, asked a second time: right, then wrong</span><span class="bar-track"><i class="bar" style="width:16.7%"></i></span><span class="bar-val">2</span></div><div class="bar-row"><span class="bar-name">16 bit, asked a second time: wrong, then right</span><span class="bar-track"><i class="bar" style="width:0.0%"></i></span><span class="bar-val">0</span></div><div class="bar-row"><span class="bar-name">8 bit against 16 bit: right, then wrong</span><span class="bar-track"><i class="bar" style="width:16.7%"></i></span><span class="bar-val">2</span></div><div class="bar-row"><span class="bar-name">8 bit against 16 bit: wrong, then right</span><span class="bar-track"><i class="bar" style="width:0.0%"></i></span><span class="bar-val">0</span></div><div class="bar-row"><span class="bar-name">4 bit against 16 bit: right, then wrong</span><span class="bar-track"><i class="bar look" style="width:75.0%"></i></span><span class="bar-val">9</span></div><div class="bar-row"><span class="bar-name">4 bit against 16 bit: wrong, then right</span><span class="bar-track"><i class="bar look" style="width:75.0%"></i></span><span class="bar-val">9</span></div></div></div></div></div>
+    <figcaption>Questions of 450 where one was right and the other wrong: each version
+      against the 16-bit model, and the 16-bit model against itself asked again.</figcaption>
+    <details><summary>Both cards and both rounds, and what the questions can show</summary>
+      <p class="note">Every version was asked all 450 questions two times; the figure and the
+        sentences use the first round. The comparison is made question by question. In the table
+        a negative loss is a gain. On the two cards 8 of the questions the 4-bit
+        model lost and 9 of those it gained are the same ones. On the
+        A100 the two rounds differ a little: the 16-bit model had 388 right
+        answers in the first round and 386 in the second. Compared in the first
+        round the 8-bit model loses 2 right answers and the 4-bit model loses none; compared in the second round the 8-bit model loses none and the 4-bit model gains 1 right answer. In neither round was a
+        loss seen that the questions can tell from chance.</p>
+      <div class="scroll"><table class="loose t2 wide"><tr><th>Card</th><th>Version</th><th>Right of 450: first round, second round</th><th>Answers that changed</th><th>Right then wrong, wrong then right</th><th>Right answers lost</th><th>Loss the questions allow, in points</th><th>Loss that would most likely have shown, in points</th></tr><tr><td>A40</td><td>16 bit</td><td>387, 387</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>A40</td><td>8 bit</td><td>386, 386</td><td>3</td><td>2, 1</td><td>1</td><td>-0.8 to 1.2</td><td>2.4</td></tr><tr><td>A40</td><td>4 bit</td><td>389, 389</td><td>22</td><td>8, 10</td><td>-2</td><td>-2.6 to 1.7</td><td>4.4</td></tr><tr><td>A100</td><td>16 bit</td><td>388, 386</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>A100</td><td>8 bit</td><td>386, 386</td><td>3</td><td>2, 0</td><td>2</td><td>-0.4 to 1.3</td><td>2.4</td></tr><tr><td>A100</td><td>4 bit</td><td>388, 387</td><td>21</td><td>9, 9</td><td>0</td><td>-2.2 to 2.2</td><td>4.3</td></tr></table></div></details>
+  </figure>
+  <p>No loss of right answers was seen. On the A40 the 16-bit model answered
+    387 of 450 questions right, the 8-bit model 386 and the
+    4-bit model 389.</p>
+  <p>"Not worse" and "not changed" are different things. The 4-bit model gave a different
+    answer to 22 questions: 8 right answers became wrong and
+    10 wrong ones became right. The same model asked twice changed at most
+    2 answers, so that is not chance. The 8-bit model differed in
+    3.</p>
+  <p>What 450 questions can show is limited. A loss of about 2.4 points
+    with 8 bits, or 4.4 with 4 bits, would most likely have shown; a smaller one can
+    hide. On the A100 the two rounds of questions differ a little, and in neither was a
+    loss seen.</p>
+</section>
+
+<section id="expected" aria-labelledby="expected-h">
+  <p class="num"></p>
+  <h2 id="expected-h">What was expected mostly held, and the misses were on the good side</h2>
+  <figure>
+    <div class="scroll"><table class="loose t1"><tr><th>What</th><th>Expected</th><th>A40</th><th>A100</th></tr><tr><td>8 bit: speed against 16 bit: short question, 1 request at a time</td><td>1.2 to 1.6</td><td><b>1.88</b></td><td>1.59</td></tr><tr><td>4 bit: speed against 16 bit: short question, 1 request at a time</td><td>1.6 to 2.2</td><td><b>3.00</b></td><td><b>2.23</b></td></tr><tr><td>4 bit: right answers lost, of 450 questions</td><td>0 to 13</td><td><b>-2</b></td><td>0</td></tr></table></div>
+    <figcaption>The three ranges that did not hold on both cards. Speeds are multiples of the
+      16-bit speed.</figcaption>
+    <details><summary>All 10 ranges</summary>
+      <p class="note">The ranges were written into configs/plan_compress.yaml before any job was submitted, and the program that
+        made the report compared them with the results. The plan states the size of the weights
+        in GiB, so that line is in GiB here too.</p>
+      <div class="scroll"><table class="loose t1"><tr><th>What</th><th>Expected</th><th>A40</th><th>A100</th></tr><tr><td>8 bit: size of the weights in memory, GiB</td><td>8.1 to 8.7</td><td>8.33</td><td>8.33</td></tr><tr><td>8 bit: speed against 16 bit: short question, 1 request at a time</td><td>1.2 to 1.6</td><td><b>1.88</b></td><td>1.59</td></tr><tr><td>8 bit: speed against 16 bit: short question, 64 requests at once</td><td>0.9 to 1.4</td><td>1.08</td><td>0.98</td></tr><tr><td>8 bit: speed against 16 bit: long text, 16 requests at once</td><td>0.7 to 1.2</td><td>0.83</td><td>0.77</td></tr><tr><td>8 bit: right answers lost, of 450 questions</td><td>-4 to 5</td><td>1</td><td>2</td></tr><tr><td>4 bit: size of the weights in memory, GiB</td><td>5 to 5.7</td><td>5.29</td><td>5.29</td></tr><tr><td>4 bit: speed against 16 bit: short question, 1 request at a time</td><td>1.6 to 2.2</td><td><b>3.00</b></td><td><b>2.23</b></td></tr><tr><td>4 bit: speed against 16 bit: short question, 64 requests at once</td><td>0.9 to 1.6</td><td>1.44</td><td>1.15</td></tr><tr><td>4 bit: speed against 16 bit: long text, 16 requests at once</td><td>0.7 to 1.3</td><td>1.07</td><td>0.92</td></tr><tr><td>4 bit: right answers lost, of 450 questions</td><td>0 to 13</td><td><b>-2</b></td><td>0</td></tr></table></div></details>
+  </figure>
+  <p>A range was written down before the runs for every result that mattered. 7 of
+    10 held on both cards: how much memory the smaller versions take, how fast they are
+    with many requests at once, and that 8 bits cost no right answers that this many questions
+    can show.</p>
+  <p>Wrong beforehand: a single request became faster than the ranges said, and the 4-bit
+    model was expected to cost right answers. It cost none that could be seen, although it does
+    answer differently.</p>
+  <p>Not foreseen: that the 16-bit server would find work left by an earlier run and start with
+    a little more working memory than the others.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>Each card was measured once.</b> Nothing here says how much the numbers move from one
+      run to the next. Inside a run, the timed repeats agreed closely.</li>
+    <li><b>One way of compressing, one model.</b> The smaller versions are the maker's own
+      files, made with one method. Other methods, other models and smaller sizes can behave
+      differently.</li>
     <li><b>Only questions with a letter as the answer.</b> A model can keep choosing the right
       letter and still write worse long answers. Written answers were not judged.</li>
-    <li><b>Small losses.</b> The questions cannot show a small loss of right answers; how small is
-      said under Answers.</li>
-    <li id="open-start"></li>
-    <li id="open-driver"></li>
-    <li><b>Waiting times.</b> Speed here is how much text leaves the card with a fixed number of
-      requests kept open. How long somebody waits when requests arrive at random was measured for
-      the full-size model on <a href="capacity.html">another page</a>, not for the smaller ones.</li>
-    <li><b>Money.</b> Both cards sit in a shared research cluster and cannot be rented by the
-      hour, so this page cannot say what a smaller model saves in rent.</li>
+    <li><b>Small losses.</b> The questions cannot show a small loss of right answers.</li>
+    <li><b>The working memory is not compared quite evenly.</b> A second start of the smaller
+      versions should gain what the 16-bit server gained; that was not measured.</li>
+    <li><b>The cards' software had changed.</b> These runs used driver 595.112.13; the earlier
+      measurements of the same cards were made with 595.71.05. Speed and answers are
+      compared inside one job, so the change does not touch them, and the 16-bit model's speeds
+      came out within 1.1 % of the earlier ones. The comparison with a first start
+      does reach across the change.</li>
+    <li><b>Waiting times and money.</b> How long somebody waits when requests arrive at random
+      was measured for the 16-bit model only, on <a href="capacity.html">another page</a>. And
+      the cards cannot be rented by the hour, so nothing here says what a smaller model saves in
+      rent.</li>
   </ul>
 </section>
 
 </main>
 
-<footer class="page-foot" data-chrome>
-  <p>Built from the compression records in
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
-    <code>scripts/build_compress.py</code>. The comparing program is <code>gpubench/compress.py</code>;
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_COMPRESS.md">the plan written before the runs</a>;
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md">the records, with every result set against the plan</a>.
-    The step before this one: <a href="tune.html">teaching a finished model something new</a>.
-    The other way to make a model fit: <a href="size.html">a smaller or a larger model</a>.
-    Back to <a href="index.html">how much the GPU matters</a>.</p>
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_compress/README.md">All records, with every result set against the plan</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_COMPRESS.md">the plan, written before the runs</a></p>
+  <p>The step before this one: <a href="tune.html">teaching a finished model something new</a> ·
+    the other way to make a model fit: <a href="size.html">a smaller or a larger model</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
 </footer>
 
-<div class="tip" id="tip" role="tooltip" hidden></div>
-
-<script src="data/compress-data.js"></script>
-<script src="assets/compress.js"></script>
 </body>
 </html>

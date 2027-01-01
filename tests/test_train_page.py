@@ -175,13 +175,13 @@ def test_no_number_is_printed_raw(data, records):
     longest = max(re.findall(r"\d+\.(\d+)", text), key=len)
     assert len(longest) == 5, longest                                                           # losses have five decimals, nothing has more
     say = data["say"]
-    total = json.loads((RAW / "h200" / "env.json").read_text())
-    found = re.search(r'"memory_total_mib": ([0-9.]+)', json.dumps(total))
+    # a card's memory is the total its driver reports, in GB of 10^9 bytes: the number in a card's name is a name
+    total = {c: json.loads((RAW / c / "env.json").read_text())["gpu"]["memory_total_mib"] * 2**20 / 1e9 for c in CARDS}
     peak = [records["summary"][c]["vram_peak_mib"] * 2**20 / 1e9 for c in CARDS]
-    assert say["h200_gb"] == str(GPUS["h200"]["vram_gb"]) == "141" and float(found.group(1)) / 1024 == pytest.approx(float(say["h200_gb"]), rel=0.01)
+    assert say["h200_gb"] == f"{total['h200']:.1f}" == "150.8" and say["h200_gb"] != str(GPUS["h200"]["vram_gb"])
     assert say["peak_gb"] == "11" and all(round(p) == 11 for p in peak) and float(say["h200_gb"]) > 10 * max(peak)
     assert f"The model needed about {say['peak_gb']} GB on every card, and the H200 has {say['h200_gb']} GB." in plain(PAGE)
-    assert [c["memory_gb"] for c in data["cards"]] == [GPUS[c]["vram_gb"] for c in CARDS] and all(c["peak_gb"] < c["memory_gb"] for c in data["cards"])
+    assert [c["memory_gb"] for c in data["cards"]] == [pytest.approx(total[c]) for c in CARDS] and all(c["peak_gb"] < c["memory_gb"] for c in data["cards"])
 
 
 def test_the_samples_are_the_models_own_words(data, records):
