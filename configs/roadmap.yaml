@@ -12,8 +12,11 @@ stages:
     plain: >-
       A model learns language by reading a very large amount of text. The model's maker does this
       once; it is the most expensive step by far.
-    status: planned
-    scope: Train a small GPT from scratch and time it on each card.
+    status: measured
+    scope: >-
+      The same small GPT trained from random numbers on three cards: the time, the allocation
+      used and the held-out loss. One card ran it a second time, and once with 32-bit arithmetic.
+      One run each, one small model, one text.
   - id: finetune
     title: Fine-tune
     plain: >-

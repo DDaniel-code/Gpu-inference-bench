@@ -34,7 +34,8 @@ memory, speed and right answers ([table and records](../results/raw_size/README.
 ([plan](PLAN_TRAIN.md)) is measured in all four of its parts, each in one run: a GPT of
 30 million weights trained on the same text in the same order on three cards, a second time on
 one of them, and once with 32-bit arithmetic in place of mixed precision, in time, allocation and
-held-out loss ([table and records](../results/raw_train/README.md)). Planned: reinforcement
+held-out loss ([table and records](../results/raw_train/README.md),
+[explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/train.html)). Planned: reinforcement
 learning workloads, more than one GPU at a time.
 
 The rest of this file is the technical report.
@@ -502,7 +503,8 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  watch.html (a recorded stall and the alert rules), drills.html (the fault drills),
                  tune.html (fine-tuning: what fits on which card and how fast), capacity.html (how
                  many cards a promise about waiting time needs), compress.html (the same model with
-                 fewer bits) and size.html (the same family in five sizes);
+                 fewer bits), size.html (the same family in five sizes) and train.html (a small model trained
+                 from scratch on three cards; written out whole by its build script, no script in the page);
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
@@ -554,6 +556,7 @@ python scripts/build_tune.py            # data of docs/tune.html: the fine-tunin
 python scripts/build_capacity.py        # data of docs/capacity.html: the capacity sweeps
 python scripts/build_compress.py        # data of docs/compress.html: the compression records
 python scripts/build_size.py            # data of docs/size.html: the size records
+python scripts/build_train.py           # docs/train.html itself: the train-from-scratch records
 ```
 
 Check the recorded runs for stalls with an idle GPU, and rebuild the evidence of the

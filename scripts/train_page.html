@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training a small model from scratch | gpu-inference-bench</title>
+<meta name="description" content="The same small language model trained from random numbers on three GPUs: every card reaches the same loss, and only the time and the cost differ.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / where a model comes from</p>
+  <h1>Training a small model from scratch</h1>
+  <p class="sub">The same model, the same text, {{n_cards}} graphics cards. What changes with the card?</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>The {{cards}} each trained the same small language model, from random numbers, on the same
+    text. All of them ended at the same held-out loss, {{loss_cards}}. Only the time differed:
+    {{minutes}} minutes. The fastest card was not the cheapest: the run on the H200 used
+    {{su_h200_over_a40}} times the allocation of the run on the A40. And mixed precision reached
+    the same loss as plain 32-bit arithmetic in {{mixed_pct}} % of the time.</p>
+</aside>
+
+<p class="source">Every number on this page is worked out by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_train/README.md">the records of the runs</a>.
+  Each run was done once.</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Training from scratch</dt>
+    <dd>The model starts as random numbers and reads text until it can guess what comes next.</dd>
+    <dt>Token</dt>
+    <dd>A piece of a word. In this text a token is about {{chars_per_token}} characters long.</dd>
+    <dt>Step</dt>
+    <dd>The model reads {{tokens_per_step}} tokens, and its numbers are changed a little. A run here has {{steps}} steps.</dd>
+    <dt>Loss</dt>
+    <dd>How surprised the model is by the next token. Lower is better; a model that knows nothing has {{ln_vocab}}.</dd>
+    <dt>Held-out loss</dt>
+    <dd>The loss on stories the model was never trained on. This is the number to trust.</dd>
+    <dt>Mixed precision</dt>
+    <dd>Most of the arithmetic is done with 16-bit numbers in place of 32-bit ones: faster, less exact.</dd>
+    <dt>Compiling</dt>
+    <dd>Before training, the program rewrites the model into faster code. The first step waits for it.</dd>
+  </dl>
+</section>
+
+<section id="same" aria-labelledby="same-h">
+  <p class="num"></p>
+  <h2 id="same-h">Every card trains the same model</h2>
+  <figure>
+    {{fig_loss}}
+    <figcaption>Held-out loss at each of the {{n_evals}} evaluations of a run. Against text read,
+      the three lines lie on each other; they are drawn in three widths so that all can be seen.</figcaption>
+    <details><summary>The loss at every evaluation, as a table</summary><div class="scroll">{{table_loss}}</div></details>
+  </figure>
+  <p>The model is a small GPT with {{weights_m}} million numbers. Every card started from the
+    same random numbers and read the same {{tokens_m}} million tokens of simple stories in the
+    same order; a checksum in every run says so.</p>
+  <p>After the same amount of text, every card has the same loss: at no evaluation are the three
+    more than {{eval_spread}} apart. The card does not decide what the model learns.</p>
+  <p>It decides how long that takes. A loss of {{level}} was reached after {{level_minutes}}
+    minutes on the {{level_cards}}. Between cards, the time to a loss is the time of a step.</p>
+</section>
+
+<section id="cost" aria-labelledby="cost-h">
+  <p class="num"></p>
+  <h2 id="cost-h">The fastest card was not the cheapest</h2>
+  <figure>
+    {{fig_cost}}
+    <figcaption>Minutes of training steps, and the allocation used from the start of the job to
+      the end of the run, in the cluster's units (SU). The line across the H200's bar is where it would end at the rate
+      of its other partition.</figcaption>
+  </figure>
+  <p>The A100 was {{x_a100}} times as fast as the A40, and the H200 {{x_h200}} times.</p>
+  <p>The cluster charges by the hour, and more for a larger card: {{rate_a40}} SU an hour for
+    the A40, {{rate_a100}} for the A100. Twice the rate and a little more than twice the speed:
+    those two cost about the same, {{su_a40}} and {{su_a100}} SU.</p>
+  <p>The H200 ran in a partition charged at {{rate_h200}} SU an hour and used {{su_h200}} SU. At
+    the {{rate_h200_other}} SU of its other partition the same seconds would be
+    {{su_h200_other}} SU, still not less than the A40. SU are not money: these cards are not
+    rented by the hour here, so this page gives no price.</p>
+</section>
+
+<section id="noise" aria-labelledby="noise-h">
+  <p class="num"></p>
+  <h2 id="noise-h">One card does not repeat itself exactly either</h2>
+  <figure>
+    {{fig_finals}}
+    <figcaption>Held-out loss after the last step, all {{n_runs}} runs. The shaded band is the
+      distance between the two runs on the same A40, {{again}}. All {{n_runs}} lie within {{spread_pct}} % of the loss.</figcaption>
+  </figure>
+  <p>The A40 ran a second time with nothing changed, and ended {{again}} away from its first
+    run. The records do not say why; arithmetic on a graphics card is often not done in a fixed
+    order, and then two runs are never quite the same.</p>
+  <p>The {{n_cards}} cards differ by at most {{between}}. That is {{between_over_again}} times
+    the distance between the two A40 runs, and with one repeat nobody can say whether it is
+    more than chance.</p>
+  <p>Both are far inside what the plan allowed beforehand: {{allowed_between}} between cards,
+    {{allowed_again}} between two runs on one card.</p>
+</section>
+
+<section id="fast" aria-labelledby="fast-h">
+  <p class="num"></p>
+  <h2 id="fast-h">Mixed precision is most of the speed</h2>
+  <figure>
+    {{fig_settings}}
+    <figcaption>Tokens trained per second in {{n_settings}} settings, {{timed_steps}} timed steps
+      each. Each card's bars are drawn against that card's longest bar.</figcaption>
+    <details><summary>All settings and cards, as a table</summary><div class="scroll">{{table_settings}}</div></details>
+  </figure>
+  <p>Mixed precision made a step {{mixed_x}} times as fast as plain 32-bit arithmetic on the
+    {{cards}}. With 32-bit arithmetic the A100 was only {{a100_32bit_x}} times as fast as the
+    A40.</p>
+  <p>Compiling added a factor of {{compiled_x}}.</p>
+  <p>The size of a step matters least. With {{batch_more}} pieces of text in a step in place of
+    {{batch}}, a card trained {{more_pct}} % more tokens a second; with {{batch_fewer}}, it
+    trained {{fewer_pct}} % fewer.</p>
+</section>
+
+<section id="bits" aria-labelledby="bits-h">
+  <p class="num"></p>
+  <h2 id="bits-h">The faster arithmetic did not train a worse model</h2>
+  <figure>
+    {{fig_precision}}
+    <figcaption>The same run on the A40, twice with mixed precision and once with 32-bit
+      arithmetic. The loss is the held-out loss after the last step, worked out with 32-bit
+      arithmetic for all three.</figcaption>
+  </figure>
+  <p>With 32-bit arithmetic the run took {{min_32bit}} minutes in place of {{min_a40}},
+    {{x_32bit}} times as long, and {{more_memory}} GB more memory.</p>
+  <p>It ended at a loss of {{loss_32bit}}; the two runs with mixed precision at {{loss_mixed}}.
+    The differences, {{diff_32bit}}, are as small as those between cards, and the plan allowed
+    {{allowed_32bit}}.</p>
+  <p>There is one run of each kind, so this does not say which arithmetic ends lower. It says
+    that the extra time bought nothing that one run can show.</p>
+</section>
+
+<section id="writes" aria-labelledby="writes-h">
+  <p class="num"></p>
+  <h2 id="writes-h">The model writes simple stories</h2>
+  <figure>
+    {{fig_samples}}
+    <figcaption>What the models of two cards wrote after the same opening (bold), always taking
+      the most likely next token. Shown are the first {{sample_shown}} of {{sample_tokens}} tokens.
+      The marked words are the same on both cards.</figcaption>
+  </figure>
+  <p>This is the model's own output, copied as written. No score is given to it here; the loss
+    is the measurement.</p>
+  <p>The two cards agree for {{sample_same}} tokens and then part ways. That was expected: a
+    difference in the last digits changes one choice, and every later word follows from a
+    different story. The second run on the A40 left the first after {{sample_same_again}}
+    tokens.</p>
+</section>
+
+<section id="expected" aria-labelledby="expected-h">
+  <p class="num"></p>
+  <h2 id="expected-h">What was expected, and what was not</h2>
+  <figure>
+    <div class="scroll">{{table_misses}}</div>
+    <figcaption>The {{n_misses}} ranges that did not hold. Each number is how many times as fast.</figcaption>
+    <details><summary>All {{ranges}} ranges</summary><div class="scroll">{{table_expected}}</div></details>
+  </figure>
+  <p>Before any run, the plan wrote down a range for every result. {{inside}} of {{ranges}}
+    held.</p>
+  <p>The {{n_misses}} that did not are all ratios of speed, and all came out larger than
+    expected. The largest miss is mixed precision: the 32-bit runs here used plain 32-bit
+    arithmetic, with the cards' faster and less exact 32-bit mode switched off. How much of the
+    gap that mode would close was not measured.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>One run of each kind, one seed.</b> The second A40 run is the only repeat. A
+      difference of a few percent in speed between two cards of one kind would not be seen.</li>
+    <li><b>One small model, one text.</b> What limits a model of {{weights_m}} million numbers
+      need not be what limits one a thousand times its size.</li>
+    <li><b>Settings that nobody tuned.</b> A better learning rate would reach every loss sooner
+      on every card.</li>
+    <li><b>The loss is about this text,</b> simple stories for small children. It says nothing
+      about other text.</li>
+    <li><b>No price in money.</b></li>
+  </ul>
+</section>
+
+<section id="asked" aria-labelledby="asked-h">
+  <p class="num"></p>
+  <h2 id="asked-h">Questions people ask</h2>
+  <dl class="asked">
+    <dt>Why is the first step so slow?</dt>
+    <dd>It waits for the compiling. The first step took {{first_step}} seconds on the {{cards}};
+      a usual step takes {{usual_step}} seconds.</dd>
+    <dt>Did the large card have enough to do?</dt>
+    <dd>Not quite. The model needed about {{memory_gb}} GB on every card, and the H200 has
+      {{h200_gb}} GB. The H200 was busy {{busy_h200}} % of the time, the A40 {{busy_a40}} %.</dd>
+    <dt>Did the model read all of the text?</dt>
+    <dd>No. The run read {{tokens_m}} of the {{file_tokens_m}} million tokens, {{pass_pct}} % of
+      one pass over {{stories_m}} million stories. It read no piece of text twice.</dd>
+  </dl>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_train/README.md">All records and the full tables</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_TRAIN.md">the plan, written before the runs</a></p>
+  <p>Next: <a href="tune.html">teaching a finished model something new</a> ·
+    <a href="index.html">serving a model on six cards</a></p>
+</footer>
+
+</body>
+</html>

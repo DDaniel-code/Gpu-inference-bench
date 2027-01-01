@@ -1716,8 +1716,22 @@ window.SITE_DATA = {
     "id": "train",
     "title": "Train from scratch",
     "plain": "A model learns language by reading a very large amount of text. The model's maker does this once; it is the most expensive step by far.",
-    "status": "planned",
-    "scope": "Train a small GPT from scratch and time it on each card."
+    "status": "measured",
+    "scope": "The same small GPT trained from random numbers on three cards: the time, the allocation used and the held-out loss. One card ran it a second time, and once with 32-bit arithmetic. One run each, one small model, one text.",
+    "facts": [
+     "The same run on the A40, A100 and H200: 23.3, 10.4 and 4.1 minutes of training",
+     "Held-out loss at the end: 1.415 to 1.417 on every card; 33 of 38 expectations held"
+    ],
+    "links": [
+     {
+      "text": "See the training",
+      "href": "train.html"
+     },
+     {
+      "text": "the records",
+      "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_train/README.md"
+     }
+    ]
    },
    {
     "id": "finetune",

@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from gpubench.gpus import GPUS  # noqa: E402
 from readme_tables import num as table_num, usd as table_usd  # noqa: E402  (one way of rounding for README and page)
+import build_train  # noqa: E402  (the training page's data: the map's first step quotes its figures)
 import build_tune  # noqa: E402  (the fine-tuning page's data: the map's second step quotes its counts)
 
 SUMMARY = ROOT / "results" / "summary"
@@ -183,6 +184,12 @@ def build() -> dict:
             st["counts"] = {"gpus": int(cells.gpu.nunique()), "models": int(cells.model.nunique()),
                             "engines": int(cells.engine.nunique()), "cells": int(len(cells)),
                             "cells_ok": int(len(ok))}
+        if st["id"] == "train" and st["status"] == "measured":
+            say = build_train.build()["say"]
+            st["facts"] = [f"The same run on the {say['cards']}: {say['minutes']} minutes of training",
+                           f"Held-out loss at the end: {say['loss_cards']} on every card; {say['inside']} of {say['ranges']} expectations held"]
+            st["links"] = [{"text": "See the training", "href": "train.html"},
+                           {"text": "the records", "href": "https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_train/README.md"}]
         if st["id"] == "finetune" and st["status"] == "measured":
             tune = build_tune.build()
             st["facts"] = [f"{len(tune['cards'])} GPUs, {len(tune['methods'])} ways of training",

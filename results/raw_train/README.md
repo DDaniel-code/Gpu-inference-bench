@@ -6,7 +6,8 @@ on every card. The plan, and what was expected beforehand: [docs/PLAN_TRAIN.md](
 
 **All four parts of the plan are measured: one run each on an A40, an A100 and an H200, a second
 run on an A40, and the same run with 32-bit arithmetic on an A40 (2026-12-28 to 2027-01-01, UTC).**
-Each is one run.
+Each is one run. Explained as a page, built from these records:
+[Training a small model from scratch](https://ddaniel-code.github.io/Gpu-inference-bench/train.html).
 
 | Directory | Part of the plan | What |
 |---|---|---|

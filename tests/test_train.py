@@ -93,9 +93,8 @@ def test_nothing_is_claimed_before_it_has_run():
     row = next(line for line in (ROOT / "docs" / "ROADMAP.md").read_text().splitlines() if line.startswith("| B5 |"))
     assert "PLAN_TRAIN.md" in row and "results/raw_train/README.md" in row
     road = yaml.safe_load((ROOT / "configs" / "roadmap.yaml").read_text())
-    assert next(s for s in road["stages"] if s["id"] == "train")["status"] == "planned"
+    assert next(s for s in road["stages"] if s["id"] == "train")["status"] == "measured"      # with its page: tests/test_train_page.py
     readme = (ROOT / "docs" / "REPORT.md").read_text()
-    assert not (ROOT / "docs" / "train.html").exists()
     # the roadmap, the plan and the records page name the same jobs as the records hold, and no more
     from gpubench import train_report
     raw = ROOT / "results" / "raw_train"
@@ -103,7 +102,7 @@ def test_nothing_is_claimed_before_it_has_run():
     assert rep == json.loads((raw / "report.json").read_text()) and (raw / "report.md").read_text() == train_report.markdown(rep)
     records = (raw / "README.md").read_text()
     assert rep["jobs"] == ["a40", "a100", "h200", "a40-again", "a40-32bit"] and rep["not_measured"] == []
-    assert "measured in all four parts, each in one run" in row and "no page yet" in row
+    assert "measured in all four parts, each in one run" in row and "train.html" in row
     assert "**All four parts are\nmeasured, each in one run" in DOC
     assert "**All four parts of the plan are measured" in records and "Each is one run." in records
     assert "is measured in all four of its parts, each in one run" in readme

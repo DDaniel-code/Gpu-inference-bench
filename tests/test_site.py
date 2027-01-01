@@ -54,7 +54,16 @@ def test_only_rented_cards_have_a_cost(published):
 
 def test_a_step_is_measured_only_with_results(published):
     measured = [s["id"] for s in published["roadmap"]["stages"] if s["status"] == "measured"]
-    assert measured == ["finetune", "compress", "serve"], "a newly measured step needs its results and its own check here"
+    assert measured == ["train", "finetune", "compress", "serve"], "a newly measured step needs its results and its own check here"
+    # train: the map quotes the minutes and the loss that the runs themselves wrote down, and every run finished
+    first = next(s for s in published["roadmap"]["stages"] if s["id"] == "train")
+    runs = {c: json.loads((ROOT / "results" / "raw_train" / c / "main" / "summary.json").read_text()) for c in ("a40", "a100", "h200")}
+    assert all(r["status"] == "ok" and (ROOT / "results" / "raw_train" / c / "main" / "DONE").read_text().strip() == "ok" for c, r in runs.items())
+    assert first["facts"][0] == "The same run on the A40, A100 and H200: " + ", ".join(f"{runs[c]['train_s'] / 60:.1f}" for c in ("a40", "a100")) + f" and {runs['h200']['train_s'] / 60:.1f} minutes of training"
+    losses = [r["final"]["loss"] for r in runs.values()]
+    report = json.loads((ROOT / "results" / "raw_train" / "report.json").read_text())
+    assert first["facts"][1] == f"Held-out loss at the end: {min(losses):.3f} to {max(losses):.3f} on every card; {report['inside']} of {report['ranges']} expectations held"
+    assert first["links"][0]["href"] == "train.html" and (ROOT / "docs" / "train.html").exists() and first["links"][1]["href"].endswith("results/raw_train/README.md")
     # compress: the map's lines come from the reports of complete runs
     squeeze = next(s for s in published["roadmap"]["stages"] if s["id"] == "compress")
     reports = sorted((ROOT / "results" / "raw_compress").glob("*/report.json"))
