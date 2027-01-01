@@ -5,6 +5,7 @@
   {"job": "h200", "part": "B", "partition": "gpuH200x8-interactive", "started_utc": "2026-12-28T14:51:17Z", "elapsed_s": 395, "su_per_hour": 6.0, "state": "COMPLETED"},
   {"job": "a100", "part": "A", "partition": "gpuA100x4", "started_utc": "2026-12-29T08:20:43Z", "elapsed_s": 910, "su_per_hour": 1.0, "state": "COMPLETED"},
   {"job": "a40", "part": "A", "partition": "gpuA40x4", "started_utc": "2026-12-29T11:35:23Z", "elapsed_s": 1790, "su_per_hour": 0.5, "state": "COMPLETED"},
-  {"job": "a40-again", "part": "C", "partition": "gpuA40x4", "started_utc": "2026-12-29T16:06:45Z", "elapsed_s": 1554, "su_per_hour": 0.5, "state": "COMPLETED"}
+  {"job": "a40-again", "part": "C", "partition": "gpuA40x4", "started_utc": "2026-12-29T16:06:45Z", "elapsed_s": 1554, "su_per_hour": 0.5, "state": "COMPLETED"},
+  {"job": "a40-32bit", "part": "D", "partition": "gpuA40x4", "started_utc": "2027-01-01T05:47:47Z", "elapsed_s": 5353, "su_per_hour": 0.5, "state": "COMPLETED"}
  ]
 }

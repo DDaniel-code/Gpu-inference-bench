@@ -3,23 +3,24 @@
   "a40",
   "a100",
   "h200",
-  "a40-again"
+  "a40-again",
+  "a40-32bit"
  ],
  "checks": [
   {
    "check": "first loss",
    "ok": true,
-   "detail": "a40 9.06123, a100 9.06123, h200 9.06124, a40-again 9.06123; expected 8.9 to 9.2"
+   "detail": "a40 9.06123, a100 9.06123, h200 9.06124, a40-again 9.06123, a40-32bit 9.06113; expected 8.9 to 9.2"
   },
   {
    "check": "held-out loss at step 1,000",
    "ok": true,
-   "detail": "a40 2.12803, a100 2.12698, h200 2.12399, a40-again 2.12086; has to be under 4.0"
+   "detail": "a40 2.12803, a100 2.12698, h200 2.12399, a40-again 2.12086, a40-32bit 2.12776; has to be under 4.0"
   },
   {
    "check": "every run ended by itself",
    "ok": true,
-   "detail": "a40 ok, a100 ok, h200 ok, a40-again ok"
+   "detail": "a40 ok, a100 ok, h200 ok, a40-again ok, a40-32bit ok"
   },
   {
    "check": "the token file is long enough",
@@ -29,17 +30,17 @@
   {
    "check": "the same token file in every job",
    "ok": true,
-   "detail": "1 checksum(s) in 4 jobs: c3e30cfd0f98"
+   "detail": "1 checksum(s) in 5 jobs: c3e30cfd0f98"
   },
   {
    "check": "the same first weights in every job",
    "ok": true,
-   "detail": "1 checksum(s) in 4 jobs and 18 timed pieces: d04e5ad21eee"
+   "detail": "1 checksum(s) in 5 jobs and 18 timed pieces: d04e5ad21eee"
   },
   {
    "check": "the same order of the text in every job",
    "ok": true,
-   "detail": "1 checksum(s) in 4 jobs: b372567d8770"
+   "detail": "1 checksum(s) in 5 jobs: b372567d8770"
   },
   {
    "check": "number of weights",
@@ -49,7 +50,7 @@
   {
    "check": "the card was busy during the main run (90 % or more)",
    "ok": true,
-   "detail": "a40 98.4 %, a100 96.6 %, h200 91.9 %, a40-again 98.4 %"
+   "detail": "a40 98.4 %, a100 96.6 %, h200 91.9 %, a40-again 98.4 %, a40-32bit 99.5 %"
   },
   {
    "check": "the timed piece with the main run's setting agrees with the main run (within 5 %)",
@@ -395,10 +396,19 @@
    "high": 0.02,
    "value": 0.00064,
    "inside": true
+  },
+  {
+   "id": "full_precision",
+   "what": "Part D: difference in that loss between 32-bit and mixed, A40",
+   "card": "a40",
+   "low": 0.0,
+   "high": 0.03,
+   "value": 0.00175,
+   "inside": true
   }
  ],
- "inside": 32,
- "ranges": 37,
+ "inside": 33,
+ "ranges": 38,
  "misses": [
   {
    "id": "against_smaller",
@@ -446,9 +456,7 @@
    "inside": false
   }
  ],
- "not_measured": [
-  "full_precision"
- ],
+ "not_measured": [],
  "levels": [
   {
    "level": 3.0,
@@ -483,6 +491,14 @@
     "train_s": 72.24,
     "job_s": 102.1,
     "su": 0.0142
+   },
+   "a40-32bit": {
+    "level": 3.0,
+    "step": 500,
+    "tokens": 16384000,
+    "train_s": 216.81,
+    "job_s": 252.9,
+    "su": 0.0351
    }
   },
   {
@@ -518,6 +534,14 @@
     "train_s": 100.53,
     "job_s": 132.0,
     "su": 0.0183
+   },
+   "a40-32bit": {
+    "level": 2.5,
+    "step": 750,
+    "tokens": 24576000,
+    "train_s": 320.77,
+    "job_s": 361.9,
+    "su": 0.0503
    }
   },
   {
@@ -553,6 +577,14 @@
     "train_s": 185.99,
     "job_s": 222.2,
     "su": 0.0309
+   },
+   "a40-32bit": {
+    "level": 2.0,
+    "step": 1500,
+    "tokens": 49152000,
+    "train_s": 635.45,
+    "job_s": 691.5,
+    "su": 0.096
    }
   },
   {
@@ -588,6 +620,14 @@
     "train_s": 387.73,
     "job_s": 435.3,
     "su": 0.0605
+   },
+   "a40-32bit": {
+    "level": 1.75,
+    "step": 3250,
+    "tokens": 106496000,
+    "train_s": 1366.12,
+    "job_s": 1456.8,
+    "su": 0.2023
    }
   },
   {
@@ -623,6 +663,14 @@
     "train_s": 1170.25,
     "job_s": 1261.8,
     "su": 0.1752
+   },
+   "a40-32bit": {
+    "level": 1.5,
+    "step": 10000,
+    "tokens": 327680000,
+    "train_s": 4190.55,
+    "job_s": 4415.4,
+    "su": 0.6133
    }
   }
  ],
@@ -818,6 +866,70 @@
    "tokens": 200,
    "same_from_start": 1,
    "same_in_place": 21
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 0,
+   "way": "greedy",
+   "tokens": 200,
+   "same_from_start": 5,
+   "same_in_place": 43
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 0,
+   "way": "temperature 0.8, seed 0",
+   "tokens": 200,
+   "same_from_start": 0,
+   "same_in_place": 12
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 1,
+   "way": "greedy",
+   "tokens": 200,
+   "same_from_start": 2,
+   "same_in_place": 8
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 1,
+   "way": "temperature 0.8, seed 0",
+   "tokens": 200,
+   "same_from_start": 7,
+   "same_in_place": 16
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 2,
+   "way": "greedy",
+   "tokens": 200,
+   "same_from_start": 5,
+   "same_in_place": 7
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 2,
+   "way": "temperature 0.8, seed 0",
+   "tokens": 200,
+   "same_from_start": 1,
+   "same_in_place": 6
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 3,
+   "way": "greedy",
+   "tokens": 200,
+   "same_from_start": 0,
+   "same_in_place": 5
+  },
+  {
+   "job": "a40-32bit",
+   "opening": 3,
+   "way": "temperature 0.8, seed 0",
+   "tokens": 200,
+   "same_from_start": 1,
+   "same_in_place": 4
   }
  ],
  "runs": {
@@ -939,6 +1051,36 @@
     "eval_s": 28.88
    },
    "eval_s": 76.03,
+   "partition": "gpuA40x4"
+  },
+  "a40-32bit": {
+   "status": "ok",
+   "precision": "32-bit",
+   "steps": 12000,
+   "tokens": 393216000,
+   "train_s": 5026.55,
+   "stage_s": 5315.37,
+   "job_s": 5339.2,
+   "su": 0.7415,
+   "tok_s": 78228,
+   "tok_s_median_step": 78138,
+   "first_step_s": 14.1447,
+   "compile_s": 13.73,
+   "step_s_median": 0.41936,
+   "gpu_util_mean": 99.5,
+   "power_mean_w": 298.1,
+   "vram_peak_mib": 13933.0,
+   "torch_peak_allocated_mib": 12648,
+   "first_loss": 9.06113,
+   "final": {
+    "loss": 1.41401,
+    "loss_32bit": 1.41401,
+    "held_out_tokens": 4610048,
+    "characters_per_token": 4.1407,
+    "loss_per_character": 0.34149,
+    "eval_s": 43.19
+   },
+   "eval_s": 235.82,
    "partition": "gpuA40x4"
   }
  },

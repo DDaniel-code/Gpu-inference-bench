@@ -102,12 +102,12 @@ def test_nothing_is_claimed_before_it_has_run():
     rep = train_report.report(raw, PLAN)
     assert rep == json.loads((raw / "report.json").read_text()) and (raw / "report.md").read_text() == train_report.markdown(rep)
     records = (raw / "README.md").read_text()
-    if rep["jobs"] == ["a40", "a100", "h200", "a40-again"]:                            # part D is not in: nobody says it is
-        assert "measured in three of four parts, one run per card" in row and "(part D) is submitted and has not run" in row
-        assert "**Parts A, B and C are\nmeasured, one run per card and a second run on the A40" in DOC and "has not run" in DOC
-        assert "**Parts A, B and C of the plan are measured" in records and "has not run; nothing below is about it" in records
-        assert "is measured in three of its four parts, one run per card" in readme and "the run with 32-bit arithmetic has not run" in readme
-        assert not (raw / "a40-32bit").exists() and "full_precision" in rep["not_measured"]
+    assert rep["jobs"] == ["a40", "a100", "h200", "a40-again", "a40-32bit"] and rep["not_measured"] == []
+    assert "measured in all four parts, each in one run" in row and "no page yet" in row
+    assert "**All four parts are\nmeasured, each in one run" in DOC
+    assert "**All four parts of the plan are measured" in records and "Each is one run." in records
+    assert "is measured in all four of its parts, each in one run" in readme
+    assert rep["runs"]["a40-32bit"]["precision"] == "32-bit" and not rep["cells"].get("a40-32bit")   # part D is the main run only
     assert f"{rep['inside']} of {rep['ranges']} ranges" in records and all(f"`{j}/`" in records for j in rep["jobs"])
     for miss in rep["misses"]:
         assert f"| {miss['what']} | {miss['card']} | {miss['low']:g} to {miss['high']:g} | {train_report.num(miss['value'])} | **outside** |" in records

@@ -6,11 +6,11 @@ does the loss fall, and do the cards end at the same model?
 
 Status: all four parts were approved on 2026-12-27, with the proposed ceiling of 15 SU, the H200
 job in the dearer of its two partitions and TinyStories as the text. The code is written and tested
-on a laptop with a toy-sized model (see "What was written after the approval"). **Parts A, B and C are
-measured, one run per card and a second run on the A40 (2026-12-28 and 2026-12-29, UTC).** The
-records, set against the expectations below, are in
-[results/raw_train/README.md](../results/raw_train/README.md). Part D was submitted on 2027-01-01,
-after the A40 job's timed piece put it at about an hour and a half, and has not run. The rest of this
+on a laptop with a toy-sized model (see "What was written after the approval"). **All four parts are
+measured, each in one run: one run per card, a second run on the A40, and the run with 32-bit
+arithmetic on the A40 (2026-12-28 to 2027-01-01, UTC).** The records, set against the expectations
+below, are in [results/raw_train/README.md](../results/raw_train/README.md). Part D was submitted
+after the A40 job's timed piece put it at about an hour and a half; it ran 89 minutes. The rest of this
 file is the plan as it was written before the approval, when nothing was downloaded and no part
 was approved; only this paragraph and the section named in it were changed afterwards.
 

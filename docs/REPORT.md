@@ -31,11 +31,11 @@ family from 0.5 to 14 billion parameters with 16-bit weights and from 7 to 32 bi
 weights on two cards, and 7, 14 and 32 billion with 16-bit weights on a third, larger card, in
 memory, speed and right answers ([table and records](../results/raw_size/README.md),
 [explained as a page](https://ddaniel-code.github.io/Gpu-inference-bench/size.html)). Training from scratch
-([plan](PLAN_TRAIN.md)) is measured in three of its four parts, one run per card: a GPT of
-30 million weights trained on the same text in the same order on three cards, and a second time on
-one of them, in time, allocation and held-out loss ([table and records](../results/raw_train/README.md));
-the run with 32-bit arithmetic has not run. Planned: reinforcement learning workloads, more than
-one GPU at a time.
+([plan](PLAN_TRAIN.md)) is measured in all four of its parts, each in one run: a GPT of
+30 million weights trained on the same text in the same order on three cards, a second time on
+one of them, and once with 32-bit arithmetic in place of mixed precision, in time, allocation and
+held-out loss ([table and records](../results/raw_train/README.md)). Planned: reinforcement
+learning workloads, more than one GPU at a time.
 
 The rest of this file is the technical report.
 
@@ -451,7 +451,7 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  model in 16, 8 and 4 bits; run once each on an A40 and an A100), size.py (compares sizes of one
                  model family, and works out which card holds which size; run once each on an A40, an A100 and an
                  H200), train.py, train_text.py and train_run.py (the train-from-scratch module: a small GPT,
-                 its text as tokens, and the training run with its records; run once each on an A40, an A100 and an H200 and a second time on the A40), train_report.py (its records against the plan's expectations)
+                 its text as tokens, and the training run with its records; run once each on an A40, an A100 and an H200, a second time on the A40 and once there with 32-bit arithmetic), train_report.py (its records against the plan's expectations)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
@@ -506,7 +506,7 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
-                 size module; PLAN_TRAIN.md, for training from scratch (three of four parts are measured)
+                 size module; PLAN_TRAIN.md, for training from scratch (all four parts are measured)
 ```
 
 ## Reproduce

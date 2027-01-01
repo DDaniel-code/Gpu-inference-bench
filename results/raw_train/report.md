@@ -1,24 +1,24 @@
-Jobs in these records: a40, a100, h200, a40-again.
+Jobs in these records: a40, a100, h200, a40-again, a40-32bit.
 
 ## Checked first
 
 | Check | | What the records say |
 |---|---|---|
-| first loss | ok | a40 9.06123, a100 9.06123, h200 9.06124, a40-again 9.06123; expected 8.9 to 9.2 |
-| held-out loss at step 1,000 | ok | a40 2.12803, a100 2.12698, h200 2.12399, a40-again 2.12086; has to be under 4.0 |
-| every run ended by itself | ok | a40 ok, a100 ok, h200 ok, a40-again ok |
+| first loss | ok | a40 9.06123, a100 9.06123, h200 9.06124, a40-again 9.06123, a40-32bit 9.06113; expected 8.9 to 9.2 |
+| held-out loss at step 1,000 | ok | a40 2.12803, a100 2.12698, h200 2.12399, a40-again 2.12086, a40-32bit 2.12776; has to be under 4.0 |
+| every run ended by itself | ok | a40 ok, a100 ok, h200 ok, a40-again ok, a40-32bit ok |
 | the token file is long enough | ok | 458,303,660 tokens; the run reads 393,216,001 |
-| the same token file in every job | ok | 1 checksum(s) in 4 jobs: c3e30cfd0f98 |
-| the same first weights in every job | ok | 1 checksum(s) in 4 jobs and 18 timed pieces: d04e5ad21eee |
-| the same order of the text in every job | ok | 1 checksum(s) in 4 jobs: b372567d8770 |
+| the same token file in every job | ok | 1 checksum(s) in 5 jobs: c3e30cfd0f98 |
+| the same first weights in every job | ok | 1 checksum(s) in 5 jobs and 18 timed pieces: d04e5ad21eee |
+| the same order of the text in every job | ok | 1 checksum(s) in 5 jobs: b372567d8770 |
 | number of weights | ok | 29,676,544; the plan counts 29,676,544 |
-| the card was busy during the main run (90 % or more) | ok | a40 98.4 %, a100 96.6 %, h200 91.9 %, a40-again 98.4 % |
+| the card was busy during the main run (90 % or more) | ok | a40 98.4 %, a100 96.6 %, h200 91.9 %, a40-again 98.4 %, a40-32bit 99.5 % |
 | the timed piece with the main run's setting agrees with the main run (within 5 %) | ok | a40 1.015 times the main run's usual step, a100 1.001 times the main run's usual step, h200 1.002 times the main run's usual step |
 | the samples are read by a person |  | not something a program can check |
 
 ## Against the expectations
 
-32 of 37 ranges hold. Not measured yet: full_precision.
+33 of 38 ranges hold.
 
 | | Card | Expected | Measured | |
 |---|---|---|---|---|
@@ -59,6 +59,7 @@ Jobs in these records: a40, a100, h200, a40-again.
 | Lowest of the five loss levels that is reached | h200 | 1.5 to 2 | 1.5 | inside |
 | Largest difference in that loss between two cards | all | 0 to 0.03 | 0.00169 | inside |
 | Part C: difference in that loss between two runs on the A40 | a40 | 0 to 0.02 | 0.00064 | inside |
+| Part D: difference in that loss between 32-bit and mixed, A40 | a40 | 0 to 0.03 | 0.00175 | inside |
 
 ## The runs
 
@@ -68,18 +69,19 @@ Jobs in these records: a40, a100, h200, a40-again.
 | a100 | ok | mixed | 12,000 | 10.4 | 11.9 | 632,636 | 650,288 | 16.4578 | 96.6 | 10543 | 1.41694 | 1.41673 | 0.3422 |
 | h200 | ok | mixed | 12,000 | 4.1 | 5.0 | 1,579,410 | 1,659,139 | 11.5901 | 91.9 | 10893 | 1.41525 | 1.41503 | 0.34179 |
 | a40-again | ok | mixed | 12,000 | 23.4 | 25.7 | 280,347 | 282,678 | 16.0134 | 98.4 | 10333 | 1.41533 | 1.41513 | 0.34181 |
+| a40-32bit | ok | 32-bit | 12,000 | 83.8 | 89.0 | 78,228 | 78,138 | 14.1447 | 99.5 | 13933 | 1.41401 | 1.41401 | 0.34149 |
 
 ## When each level of held-out loss was first reached
 
 Step of the evaluation, and the minutes of training up to it. An evaluation comes every few hundred steps, so the time cannot be read more finely than that.
 
-| Level | a40 | a100 | h200 | a40-again |
-|---|---|---|---|---|
-| 3 | step 500, 1.2 min | step 500, 0.7 min | step 500, 0.4 min | step 500, 1.2 min |
-| 2.5 | step 750, 1.7 min | step 750, 0.9 min | step 750, 0.4 min | step 750, 1.7 min |
-| 2 | step 1,500, 3.1 min | step 1,500, 1.5 min | step 1,500, 0.7 min | step 1,500, 3.1 min |
-| 1.75 | step 3,250, 6.5 min | step 3,250, 3.0 min | step 3,250, 1.3 min | step 3,250, 6.5 min |
-| 1.5 | step 10,000, 19.5 min | step 10,250, 8.9 min | step 10,000, 3.5 min | step 10,000, 19.5 min |
+| Level | a40 | a100 | h200 | a40-again | a40-32bit |
+|---|---|---|---|---|---|
+| 3 | step 500, 1.2 min | step 500, 0.7 min | step 500, 0.4 min | step 500, 1.2 min | step 500, 3.6 min |
+| 2.5 | step 750, 1.7 min | step 750, 0.9 min | step 750, 0.4 min | step 750, 1.7 min | step 750, 5.3 min |
+| 2 | step 1,500, 3.1 min | step 1,500, 1.5 min | step 1,500, 0.7 min | step 1,500, 3.1 min | step 1,500, 10.6 min |
+| 1.75 | step 3,250, 6.5 min | step 3,250, 3.0 min | step 3,250, 1.3 min | step 3,250, 6.5 min | step 3,250, 22.8 min |
+| 1.5 | step 10,000, 19.5 min | step 10,250, 8.9 min | step 10,000, 3.5 min | step 10,000, 19.5 min | step 10,000, 69.8 min |
 
 ## Written samples against those of the A40 run
 
@@ -109,6 +111,14 @@ Step of the evaluation, and the minutes of training up to it. An evaluation come
 | a40-again | 3 | temperature 0.8, seed 0 | 0 of 200 | 1 of 200 |
 | a40-again | 4 | greedy | 4 of 200 | 9 of 200 |
 | a40-again | 4 | temperature 0.8, seed 0 | 1 of 200 | 21 of 200 |
+| a40-32bit | 1 | greedy | 5 of 200 | 43 of 200 |
+| a40-32bit | 1 | temperature 0.8, seed 0 | 0 of 200 | 12 of 200 |
+| a40-32bit | 2 | greedy | 2 of 200 | 8 of 200 |
+| a40-32bit | 2 | temperature 0.8, seed 0 | 7 of 200 | 16 of 200 |
+| a40-32bit | 3 | greedy | 5 of 200 | 7 of 200 |
+| a40-32bit | 3 | temperature 0.8, seed 0 | 1 of 200 | 6 of 200 |
+| a40-32bit | 4 | greedy | 0 of 200 | 5 of 200 |
+| a40-32bit | 4 | temperature 0.8, seed 0 | 1 of 200 | 4 of 200 |
 
 ## The timed pieces
 
