@@ -98,7 +98,9 @@ figcaption::before { counter-increment: figure; content: "Fig. " counter(figure)
 .switch .view { display: none; }
 .switch input:nth-of-type(1):checked ~ .views .view:nth-child(1),
 .switch input:nth-of-type(2):checked ~ .views .view:nth-child(2),
-.switch input:nth-of-type(3):checked ~ .views .view:nth-child(3) { display: block; }
+.switch input:nth-of-type(3):checked ~ .views .view:nth-child(3),
+.switch input:nth-of-type(4):checked ~ .views .view:nth-child(4),
+.switch input:nth-of-type(5):checked ~ .views .view:nth-child(5) { display: block; }
 .views { margin-top: 14px; }
 .legend { display: flex; gap: 18px; margin-top: 14px; font-size: 14px; color: var(--ink2); }
 .key { display: inline-flex; align-items: center; gap: 7px; }
@@ -144,6 +146,26 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; font-f
 .bars.stacked .bar-name { grid-column: 1 / -1; font-weight: 400; color: var(--ink2); }
 .bars.stacked .bar-val { min-width: 11.5em; }
 
+/* bars that share their columns, so that every track in one figure has the same length */
+.bars.even { display: grid; grid-template-columns: max-content 1fr max-content; gap: 14px 10px; align-items: center; font-size: 15px; }
+.bars.even .bar-row { display: contents; }
+.bars.even .bars-title { grid-column: 1 / -1; margin: 0 0 -4px; }
+.bars.even .bar-val { min-width: 0; }
+.bars.even.stacked { grid-template-columns: 1fr max-content; gap: 3px 12px; }
+.bars.even.stacked .bar-name { grid-column: 1 / -1; border-top: 1px solid var(--grid); padding-top: 9px; margin-top: 8px; }
+
+/* bars in parts: a 2px gap of the page between the parts */
+.bar-track.stack { display: flex; gap: 2px; }
+.seg { display: block; height: 100%; min-width: 2px; background: var(--mark); }
+.seg.look { background: var(--accent); }
+.seg.light { background: transparent; border: 1px solid var(--mark); box-sizing: border-box; }
+.seg:last-child { border-radius: 0 4px 4px 0; }
+.bar-track.none { border-top: 1px dashed var(--soft); height: 0; }
+.box { display: inline-block; width: 12px; height: 12px; background: var(--mark); }
+.box.look { background: var(--accent); }
+.box.light { background: transparent; border: 1px solid var(--mark); box-sizing: border-box; }
+.legend { flex-wrap: wrap; row-gap: 4px; }
+
 .sample { border-top: 1px solid var(--grid); padding: 14px 0 6px; }
 .written { font: 18px/1.55 var(--serif); white-space: pre-line; margin: 0 0 10px; color: var(--ink2); }
 .written .same { background: var(--wash); }
@@ -159,6 +181,12 @@ th:first-child, td:first-child { text-align: left; }
 th:not(:first-child), td:not(:first-child) { white-space: nowrap; }
 th { border-bottom-color: var(--rule); font-weight: 400; }
 td b { color: var(--accent-ink); }
+table.loose th, table.loose td { white-space: normal; }
+table.loose td:first-child { min-width: 8.5em; }
+table.wide { min-width: 820px; }
+table.wide td { white-space: nowrap; }
+table.t2 :is(th, td):nth-child(2), table.t3 :is(th, td):nth-child(-n+3), table.t4 :is(th, td) { text-align: left; }
+.trial { font-size: 15px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin: 0 0 28px; }
 
 footer.end { border-top: 1px solid var(--rule); margin-top: 20px; padding-top: 22px; padding-bottom: 64px; font-size: 16px; color: var(--muted); }
 footer.end p { margin: 0 0 8px; }

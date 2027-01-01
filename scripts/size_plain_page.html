@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>A smaller or a larger model (trial layout) | gpu-inference-bench</title>
+<meta name="description" content="One family of language models in five sizes on three GPUs: what a step up in size costs in memory and speed, and what it gains in right answers. A trial of a plainer layout.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="trial">Trial layout of the same results. <a href="size.html">The current page.</a></p>
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / choosing a model: how large?</p>
+  <h1>A smaller or a larger model</h1>
+  <p class="sub">One family of language models, {{n_sizes}} sizes, {{n_cards}} graphics cards: what a step up costs, and what it gains.</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>A model about twice as large took about twice the memory and wrote about half as fast. What
+    it gained in right answers depended on the step: a lot between the small sizes, nothing that
+    {{questions}} questions could show from {{base}} to {{mid}} on any card, and a gain again from
+    {{mid}} to {{big}}. The {{big}} model fits only on the {{big_card}}, unless its numbers are
+    stored with 4 bits in place of 16. One family of models, one run on each card.</p>
+</aside>
+
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md">the records of the runs</a>.
+  Every speed is measured against the {{base}} model of the same job, on the same card.</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Parameter</dt>
+    <dd>One of the numbers a model is made of. All of them are read for every word it writes.</dd>
+    <dt>B</dt>
+    <dd>A billion parameters: the size of a model. The sizes here are {{tiny}}, {{next}}, {{base}}, {{mid}} and {{big}}.</dd>
+    <dt>Bits</dt>
+    <dd>How exactly one parameter is stored. 16 bits is the usual way; 4 bits is a smaller, less exact copy.</dd>
+    <dt>Memory</dt>
+    <dd>The card's own. The whole model has to sit in it; what is left is room for conversations.</dd>
+    <dt>Long conversation</dt>
+    <dd>A text with its answer, {{long_tokens}} tokens (pieces of words). How many fit at once is how this page counts room.</dd>
+    <dt>Right answers</dt>
+    <dd>Every size got the same {{questions}} multiple-choice questions. An answer is one letter.</dd>
+  </dl>
+  <details><summary>The three comparisons, and what ran where</summary>
+    <p class="note">The sizes did not all run in one place. Numbers from different comparisons are set side by
+      side only where the page says so. The models are {{family}}, each fixed to one revision, all
+      served by the same program ({{engine}}) with the same settings, one size after the other in
+      one job on each card, on {{days}} (UTC). Not run on the {{big_card}}: {{not_run}}.</p>
+    <div class="scroll">{{table_parts}}</div>
+  </details>
+</section>
+
+<section id="cost" aria-labelledby="cost-h">
+  <p class="num"></p>
+  <h2 id="cost-h">Twice the size, twice the memory, half the speed</h2>
+  <figure>
+    {{fig_cost}}
+    <figcaption>What each size takes of the card's memory, and how fast it wrote with one short
+      question at a time, against the {{base}} model of the same job.</figcaption>
+    <details><summary>Every step up, as a table</summary>
+      <p class="note">Each line compares two sizes that ran in the same job, on the cards named. Speed is with short
+        questions, in the cases where the card was the limit for both sizes. Memory is in GB of a
+        billion bytes.</p>
+      <div class="scroll">{{table_ladder}}</div></details>
+    <details><summary>How speed was measured, and every speed</summary>
+      <p class="note">Speed is the number of tokens that all requests together receive in a second, with a fixed
+        number of requests kept open. A short question has about {{short_tokens}} tokens, a long text
+        about {{long_prompt_tokens}}, and every answer has {{output_tokens}}. Each case was timed {{repeats}}
+        times; the timed runs lay within {{spread}} % of each other everywhere. "Card full" marks the
+        cases where fewer than {{full_users}} long conversations fit at once ({{full_holds}}):
+        there the others wait their turn. Below {{busy_below}} % busy the card was waiting for
+        something else, and the speed says less about the size of the model: that happened with the
+        {{tiny}} model on the {{idle_card}}, with {{idle}}. The {{next}} model wrote
+        {{next_fast_a40}} times as fast as the {{base}} model on the A40 and {{next_fast_a100}} times on the
+        A100. The smaller sizes were measured with 16-bit weights only.</p>
+      <div class="scroll">{{table_speed}}</div></details>
+  </figure>
+  <p>With short questions the {{mid}} models wrote at {{half}} times the speed of the {{base}}
+    model of the same job, and the {{big}} models at {{quarter}} times, on every card and for
+    both ways of storing the weights.</p>
+  <p>Going down gains less than the size suggests: with about {{tiny_fewer}} times fewer
+    parameters, the {{tiny}} model wrote {{tiny_fast_a40}} times as fast on the A40 and
+    {{tiny_fast_a100}} times on the A100. A likely reason is work that every token costs outside
+    the card; the measurements fit that and do not test it.</p>
+</section>
+
+<section id="fit" aria-labelledby="fit-h">
+  <p class="num"></p>
+  <h2 id="fit-h">The largest size fits only on the largest card</h2>
+  <figure>
+    {{fig_memory}}
+    <figcaption>Each bar is one card's whole memory while a model is served. The number at the
+      right is how many long conversations fit at once.</figcaption>
+    <details><summary>How memory was measured, and every size and card</summary>
+      <p class="note">A long conversation here is {{long_tokens}} tokens: the long text of the speed measurement
+        with its answer. The room for conversations is what the server reports when it starts; the
+        server takes the same share of the card in every case, so a larger model does not fill the
+        card more, it leaves less room. A card's total is what its driver reports. Before the runs,
+        the plan worked out from the size of the files how many long conversations each size would
+        hold. That was right about which size fits where, and one too high for {{off_by_one}}.</p>
+      <div class="scroll">{{table_memory}}</div></details>
+  </figure>
+  <p>With 16-bit weights the {{mid}} model fits on the {{small_cards}}, but only just: it leaves
+    room for {{mid_long}} long conversations at once, where the {{base}} model has
+    {{base_long}}.</p>
+  <p>The {{big}} model with 16-bit weights fits only on the {{big_card}}, with room for
+    {{big_long}}. Stored with 4 bits it fits on the {{small_cards}} as well, with room for
+    {{big4_long}}.</p>
+  <p>A larger model leaves less room twice over: it takes more of the card, and every token of
+    a conversation takes more room in it.</p>
+</section>
+
+<section id="answers" aria-labelledby="answers-h">
+  <p class="num"></p>
+  <h2 id="answers-h">A step up does not always show in the answers</h2>
+  <figure>
+    {{fig_answers}}
+    <figcaption>Right answers of {{questions}}, and what the questions show for each step up.
+      The marked bar is a step where no difference was seen.</figcaption>
+    <details><summary>Every step on every card, and how a step is tested</summary>
+      <p class="note">Every size was asked all {{questions}} questions {{rounds}} times; the figure and the table use
+        the first round. Two sizes are compared question by question, with an exact sign test on
+        the questions that only one of them got right. A comparison with more steps tests each of
+        them more strictly, which is why the p to stay under differs. Gains are counted in right
+        answers in a hundred questions; the range is what the questions allow for the true gain,
+        and "a gain" means that the whole range lies above zero.</p>
+      <div class="scroll">{{table_steps}}</div></details>
+  </figure>
+  <p>Between the small sizes the difference is plain: the {{tiny}}, {{next}} and {{base}} models
+    answered {{right_small}} questions right on the A40.</p>
+  <p>From {{base}} to {{mid}} no difference was seen on any card: {{more_16}} more right answers
+    with 16-bit weights and {{more_4}} with 4-bit weights, where it would most likely have taken
+    a gain of {{would_show}} in a hundred to show. That does not mean there is none: up to
+    {{not_excluded}} in a hundred is not ruled out, and neither is no gain. The plan had expected
+    as much.</p>
+  <p>From {{mid}} to {{big}} a gain was seen each time, on the {{big_card}} only just: p =
+    {{b_p}}, where {{b_alpha}} was the mark to stay under.</p>
+</section>
+
+<section id="letter" aria-labelledby="letter-h">
+  <p class="num"></p>
+  <h2 id="letter-h">The smallest model often did not answer in the form asked</h2>
+  <figure>
+    {{fig_letter}}
+    <figcaption>All {{questions}} replies of the smallest model, and the questions the next size gained over it.</figcaption>
+  </figure>
+  <p>The question asks for one letter, and a reply may be {{reply_tokens}} tokens long. In
+    {{no_letter}} of its {{questions}} replies on the A40 and A100, about a quarter, the {{tiny}}
+    model began to explain instead and was cut off before any letter came. Those count as wrong,
+    as they would for every size; every other size gave a letter every time.</p>
+  <p>Of the {{letters}} replies that were a letter, {{letter_right}} were right. So the step from
+    {{tiny}} to {{next}} is partly a step in following an instruction, not only in knowing more:
+    {{gained_no_letter_a40}} of the {{gained_a40}} questions gained on the A40, and
+    {{gained_no_letter_a100}} of the {{gained_a100}} on the A100, are questions where {{tiny}}
+    gave no letter.</p>
+  <p>With a longer reply allowed, or another way of asking, its number would be different.</p>
+</section>
+
+<section id="across" aria-labelledby="across-h">
+  <p class="num"></p>
+  <h2 id="across-h">Fewer bits answered better than a smaller size: a pointer, not a result</h2>
+  <figure>
+    {{fig_across}}
+    <figcaption>Set side by side, though not measured together: right answers of {{questions}}.</figcaption>
+    <details><summary>The four comparisons, and the speeds</summary>
+      <p class="note">On the same card the {{big}} model with 4-bit weights wrote {{x_alone}} times as fast as the
+        {{mid}} model with 16-bit weights with one short question at a time, and {{x_crowd}} times
+        with {{x_crowd_users}} at once (A40 and A100). Speed and room belong to a card, so across
+        two cards only the answers are compared.</p>
+      <div class="scroll">{{table_across}}</div></details>
+  </figure>
+  <p>The plan did not make these comparisons, and none was made inside one job; the jobs ran
+    hours to days apart. They are here because the question is natural: when a model does not
+    fit, store it with fewer bits or take the next smaller size?</p>
+  <p>On the {{small_cards}} the {{big}} model with 4-bit weights answered {{x_right_b}}
+    questions right where the {{mid}} model with 16-bit weights answered {{x_right_a}} (p =
+    {{x_p}}), and it left more room: {{x_long}} long conversations.</p>
+  <p>Across two cards only the answers can be compared, and only for reference. The {{big}}
+    model with 16-bit weights on the {{big_card}} answered {{y_right_b}} right, the 4-bit one
+    {{y_right_a}}: no difference that {{questions}} questions show (p = {{y_p}}). Even answers
+    carry the card with them: the same model with the same weights gave a different letter to
+    {{noise}} of the {{questions}} questions on another card.</p>
+</section>
+
+<section id="expected" aria-labelledby="expected-h">
+  <p class="num"></p>
+  <h2 id="expected-h">Most of what was expected held</h2>
+  <figure>
+    <div class="scroll">{{table_misses}}</div>
+    <figcaption>The {{n_misses}} ranges that did not hold. All are above their range.</figcaption>
+    <details><summary>All {{ranges}} ranges</summary>
+      <p class="note">The ranges were written into the plan files ({{plans}}) before any job was submitted, and
+        the program that made the reports compared them with the results. The plans state the size
+        of the weights in GiB, so that line is in GiB here too. Speeds are multiples of the
+        {{base}} speed of the same job.</p>
+      <div class="scroll">{{table_expected}}</div></details>
+  </figure>
+  <p>A range was written down before the runs for every result that mattered, and {{held}} of
+    {{ranges}} held: among them the memory of every size, the half and the quarter of the speed,
+    and that {{questions}} questions would probably not tell {{base}} from {{mid}}.</p>
+  <p>The {{n_misses}} that did not are the same on both small cards: the {{tiny}} model was a
+    little faster than expected with one request at a time, and the {{next}} model answered more
+    questions right. Both were underestimated.</p>
+  <p>Not foreseen at all: that the {{tiny}} model would so often give no letter, and that the
+    {{base}} model would be slower on the largest card than in an earlier measurement.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>Each card was measured once.</b> Nothing here says how much the numbers move from one
+      run to the next.</li>
+    <li><b>One family of models, one serving program.</b> Another family can gain more or less
+      from the same step.</li>
+    <li><b>Only questions with a letter as the answer.</b> Written answers were not judged.</li>
+    <li><b>Small gains.</b> Whether {{mid}} answers better than {{base}} is open; more or harder
+      questions would be needed.</li>
+    <li><b>Two sizes are missing.</b> {{left_out}}: their maker publishes them under other
+      licences ({{left_out_licences}}) than the {{licence}} of the sizes here.</li>
+    <li><b>The largest card was slower than before.</b> The {{base}} model wrote {{h200_gap}} %
+      more slowly on the {{big_card}} than in this project's earlier measurement
+      ({{h200_earlier_day}}), in every case; its room and its right answers were the same. A new
+      driver ({{h200_driver}} now, {{h200_earlier_driver}} then) and other system software lie
+      between the runs, and the records do not say what the cause is. The comparisons here are
+      made inside one job and do not depend on it, but these speeds should not be mixed with the
+      earlier ones.</li>
+    <li><b>A full card is not the same measurement.</b> Where fewer than {{full_users}} long
+      conversations fit ({{full_cases}}), the case with {{full_users}} long texts at once
+      measures a card with a queue in front of it.</li>
+    <li><b>Waiting times and money.</b> How long somebody waits when requests arrive at random
+      was measured for the middle size only, on <a href="capacity.html">another page</a>. And
+      with no hourly price for the largest card, nothing here says what a larger model costs in
+      rent.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/raw_size/README.md">All records, with every result set against the plan</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/docs/PLAN_SIZE.md">the plan, written before the runs</a></p>
+  <p>The other way to make a model fit: <a href="compress.html">the same model with fewer bits</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
+</footer>
+
+</body>
+</html>
