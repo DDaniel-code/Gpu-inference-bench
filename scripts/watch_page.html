@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What it looks like when a GPU server stalls | gpu-inference-bench</title>
+<meta name="description" content="A real recording of an AI server that kept stopping while its GPU sat idle, and the rule that, replayed over the recording, raises the alarm two seconds in.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / keeping a server running</p>
+  <h1>What it looks like when a GPU server stalls</h1>
+  <p class="sub">A real recording of a server that kept stopping while its GPU sat idle, and a rule that, replayed over the recording, speaks up {{wait}} seconds into every stop.</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>A server can look healthy and still stop working for seconds at a time. Nothing crashes
+    and no error appears: people simply wait. In this <b>real recording</b> from this
+    project's measurements the GPU did nothing {{n}} times in {{minutes}} minutes while
+    requests were waiting, and {{idle}} of {{timed}} measured seconds were lost. A rule of one
+    sentence, checked every second, speaks up {{wait}} seconds into each stop. <b>The recording
+    is real; the alert is replayed over it afterwards.</b> At the time a person noticed, after
+    the job had ended. Why the server stalled is not established.</p>
+</aside>
+
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/tree/main/results/raw">the raw records of the runs</a> and from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/observability/rules.yaml">the file of rules</a>.</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Stall</dt>
+    <dd>A stretch of time in which the server does no work although requests are waiting.</dd>
+    <dt>GPU at work</dt>
+    <dd>How busy the card reports itself, in per cent of the time.</dd>
+    <dt>Requests open</dt>
+    <dd>Requests that were sent and are not yet fully answered.</dd>
+    <dt>Rule</dt>
+    <dd>A sentence, written down in advance, that says what "something is wrong" looks like, in a form a program can check every second.</dd>
+    <dt>Alert</dt>
+    <dd>What a rule raises when its sentence has been true for long enough.</dd>
+    <dt>Replay</dt>
+    <dd>Running the rules afterwards over a recording, as if it were happening now.</dd>
+  </dl>
+  <details><summary>The card, the model and the records</summary>
+    <p class="note">The server ran {{model}} on an {{card}} card. The recording that stalled is
+      <code>{{records}}</code> in the repository: it was set aside from the measurements and
+      kept. The rules are in <code>{{rules_file}}</code>.</p>
+  </details>
+</section>
+
+<section id="recording" aria-labelledby="recording-h">
+  <p class="num"></p>
+  <h2 id="recording-h">The GPU sat idle again and again while requests were waiting</h2>
+  <figure>
+    {{fig_recording}}
+    <figcaption>Real recordings of one stage of the benchmark: measured seconds with short
+      pauses in between, during which no requests are open. GPU at work is the utilisation the
+      card reports; requests open is counted from the load generator's records. The marks above
+      the upper drawing show where the rule would have fired: they were added afterwards and
+      are not part of the recording.</figcaption>
+    <details><summary>Every stall as a table</summary>
+      <div class="scroll">{{table_stalls}}</div></details>
+  </figure>
+  <p>{{n}} times in {{minutes}} minutes the GPU did nothing while requests were waiting. The
+    longest stop lasted {{longest}} seconds. In all, {{idle}} of {{timed}} measured seconds
+    were lost ({{share}} %).</p>
+  <p>Two things were recorded twice a second. Top: how busy the GPU was. Bottom: how many
+    requests were open, meaning sent and not yet fully answered. As long as requests are open
+    the GPU should be busy. Where it is not, the time is shaded. The second drawing shows the
+    longest stall alone: the GPU falls from full use to nothing and stays there for {{longest}}
+    seconds while {{long_open}} requests are open, and the mark shows where the rule would have
+    spoken up, {{wait}} seconds in.</p>
+  <p>The same server, model and test a day later: no stop at all. Repeats of the same test
+    agreed within {{spread}} %.</p>
+</section>
+
+<section id="rule" aria-labelledby="rule-h">
+  <p class="num"></p>
+  <h2 id="rule-h">One sentence that a program can check speaks up at every stall, and stays quiet where there is none</h2>
+  <figure>
+    {{fig_alerts}}
+    <figcaption>How often the rule speaks up when it is run over the recordings afterwards.
+      None of these alerts was raised at the time.</figcaption>
+  </figure>
+  <p>Nobody watches a chart all day. Instead the people who run a service write down, in
+    advance, what "something is wrong" looks like, and a program checks it every second. This
+    is one such rule: “{{rule}}”</p>
+  <p>Checked against the recording above, the rule speaks up {{n}} times, each time {{wait}}
+    seconds after a stall began: one alert for every stall, none missed. Over the same test a
+    day later it has nothing to report and stays quiet, and so it does over {{aws_timed}}
+    measured seconds on the rented cloud cards.</p>
+  <p>On the shared research cluster the same rule also finds {{cluster_alerts}} shorter stalls
+    (at most {{cluster_longest}} s) in {{cluster_timed}} measured seconds of the other
+    {{cluster_stages}} runs. Nobody had seen those before the rule was run over the old
+    records. They are real, not false alarms: each one made a test slower.</p>
+</section>
+
+<section id="rules" aria-labelledby="rules-h">
+  <p class="num"></p>
+  <h2 id="rules-h">Every rule names one way a server can fail its users</h2>
+  <figure>
+    {{fig_rules}}
+    <figcaption>The {{n_rules}} rules of this project, by what happens when one of them
+      speaks up.</figcaption>
+    <details><summary>All {{n_rules}} rules, and where to look first</summary>
+      <div class="scroll">{{table_rules}}</div></details>
+  </figure>
+  <p>The rule above is one of {{n_rules}}. Each names one way a server can fail its users.
+    {{n_page}} call a person at once:</p>
+  <ul>{{page_rules}}</ul>
+  <p>The other {{n_warn}} only leave a note, because they are a warning sign and not yet a
+    failure: requests that queue without a break, answers that start late, memory that is
+    nearly full, storage that is slow, a card that runs hot. All of them are in the table under
+    the figure, each with the place to look first.</p>
+  <p>Every rule has written test cases: one where it must speak up and one where it must stay
+    quiet. What "working" is promised to mean is written down in the same file:</p>
+  <ul>{{objectives}}</ul>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What is not known, and what is not built yet</h2>
+  <ul>
+    <li><b>Why the server stalled is not established.</b> The recording shows that the GPU was
+      idle and that the time was lost in the program that hands work to it. It does not show
+      what held that program. The
+      <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">review</a>
+      lists the explanations, what speaks for and against each, and what would have to be
+      recorded to decide.</li>
+    <li><b>The rule on this page has not fired next to a live GPU server.</b> The rules were
+      written afterwards and checked against this recording and against a stand-in server.
+      They have since run next to a live server once, for seven minutes
+      (<a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md#a40-one-run-on-a-real-server">the records</a>):
+      the recorder worked and its counts matched the sender's, but the only rule that fired
+      was the one for a server that is down. A stall like the one shown here did not happen in
+      those minutes.</li>
+    <li><b>The alert here is replayed.</b> At the time, a person noticed the problem after the
+      job had ended, by seeing that one of three repeats of the same test had taken several
+      times as long as the other two.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">The review of the stalls</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/observability/rules.yaml">the rules</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/tree/main/results/raw">the raw records</a></p>
+  <p>The page after this one: <a href="drills.html">breaking a server on purpose</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
+</footer>
+
+</body>
+</html>

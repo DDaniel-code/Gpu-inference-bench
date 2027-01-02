@@ -1,110 +1,162 @@
 <!doctype html>
+<!-- Made by scripts/build_watch.py from scripts/watch_page.html, results/raw/ and observability/rules.yaml. Do not edit. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What it looks like when a GPU server stalls | gpu-inference-bench</title>
-<meta name="description" content="A real recording of an AI server that kept stopping while its GPU sat idle, and the rule that would have raised the alarm two seconds in.">
-<link rel="stylesheet" href="assets/site.css">
+<meta name="description" content="A real recording of an AI server that kept stopping while its GPU sat idle, and the rule that, replayed over the recording, raises the alarm two seconds in.">
+<link rel="stylesheet" href="assets/explain.css">
 </head>
 <body>
 
-<header class="page-head" data-chrome>
-  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · keeping a server running</p>
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / keeping a server running</p>
   <h1>What it looks like when a GPU server stalls</h1>
-  <p class="lede">A server can look healthy and still stop working for seconds at a time. Nothing
-    crashes and no error appears: people simply wait. This page replays a <b>real recording</b> of
-    that happening during this project's measurements, and shows the kind of <b>rule</b> that
-    notices it while it happens instead of the next day.</p>
-  <nav class="toc" aria-label="On this page">
-    <a href="#recording">The recording</a>
-    <a href="#rule">The rule</a>
-    <a href="#rules">All twelve rules</a>
-    <a href="#open">What is not known</a>
-  </nav>
+  <p class="sub">A real recording of a server that kept stopping while its GPU sat idle, and a rule that, replayed over the recording, speaks up 2.0 seconds into every stop.</p>
 </header>
 
 <main>
 
-<section id="recording" class="panel" aria-labelledby="recording-h">
-  <p class="step">1 · What happened</p>
-  <h2 id="recording-h">One server, recorded twice</h2>
-  <p class="finding" id="rec-finding"></p>
-  <p class="how">Two things were recorded twice a second. Top: how busy the GPU was. Bottom: how many
-    requests were open, meaning sent and not yet fully answered. As long as requests are open the GPU
-    should be busy. Where it is not, the time is shaded.</p>
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>A server can look healthy and still stop working for seconds at a time. Nothing crashes
+    and no error appears: people simply wait. In this <b>real recording</b> from this
+    project's measurements the GPU did nothing 12 times in 6 minutes while
+    requests were waiting, and 76 of 307 measured seconds were lost. A rule of one
+    sentence, checked every second, speaks up 2.0 seconds into each stop. <b>The recording
+    is real; the alert is replayed over it afterwards.</b> At the time a person noticed, after
+    the job had ended. Why the server stalled is not established.</p>
+</aside>
 
-  <div class="controls">
-    <div class="seg" role="group" aria-label="Which recording" id="rec-run"></div>
-    <div class="seg" role="group" aria-label="Which part of the recording" id="rec-zoom"></div>
-  </div>
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/tree/main/results/raw">the raw records of the runs</a> and from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/observability/rules.yaml">the file of rules</a>.</p>
 
-  <div class="legend" id="rec-legend"></div>
-  <div class="watch-chart" id="rec-chart" tabindex="0" role="img"></div>
-
-  <p class="caption" id="rec-caption"></p>
-  <details class="table-view">
-    <summary>Show every stall as a table</summary>
-    <div class="table-wrap"><table id="rec-table"></table></div>
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Stall</dt>
+    <dd>A stretch of time in which the server does no work although requests are waiting.</dd>
+    <dt>GPU at work</dt>
+    <dd>How busy the card reports itself, in per cent of the time.</dd>
+    <dt>Requests open</dt>
+    <dd>Requests that were sent and are not yet fully answered.</dd>
+    <dt>Rule</dt>
+    <dd>A sentence, written down in advance, that says what "something is wrong" looks like, in a form a program can check every second.</dd>
+    <dt>Alert</dt>
+    <dd>What a rule raises when its sentence has been true for long enough.</dd>
+    <dt>Replay</dt>
+    <dd>Running the rules afterwards over a recording, as if it were happening now.</dd>
+  </dl>
+  <details><summary>The card, the model and the records</summary>
+    <p class="note">The server ran Hermes 3 (8B) on an H200 card. The recording that stalled is
+      <code>results/raw/_disturbed/h200/hermes3-llama3.1-8b__vllm</code> in the repository: it was set aside from the measurements and
+      kept. The rules are in <code>observability/rules.yaml</code>.</p>
   </details>
 </section>
 
-<section id="rule" class="panel" aria-labelledby="rule-h">
-  <p class="step">2 · Noticing it</p>
-  <h2 id="rule-h">One sentence that a computer can check</h2>
-  <p class="finding" id="rule-finding"></p>
-  <p class="how">Nobody watches a chart all day. Instead the people who run a service write down, in
-    advance, what "something is wrong" looks like, and a program checks it every second. This is one
-    such rule, run over the recording above.</p>
-  <div class="tiles" id="rule-tiles"></div>
-  <p class="caption" id="rule-caption"></p>
+<section id="recording" aria-labelledby="recording-h">
+  <p class="num"></p>
+  <h2 id="recording-h">The GPU sat idle again and again while requests were waiting</h2>
+  <figure>
+    <div class="switch" role="group" aria-label="Which recording, and how much of it"><input type="radio" name="recording" id="recording-0" checked><label for="recording-0">the run that stalled</label><input type="radio" name="recording" id="recording-1"><label for="recording-1">its longest stall</label><input type="radio" name="recording" id="recording-2"><label for="recording-2">the same test a day later</label><div class="legend"><span class="key"><i class="swatch"></i>what was recorded, twice a second</span><span class="key"><i class="box wash"></i>GPU idle while requests were open</span><span class="key"><i class="flag"></i>moment the rule would have fired</span></div><div class="views"><div class="view"><div class="rec" role="img" aria-label="GPU utilisation and open requests from 0:00 to 6:17 of the run that stalled. 12 spans in which the GPU was idle while requests were open; they are in the table below."><p class="bars-title">GPU at work</p><div class="rec-plot"><i class="flag" style="left:14.45%"></i><i class="flag" style="left:16.04%"></i><i class="flag" style="left:20.29%"></i><i class="flag" style="left:23.87%"></i><i class="flag" style="left:36.99%"></i><i class="flag" style="left:42.56%"></i><i class="flag" style="left:54.23%"></i><i class="flag" style="left:64.17%"></i><i class="flag" style="left:70.14%"></i><i class="flag" style="left:71.60%"></i><i class="flag" style="left:81.81%"></i><i class="flag" style="left:90.19%"></i><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><rect class="band" x="139.2" y="0" width="10.6" height="100"><title>Stall 1, 0:52 into the run: the GPU idle for 4.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="155.1" y="0" width="13.3" height="100"><title>Stall 2, 0:58 into the run: the GPU idle for 5.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="197.6" y="0" width="13.3" height="100"><title>Stall 3, 1:14 into the run: the GPU idle for 5.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="233.4" y="0" width="31.8" height="100"><title>Stall 4, 1:28 into the run: the GPU idle for 12.0 s with 4 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="364.6" y="0" width="38.5" height="100"><title>Stall 5, 2:17 into the run: the GPU idle for 14.5 s with 16 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="420.3" y="0" width="8.0" height="100"><title>Stall 6, 2:38 into the run: the GPU idle for 3.0 s with 32 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="537.0" y="0" width="29.2" height="100"><title>Stall 7, 3:22 into the run: the GPU idle for 11.0 s with 64 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="636.4" y="0" width="8.0" height="100"><title>Stall 8, 4:00 into the run: the GPU idle for 3.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="696.1" y="0" width="6.6" height="100"><title>Stall 9, 4:22 into the run: the GPU idle for 2.5 s with 4 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="710.7" y="0" width="6.6" height="100"><title>Stall 10, 4:28 into the run: the GPU idle for 2.5 s with 4 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="812.8" y="0" width="10.6" height="100"><title>Stall 11, 5:06 into the run: the GPU idle for 4.0 s with 16 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="896.6" y="0" width="25.2" height="100"><title>Stall 12, 5:38 into the run: the GPU idle for 9.5 s with 32 requests open; the rule would have fired after 2.0 s</title></rect><line class="axis" x1="0" x2="1000" y1="100.0" y2="100.0"/><line class="grid" x1="0" x2="1000" y1="50.0" y2="50.0"/><line class="grid" x1="0" x2="1000" y1="0.0" y2="0.0"/><path class="ln" d="M0.0 4.0H1.3V0.0H2.7V100.0H5.3V0.0H8.0V4.0H9.3V0.0H17.2V100.0H23.9V0.0H41.1V100.0H43.8V0.0H47.7V4.0H49.1V0.0H50.4V100.0H53.0V0.0H61.0V1.0H62.3V0.0H66.3V3.0H67.6V0.0H70.3V3.0H71.6V0.0H75.6V3.0H76.9V0.0H78.2V100.0H79.6V0.0H80.9V66.0H82.2V0.0H107.4V13.0H108.7V100.0H110.1V0.0H115.4V3.0H116.7V0.0H129.9V32.0H131.3V0.0H136.6V18.0H137.9V0.0H139.2V100.0H149.8V0.0H155.1V100.0H168.4V0.0H169.7V8.0H171.0V0.0H173.7V6.0H175.0V0.0H187.0V5.0H188.3V0.0H190.9V6.0H192.3V0.0H197.6V100.0H210.8V0.0H213.5V5.0H214.8V0.0H217.4V7.0H218.8V0.0H233.4V100.0H265.2V0.0H269.2V3.0H270.5V0.0H283.7V100.0H339.4V11.0H340.8V0.0H351.4V22.0H352.7V0.0H364.6V100.0H403.1V0.0H420.3V100.0H428.3V0.0H461.4V100.0H502.5V0.0H537.0V100.0H566.2V0.0H591.4V100.0H595.3V0.0H605.9V55.0H607.3V100.0H608.6V0.0H619.2V100.0H623.2V0.0H631.1V6.0H632.5V0.0H636.4V100.0H644.4V0.0H645.7V13.0H647.0V0.0H651.0V100.0H652.3V0.0H656.3V1.0H657.7V0.0H663.0V2.0H664.3V0.0H666.9V12.0H668.3V0.0H669.6V14.0H670.9V0.0H672.2V100.0H673.6V0.0H677.5V5.0H678.9V0.0H680.2V100.0H684.2V0.0H685.5V12.0H686.8V0.0H696.1V100.0H702.7V76.0H704.1V0.0H710.7V100.0H717.3V0.0H739.9V100.0H741.2V0.0H755.8V76.0H757.1V0.0H765.0V22.0H766.4V0.0H812.8V100.0H823.4V0.0H848.6V100.0H858.1V0.0H859.5V70.0H860.8V69.0H862.1V0.0H874.0V40.0H875.4V0.0H896.6V100.0H921.8V0.0H937.7V19.0H939.0V0.0H947.0V100.0H950.9V51.0H952.3V0.0H985.4V90.0H986.7V100.0H990.7V0.0H1000.0"/></svg><span class="rec-y" style="top:100.0%">0</span><span class="rec-y" style="top:50.0%">50 %</span><span class="rec-y" style="top:0.0%">100 %</span></div><p class="bars-title">Requests open</p><div class="rec-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><rect class="band" x="139.2" y="0" width="10.6" height="100"><title>Stall 1, 0:52 into the run: the GPU idle for 4.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="155.1" y="0" width="13.3" height="100"><title>Stall 2, 0:58 into the run: the GPU idle for 5.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="197.6" y="0" width="13.3" height="100"><title>Stall 3, 1:14 into the run: the GPU idle for 5.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="233.4" y="0" width="31.8" height="100"><title>Stall 4, 1:28 into the run: the GPU idle for 12.0 s with 4 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="364.6" y="0" width="38.5" height="100"><title>Stall 5, 2:17 into the run: the GPU idle for 14.5 s with 16 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="420.3" y="0" width="8.0" height="100"><title>Stall 6, 2:38 into the run: the GPU idle for 3.0 s with 32 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="537.0" y="0" width="29.2" height="100"><title>Stall 7, 3:22 into the run: the GPU idle for 11.0 s with 64 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="636.4" y="0" width="8.0" height="100"><title>Stall 8, 4:00 into the run: the GPU idle for 3.0 s with 1 request open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="696.1" y="0" width="6.6" height="100"><title>Stall 9, 4:22 into the run: the GPU idle for 2.5 s with 4 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="710.7" y="0" width="6.6" height="100"><title>Stall 10, 4:28 into the run: the GPU idle for 2.5 s with 4 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="812.8" y="0" width="10.6" height="100"><title>Stall 11, 5:06 into the run: the GPU idle for 4.0 s with 16 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="896.6" y="0" width="25.2" height="100"><title>Stall 12, 5:38 into the run: the GPU idle for 9.5 s with 32 requests open; the rule would have fired after 2.0 s</title></rect><line class="axis" x1="0" x2="1000" y1="100.0" y2="100.0"/><line class="grid" x1="0" x2="1000" y1="50.0" y2="50.0"/><line class="grid" x1="0" x2="1000" y1="0.0" y2="0.0"/><path class="ln" d="M0.0 98.4H17.2V100.0H23.9V98.4H55.7V100.0H58.3V93.8H80.9V100.0H83.5V75.0H95.5V100.0H98.1V50.0H115.4V100.0H118.0V0.0H136.6V100.0H139.2V98.4H221.4V100.0H224.1V93.8H283.7V100.0H343.4V75.0H405.7V100.0H412.4V50.0H446.8V95.3H448.2V50.0H460.1V100.0H513.1V0.0H566.2V92.2H567.5V0.0H590.0V51.6H591.4V0.0H617.9V12.5H619.2V100.0H624.5V98.4H692.1V100.0H696.1V93.8H738.5V100.0H739.9V93.8H755.8V100.0H765.0V75.0H783.6V100.0H784.9V75.0H832.7V100.0H859.5V50.0H895.3V95.3H896.6V50.0H950.9V73.4H961.5V50.0H990.7V68.8H1000.0"/></svg><span class="rec-y" style="top:100.0%">0</span><span class="rec-y" style="top:50.0%">32</span><span class="rec-y" style="top:0.0%">64</span></div><div class="rec-x"><span style="left:0.00%">0:00</span><span style="left:15.91%">1:00</span><span style="left:31.82%">2:00</span><span style="left:47.73%">3:00</span><span style="left:63.64%">4:00</span><span style="left:79.55%">5:00</span><span style="left:95.47%">6:00</span></div><p class="rec-unit">minutes and seconds into the run</p><p class="rec-unit">Recorded on 2026-12-04 from 21:02:25 UTC: 307 measured seconds.</p></div></div><div class="view"><div class="rec" role="img" aria-label="GPU utilisation and open requests from 2:09 to 2:40 of its longest stall. 2 spans in which the GPU was idle while requests were open; they are in the table below."><p class="bars-title">GPU at work</p><div class="rec-plot"><i class="flag" style="left:32.79%"></i><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><rect class="band" x="262.3" y="0" width="475.4" height="100"><title>Stall 5, 2:17 into the run: the GPU idle for 14.5 s with 16 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="950.8" y="0" width="49.2" height="100"><title>Stall 6, 2:38 into the run: the GPU idle for 3.0 s with 32 requests open; the rule would have fired after 2.0 s</title></rect><line class="axis" x1="0" x2="1000" y1="100.0" y2="100.0"/><line class="grid" x1="0" x2="1000" y1="50.0" y2="50.0"/><line class="grid" x1="0" x2="1000" y1="0.0" y2="0.0"/><path class="ln" d="M0.0 0.0H98.4V22.0H114.8V0.0H262.3V100.0H737.7V0.0H950.8V100.0H1000.0"/></svg><span class="rec-y" style="top:100.0%">0</span><span class="rec-y" style="top:50.0%">50 %</span><span class="rec-y" style="top:0.0%">100 %</span></div><p class="bars-title">Requests open</p><div class="rec-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><rect class="band" x="262.3" y="0" width="475.4" height="100"><title>Stall 5, 2:17 into the run: the GPU idle for 14.5 s with 16 requests open; the rule would have fired after 2.0 s</title></rect><rect class="band" x="950.8" y="0" width="49.2" height="100"><title>Stall 6, 2:38 into the run: the GPU idle for 3.0 s with 32 requests open; the rule would have fired after 2.0 s</title></rect><line class="axis" x1="0" x2="1000" y1="100.0" y2="100.0"/><line class="grid" x1="0" x2="1000" y1="50.0" y2="50.0"/><line class="grid" x1="0" x2="1000" y1="0.0" y2="0.0"/><path class="ln" d="M0.0 100.0H0.0V75.0H770.5V100.0H852.5V50.0H1000.0"/></svg><span class="rec-y" style="top:100.0%">0</span><span class="rec-y" style="top:50.0%">32</span><span class="rec-y" style="top:0.0%">64</span></div><div class="rec-x"><span style="left:1.64%">2:10</span><span style="left:18.03%">2:15</span><span style="left:34.43%">2:20</span><span style="left:50.82%">2:25</span><span style="left:67.21%">2:30</span><span style="left:83.61%">2:35</span><span style="left:100.00%">2:40</span></div><p class="rec-unit">minutes and seconds into the run</p><p class="rec-unit">Recorded on 2026-12-04 from 21:02:25 UTC: 307 measured seconds.</p></div></div><div class="view"><div class="rec" role="img" aria-label="GPU utilisation and open requests from 0:00 to 3:57 of the same test a day later. No span in which the GPU was idle while requests were open."><p class="bars-title">GPU at work</p><div class="rec-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><line class="axis" x1="0" x2="1000" y1="100.0" y2="100.0"/><line class="grid" x1="0" x2="1000" y1="50.0" y2="50.0"/><line class="grid" x1="0" x2="1000" y1="0.0" y2="0.0"/><path class="ln" d="M0.0 0.0H25.3V2.0H27.4V0.0H33.8V6.0H35.9V7.0H38.0V0.0H54.9V6.0H57.0V0.0H65.4V78.0H67.5V0.0H71.7V7.0H73.8V3.0H75.9V0.0H80.2V24.0H82.3V0.0H88.6V2.0H90.7V15.0H92.8V0.0H97.0V3.0H101.3V0.0H111.8V20.0H113.9V0.0H124.5V20.0H126.6V0.0H128.7V21.0H130.8V0.0H151.9V42.0H154.0V0.0H192.0V7.0H194.1V0.0H198.3V8.0H200.4V0.0H206.8V7.0H208.9V0.0H246.8V6.0H248.9V0.0H255.3V7.0H257.4V0.0H265.8V2.0H267.9V0.0H276.4V15.0H278.5V0.0H291.1V15.0H293.2V0.0H301.7V7.0H303.8V0.0H312.2V13.0H314.3V0.0H403.0V32.0H405.1V0.0H443.0V12.0H445.1V0.0H478.9V25.0H481.0V0.0H554.9V13.0H557.0V0.0H565.4V12.0H567.5V0.0H571.7V13.0H573.8V0.0H582.3V21.0H584.4V0.0H588.6V12.0H590.7V0.0H599.2V11.0H601.3V0.0H605.5V11.0H607.6V0.0H647.7V3.0H649.8V0.0H664.6V21.0H666.7V0.0H687.8V20.0H689.9V0.0H755.3V15.0H757.4V0.0H784.8V64.0H786.9V0.0H841.8V30.0H843.9V0.0H1000.0"/></svg><span class="rec-y" style="top:100.0%">0</span><span class="rec-y" style="top:50.0%">50 %</span><span class="rec-y" style="top:0.0%">100 %</span></div><p class="bars-title">Requests open</p><div class="rec-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><line class="axis" x1="0" x2="1000" y1="100.0" y2="100.0"/><line class="grid" x1="0" x2="1000" y1="50.0" y2="50.0"/><line class="grid" x1="0" x2="1000" y1="0.0" y2="0.0"/><path class="ln" d="M0.0 98.4H65.4V100.0H69.6V93.8H101.3V100.0H105.5V75.0H124.5V100.0H128.7V50.0H151.9V100.0H156.1V0.0H185.7V1.6H187.8V100.0H189.9V98.4H259.5V100.0H261.6V93.8H305.9V100.0H312.2V75.0H352.3V100.0H362.9V50.0H424.1V100.0H443.0V0.0H550.6V82.8H552.7V100.0H554.9V98.4H637.1V100.0H641.4V93.8H711.0V100.0H725.7V75.0H814.3V100.0H841.8V50.0H947.3V67.2H949.4V50.0H1000.0"/></svg><span class="rec-y" style="top:100.0%">0</span><span class="rec-y" style="top:50.0%">32</span><span class="rec-y" style="top:0.0%">64</span></div><div class="rec-x"><span style="left:0.00%">0:00</span><span style="left:25.32%">1:00</span><span style="left:50.63%">2:00</span><span style="left:75.95%">3:00</span></div><p class="rec-unit">minutes and seconds into the run</p><p class="rec-unit">Recorded on 2026-12-05 from 18:28:25 UTC: 211 measured seconds.</p></div></div></div></div>
+    <figcaption>Real recordings of one stage of the benchmark: measured seconds with short
+      pauses in between, during which no requests are open. GPU at work is the utilisation the
+      card reports; requests open is counted from the load generator's records. The marks above
+      the upper drawing show where the rule would have fired: they were added afterwards and
+      are not part of the recording.</figcaption>
+    <details><summary>Every stall as a table</summary>
+      <div class="scroll"><table class="loose t1 wide"><tr><th>Stall</th><th>Began (UTC)</th><th>Into the run</th><th>GPU idle for</th><th>Alert after</th><th>Requests open</th></tr><tr><td>1</td><td>21:03:17</td><td>0:52</td><td>4.0 s</td><td>2.0 s</td><td>1</td></tr><tr><td>2</td><td>21:03:23</td><td>0:58</td><td>5.0 s</td><td>2.0 s</td><td>1</td></tr><tr><td>3</td><td>21:03:39</td><td>1:14</td><td>5.0 s</td><td>2.0 s</td><td>1</td></tr><tr><td>4</td><td>21:03:53</td><td>1:28</td><td>12.0 s</td><td>2.0 s</td><td>4</td></tr><tr><td>5</td><td>21:04:42</td><td>2:17</td><td>14.5 s</td><td>2.0 s</td><td>16</td></tr><tr><td>6</td><td>21:05:03</td><td>2:38</td><td>3.0 s</td><td>2.0 s</td><td>32</td></tr><tr><td>7</td><td>21:05:47</td><td>3:22</td><td>11.0 s</td><td>2.0 s</td><td>64</td></tr><tr><td>8</td><td>21:06:25</td><td>4:00</td><td>3.0 s</td><td>2.0 s</td><td>1</td></tr><tr><td>9</td><td>21:06:47</td><td>4:22</td><td>2.5 s</td><td>2.0 s</td><td>4</td></tr><tr><td>10</td><td>21:06:53</td><td>4:28</td><td>2.5 s</td><td>2.0 s</td><td>4</td></tr><tr><td>11</td><td>21:07:31</td><td>5:06</td><td>4.0 s</td><td>2.0 s</td><td>16</td></tr><tr><td>12</td><td>21:08:03</td><td>5:38</td><td>9.5 s</td><td>2.0 s</td><td>32</td></tr></table></div></details>
+  </figure>
+  <p>12 times in 6 minutes the GPU did nothing while requests were waiting. The
+    longest stop lasted 14.5 seconds. In all, 76 of 307 measured seconds
+    were lost (24.7 %).</p>
+  <p>Two things were recorded twice a second. Top: how busy the GPU was. Bottom: how many
+    requests were open, meaning sent and not yet fully answered. As long as requests are open
+    the GPU should be busy. Where it is not, the time is shaded. The second drawing shows the
+    longest stall alone: the GPU falls from full use to nothing and stays there for 14.5
+    seconds while 16 requests are open, and the mark shows where the rule would have
+    spoken up, 2.0 seconds in.</p>
+  <p>The same server, model and test a day later: no stop at all. Repeats of the same test
+    agreed within 0.8 %.</p>
 </section>
 
-<section id="rules" class="panel" aria-labelledby="rules-h">
-  <p class="step">3 · The set</p>
-  <h2 id="rules-h">All twelve rules</h2>
-  <p class="how">Each rule names one way a server can fail its users. Some call a person at once.
-    Others only leave a note, because they are a warning sign and not yet a failure. Every rule has
-    written test cases: one where it must speak up and one where it must stay quiet.</p>
-  <div class="words" id="rules-list"></div>
-  <h3>What "working" is promised to mean</h3>
-  <ul class="plain" id="objectives"></ul>
+<section id="rule" aria-labelledby="rule-h">
+  <p class="num"></p>
+  <h2 id="rule-h">One sentence that a program can check speaks up at every stall, and stays quiet where there is none</h2>
+  <figure>
+    <div class="bars stacked"><div class="bar-row"><span class="bar-name">The run that stalled</span><span class="bar-track"><i class="bar look" style="width:100.0%"></i></span><span class="bar-val">12 alerts</span></div><div class="bar-row"><span class="bar-name">The same test, a day later</span><span class="bar-track"><i class="bar" style="width:0.0%"></i></span><span class="bar-val">no alert</span></div><div class="bar-row"><span class="bar-name">12 runs on rented cloud cards, 25,085 measured seconds</span><span class="bar-track"><i class="bar" style="width:0.0%"></i></span><span class="bar-val">no alert</span></div><div class="bar-row"><span class="bar-name">The other 12 runs on the shared research cluster, 9,839 measured seconds</span><span class="bar-track"><i class="bar" style="width:83.3%"></i></span><span class="bar-val">10 alerts</span></div></div>
+    <figcaption>How often the rule speaks up when it is run over the recordings afterwards.
+      None of these alerts was raised at the time.</figcaption>
+  </figure>
+  <p>Nobody watches a chart all day. Instead the people who run a service write down, in
+    advance, what "something is wrong" looks like, and a program checks it every second. This
+    is one such rule: “Requests are open and the GPU has done nothing for 2 s.”</p>
+  <p>Checked against the recording above, the rule speaks up 12 times, each time 2.0
+    seconds after a stall began: one alert for every stall, none missed. Over the same test a
+    day later it has nothing to report and stays quiet, and so it does over 25,085
+    measured seconds on the rented cloud cards.</p>
+  <p>On the shared research cluster the same rule also finds 10 shorter stalls
+    (at most 4.0 s) in 9,839 measured seconds of the other
+    12 runs. Nobody had seen those before the rule was run over the old
+    records. They are real, not false alarms: each one made a test slower.</p>
 </section>
 
-<section id="open" class="panel" aria-labelledby="open-h">
-  <p class="step">4 · Honesty</p>
-  <h2 id="open-h">What is not known, and what is not built yet</h2>
-  <ul class="plain">
-    <li><b>Why the server stalled is not established.</b> The recording shows that the GPU was idle
-      and that the time was lost in the program that hands work to it. It does not show what held
-      that program. The <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">review</a>
-      lists the explanations, what speaks for and against each, and what would have to be recorded
-      to decide.</li>
+<section id="rules" aria-labelledby="rules-h">
+  <p class="num"></p>
+  <h2 id="rules-h">Every rule names one way a server can fail its users</h2>
+  <figure>
+    <div class="bars stacked"><div class="bar-row"><span class="bar-name">Rules that call a person at once</span><span class="bar-track"><i class="bar look" style="width:71.4%"></i></span><span class="bar-val">5</span></div><div class="bar-row"><span class="bar-name">Rules that only leave a note</span><span class="bar-track"><i class="bar" style="width:100.0%"></i></span><span class="bar-val">7</span></div></div>
+    <figcaption>The 12 rules of this project, by what happens when one of them
+      speaks up.</figcaption>
+    <details><summary>All 12 rules, and where to look first</summary>
+      <div class="scroll"><table class="loose t3"><tr><th>What the rule says</th><th>What it does</th><th>Where to look first</th></tr><tr><td>The server has not answered its health check for 3 s.</td><td>calls a person</td><td>Is the process alive? Last lines of the server log. GPU memory still held?</td></tr><tr><td>Something answers the health check, but no model is loaded on the GPU.</td><td>calls a person</td><td>Is the answering server ours (incidents/2026-12-04-measured-another-server.md)? Which GPU did the job get?</td></tr><tr><td>Requests are open and the GPU has done nothing for 2 s.</td><td>calls a person</td><td>State of the server&#x27;s processes (procs), write_probe_s, late status lines (incidents/2026-12-04-server-stalls.md).</td></tr><tr><td>The server reports running requests and has produced no token for 5 s.</td><td>calls a person</td><td>GPU utilisation at the same time separates a stalled server (idle GPU) from a slow one (busy GPU).</td></tr><tr><td>Requests have been waiting in the server&#x27;s queue for 30 s without a break.</td><td>leaves a note</td><td>Arrival rate against completed rate. Is the KV cache full?</td></tr><tr><td>95th percentile of the time to first token over the last minute is above 2 s.</td><td>leaves a note</td><td>waiting and queue time (queueing) against prompt length (prefill).</td></tr><tr><td>The KV cache has been at least 95 % full for 30 s. New requests wait or running ones are preempted.</td><td>leaves a note</td><td>Number and length of open requests. A bigger card or a lower limit of concurrent requests.</td></tr><tr><td>More than 5 % of the requests of the last 30 s failed for their callers.</td><td>calls a person</td><td>The error texts in the load generator&#x27;s records. Server log.</td></tr><tr><td>The server is up but its metrics cannot be read. The other rules are blind.</td><td>leaves a note</td><td>/metrics by hand. Did a metric name change (observability/metrics.yaml)?</td></tr><tr><td>A small write took a second or more in the directory the server writes to.</td><td>leaves a note</td><td>Is that directory on a network file system? Does the server stall at the same moments?</td></tr><tr><td>A process of the server has been waiting for storage for 2 s.</td><td>leaves a note</td><td>Which process, and what it writes. write_probe_s at the same time.</td></tr><tr><td>The GPU has been at 85 °C or more for 30 s. Throttling makes measurements meaningless.</td><td>leaves a note</td><td>Power draw and utilisation. Other jobs on the node.</td></tr></table></div></details>
+  </figure>
+  <p>The rule above is one of 12. Each names one way a server can fail its users.
+    5 call a person at once:</p>
+  <ul><li>The server has not answered its health check for 3 s.</li><li>Something answers the health check, but no model is loaded on the GPU.</li><li>Requests are open and the GPU has done nothing for 2 s.</li><li>The server reports running requests and has produced no token for 5 s.</li><li>More than 5 % of the requests of the last 30 s failed for their callers.</li></ul>
+  <p>The other 7 only leave a note, because they are a warning sign and not yet a
+    failure: requests that queue without a break, answers that start late, memory that is
+    nearly full, storage that is slow, a card that runs hot. All of them are in the table under
+    the figure, each with the place to look first.</p>
+  <p>Every rule has written test cases: one where it must speak up and one where it must stay
+    quiet. What "working" is promised to mean is written down in the same file:</p>
+  <ul><li>The server answers its health check. Target: 99 % of the time.</li><li>While requests are being answered, 95 % of them get their first token within 2 s (measured by the server over the last 30 s). Target: 95 % of the time.</li><li>At most 1 % of the requests of the last 30 s fail, as seen by the callers. Target: 99 % of the time.</li></ul>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What is not known, and what is not built yet</h2>
+  <ul>
+    <li><b>Why the server stalled is not established.</b> The recording shows that the GPU was
+      idle and that the time was lost in the program that hands work to it. It does not show
+      what held that program. The
+      <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">review</a>
+      lists the explanations, what speaks for and against each, and what would have to be
+      recorded to decide.</li>
     <li><b>The rule on this page has not fired next to a live GPU server.</b> The rules were
-      written afterwards and checked against this recording and against a stand-in server. They
-      have since run next to a live server once, for seven minutes
-      (<a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md#a40-one-run-on-a-real-server">the records</a>): the recorder worked and its counts matched the sender's,
-      but the only rule that fired was the one for a server that is down. A stall like the one
-      shown here did not happen in those minutes.</li>
-    <li><b>The alert here is replayed.</b> At the time, a person noticed the problem after the job
-      had ended, by seeing that one of three repeats of the same test had taken several times as
-      long as the other two.</li>
+      written afterwards and checked against this recording and against a stand-in server.
+      They have since run next to a live server once, for seven minutes
+      (<a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md#a40-one-run-on-a-real-server">the records</a>):
+      the recorder worked and its counts matched the sender's, but the only rule that fired
+      was the one for a server that is down. A stall like the one shown here did not happen in
+      those minutes.</li>
+    <li><b>The alert here is replayed.</b> At the time, a person noticed the problem after the
+      job had ended, by seeing that one of three repeats of the same test had taken several
+      times as long as the other two.</li>
   </ul>
 </section>
 
 </main>
 
-<footer class="page-foot" data-chrome>
-  <p>Built from the raw records in
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
-    <code>scripts/build_watch.py</code>. The rules are in <code>observability/rules.yaml</code>.
-    Next page: <a href="drills.html">breaking a server on purpose</a>. Back to
-    <a href="index.html">how much the GPU matters</a>.</p>
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/incidents/2026-12-04-server-stalls.md">The review of the stalls</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/observability/rules.yaml">the rules</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/tree/main/results/raw">the raw records</a></p>
+  <p>The page after this one: <a href="drills.html">breaking a server on purpose</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
 </footer>
 
-<div class="tip" id="tip" role="tooltip" hidden></div>
-
-<script src="data/watch-data.js"></script>
-<script src="assets/watch.js"></script>
 </body>
 </html>

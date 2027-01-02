@@ -22,7 +22,7 @@ DOCS = ROOT / "docs"
 CARDS = ("a40", "a100", "h200")
 # every set of records that has these cards, and the file in it that states what the driver reported
 ENVS = {"raw_size/16bit": "env.json", "raw_compress": "env.json", "raw_train": "env.json"}
-PLAIN = ("train.html", "tune.html", "compress.html", "size.html", "capacity.html")          # the pages in the plain layout, written out whole
+PLAIN = ("train.html", "tune.html", "compress.html", "size.html", "capacity.html")          # the pages in the plain layout that speak of these cards' memory or price
 
 
 def plain(text: str) -> str:
@@ -80,3 +80,22 @@ def test_the_pages_give_one_reason_for_having_no_price():
         text = plain((DOCS / name).read_text())
         assert "his project has no hourly price for these cards" in text, name
         assert not re.search(r"cannot be rented|can not be rented|can't be rented|not rented by the hour|not be rented", text), name
+
+
+def test_only_the_front_page_keeps_the_old_stylesheet():
+    """Every other page is in the plain layout; the old stylesheet holds nothing for pages that no longer use it."""
+    loads = {page.name: re.findall(r'<link[^>]+href="assets/([a-z]+\.css)"', page.read_text()) for page in sorted(DOCS.glob("*.html"))}
+    assert loads.pop("index.html") == ["site.css"] and len(loads) == 7 and all(v == ["explain.css"] for v in loads.values()), loads
+    scripts = {page.name: re.findall(r'<script[^>]+src="([^"]+)"', page.read_text()) for page in sorted(DOCS.glob("*.html"))}
+    assert {k: v for k, v in scripts.items() if v} == {"index.html": ["data/site-data.js", "assets/site.js"], "capacity.html": ["assets/capacity.js"]}
+    assert sorted(f.name for f in (DOCS / "assets").glob("*.js")) == ["capacity.js", "site.js"] and sorted(f.name for f in (DOCS / "data").glob("*.js")) == ["site-data.js"]
+    # a class or id that the stylesheet names is one the front page or its script uses
+    css = re.sub(r"/\*.*?\*/", " ", (DOCS / "assets" / "site.css").read_text(), flags=re.S)
+    used = set(re.findall(r"[A-Za-z_][\w-]*", (DOCS / "index.html").read_text() + (DOCS / "assets" / "site.js").read_text()))
+    used |= {"sw-w", "sw-c", "sw-r"}                                    # built in site.js as "sw-" and a letter
+    named = set()
+    for selectors in re.findall(r"([^{}]+)\{", css):
+        if not selectors.strip().startswith("@"):
+            named |= set(re.findall(r"[.#]([A-Za-z_][\w-]*)", re.sub(r"\[[^\]]*\]", "", selectors)))
+    assert len(named) > 60 and named - used == set(), sorted(named - used)
+    assert "http" not in css and "@import" not in css and "url(" not in css          # and it fetches nothing

@@ -148,6 +148,10 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; font-f
 .key .dash { display: inline-block; height: 14px; width: 0; border-left: 1px dashed var(--ink); margin: 0 5px; }
 .bars.stacked { grid-template-columns: 1fr max-content; gap: 3px 12px; }
 .bars.stacked .bars-title:not(:first-child) { margin-top: 18px; }
+/* several thin bars under one name: one bar a drill */
+.runs { display: grid; gap: 3px; }
+.bar-track.thin { height: 7px; }
+.bars.stacked .bar-val { font-size: 14px; line-height: 1.35; }
 .bars.stacked .bar-name { grid-column: 1 / -1; font-weight: 400; color: var(--ink2); border-top: 1px solid var(--grid); padding-top: 9px; margin-top: 8px; }
 
 /* bars in parts: a 2px gap of the page between the parts */
@@ -171,6 +175,23 @@ figure > .legend { margin: 0 0 6px; }
 .count p { margin: 0 0 6px; }
 .units { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
 .units .box { width: 18px; height: 18px; }
+
+/* a recording over time: two panels on one time axis; the lines stretch with the page, the labels do not */
+.rec { padding-top: 6px; }
+.rec .bars-title { margin: 0 0 14px 52px; }
+.rec-plot { position: relative; margin: 0 0 26px 52px; height: 120px; }
+.rec-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rec-plot .grid { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rec-plot .axis { stroke: var(--soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rec-plot .ln { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rec-plot .band { fill: var(--wash); }
+.rec-y { position: absolute; left: -52px; width: 44px; text-align: right; white-space: nowrap; font-size: 13px; line-height: 1; color: var(--muted); transform: translateY(-50%); }
+.flag { position: absolute; top: -10px; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-top: 8px solid var(--accent); border-bottom: 0; }
+.key .flag { position: static; display: inline-block; margin: 0; }
+.box.wash { background: var(--wash); }
+.rec-x { position: relative; height: 18px; margin: -18px 0 0 52px; font-size: 13px; color: var(--muted); }
+.rec-x span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.rec-unit { margin: 4px 0 0 52px; font-size: 13px; color: var(--muted); }
 
 .sample { border-top: 1px solid var(--grid); padding: 14px 0 6px; }
 .written { font: 18px/1.55 var(--serif); white-space: pre-line; margin: 0 0 10px; color: var(--ink2); }

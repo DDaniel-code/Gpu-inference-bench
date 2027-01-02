@@ -505,7 +505,7 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  tune.html (fine-tuning: what fits on which card and how fast), capacity.html (how
                  many cards a promise about waiting time needs), compress.html (the same model with
                  fewer bits), size.html (the same family in five sizes) and train.html (a small model trained
-                 from scratch on three cards); the last five are written out whole by their build scripts
+                 from scratch on three cards); these seven are written out whole by their build scripts
                  (words in scripts/*_page.html, shared parts in scripts/plain_page.py, styles in
                  assets/explain.css) and have no script in the page, but for the slider of capacity.html
                  (assets/capacity.js, which only shows another line of the plan the page carries);
@@ -555,8 +555,8 @@ python -m gpubench.summarize && python -m gpubench.plots
 python scripts/verify_summary.py        # recomputes throughput, percentiles and cost without gpubench/summarize.py
 python scripts/readme_tables.py --check # the tables in this file are the ones the summary gives
 python scripts/build_site.py            # data and animation of the page in docs/ (--check: are they current?)
-python scripts/build_watch.py           # data of docs/watch.html: the recorded stall and the alert rules
-python scripts/build_drills.py          # data of docs/drills.html: the fault drills
+python scripts/build_watch.py           # docs/watch.html itself: the recorded stall and the alert rules
+python scripts/build_drills.py          # docs/drills.html itself: the fault drills
 python scripts/build_tune.py            # docs/tune.html itself: the fine-tuning records
 python scripts/build_capacity.py        # docs/capacity.html itself: the capacity sweeps
 python scripts/build_compress.py        # docs/compress.html itself: the compression records

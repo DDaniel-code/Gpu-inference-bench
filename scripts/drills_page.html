@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breaking a server on purpose | gpu-inference-bench</title>
+<meta name="description" content="A stand-in server was broken on purpose in five different ways, several times each. How long until a program noticed, and how long until people got answers again.">
+<link rel="stylesheet" href="assets/explain.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / keeping a server running</p>
+  <h1>Breaking a server on purpose</h1>
+  <p class="sub">A stand-in server was broken {{drills}} times, in {{n_faults}} ways. How long until a program noticed, and how long until people got answers again.</p>
+</header>
+
+<main>
+
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>Every server fails at some point. What can be decided in advance is how long nobody
+    notices and how long people wait until it answers again, and the way to find out is to
+    break it yourself, many times, and take the time. In these {{drills}} drills every fault was
+    noticed and the server answered again without anyone stepping in. A server that disappeared
+    was noticed in about {{quick_s}} s; one that was still there and no longer answered took
+    about {{late_s}} s. <b>The server here is a stand-in</b>: a small program that behaves like
+    an AI server, on a laptop, with no GPU. So the times say how well the watching works, not
+    how long a real model takes to come back. On the one real server tried since, answering
+    again took far longer.</p>
+</aside>
+
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md">the records of the drills</a>,
+  which ran against the stand-in server on {{day}} (UTC).</p>
+
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Stand-in server</dt>
+    <dd>A small program that takes requests and answers them the way an AI server does, with no model behind it and no GPU. It starts in about a second.</dd>
+    <dt>Fault</dt>
+    <dd>One way of breaking the server, made on purpose at a known moment.</dd>
+    <dt>Drill</dt>
+    <dd>One fault, followed from the moment it is made until the server answers again. Each fault was tried {{repeats}} times.</dd>
+    <dt>Supervisor</dt>
+    <dd>A second program that does nothing but watch the server, and restarts it when it is broken.</dd>
+    <dt>Noticed</dt>
+    <dd>The moment the supervisor decides that the server is broken.</dd>
+    <dt>Working again</dt>
+    <dd>The moment the restarted server has answered {{verify}} real questions in a row.</dd>
+  </dl>
+  <details><summary>The load and the supervisor's settings</summary>
+    <p class="note">{{rate}} ordinary requests a second arrived throughout. The supervisor asks every
+      {{interval}} s and waits {{timeout}} s for an answer. It restarts the server at most
+      {{max_restarts}} times before it gives up. The moment of each fault was picked so that it
+      did not line up with the supervisor's rhythm. The supervisor and the faults are in
+      <code>{{code}}</code> of the repository.</p>
+  </details>
+</section>
+
+<section id="drills" aria-labelledby="drills-h">
+  <p class="num"></p>
+  <h2 id="drills-h">Every fault was noticed, and the server answered again without anyone stepping in</h2>
+  <figure>
+    {{fig_drills}}
+    <figcaption>Each thin bar is one drill against the stand-in server. It starts when the
+      server was broken and ends when people could rely on it again; the full width is {{axis}}
+      seconds. The numbers are the middle value of the {{repeats}} drills.</figcaption>
+    <details><summary>Every drill as a table</summary>
+      <div class="scroll">{{table_drills}}</div></details>
+  </figure>
+  <p>The server was broken {{drills}} times, in {{n_faults}} different ways, each way
+    {{repeats}} times. Every time, the fault was noticed and the server was answering again
+    without anyone stepping in.</p>
+  <p>The first part of a bar is the time in which nothing had been noticed yet. The rest is
+    the repair: restarting the server and checking that it really answers. Ordinary requests
+    kept arriving the whole time, like users who know nothing about the fault.</p>
+  <p>The last fault is a repair that does not work at the first try. For {{hold}} seconds
+    every attempt to start the server again failed. The supervisor waited and tried again:
+    {{restarts_failed}} restarts failed in those {{with_failed}} drills, and all
+    {{with_failed}} recovered.</p>
+</section>
+
+<section id="notice" aria-labelledby="notice-h">
+  <p class="num"></p>
+  <h2 id="notice-h">A server that disappears is noticed at once; one that stops answering takes seconds</h2>
+  <figure>
+    {{fig_notice}}
+    <figcaption>Time until the supervisor noticed the fault: the middle value of {{repeats}}
+      drills against the stand-in server.</figcaption>
+  </figure>
+  <p>A server that disappears is noticed in about {{quick_s}} s. One that is still there but no
+    longer answers takes about {{late_s}} s, because the only way to tell is to ask and
+    wait.</p>
+  <p>The supervisor does not ask the server "are you well?", because a broken server can still
+    say yes. It sends a real, very short question, the same kind a user would send, and checks
+    that a real answer comes back in time. No answer within {{timeout}} s, an error message, or
+    an answer slower than {{slow_s}} s counts as a bad answer. {{fail_after_cap}} bad answers in a
+    row count as broken; one alone is not an alarm.</p>
+  <p>When the server's program is gone, the supervisor sees that directly and does not wait for
+    a second bad answer. When the program is frozen or slow, it has to wait for the time limit,
+    {{fail_after}} times: that is why “{{late_name}}” takes longest to notice. A shorter time
+    limit would notice sooner and would also raise false alarms whenever the server is merely
+    busy. That trade is a decision, written down in one place.</p>
+</section>
+
+<section id="working" aria-labelledby="working-h">
+  <p class="num"></p>
+  <h2 id="working-h">Running again is not the same as working again</h2>
+  <figure>
+    {{fig_requests}}
+    <figcaption>The ordinary requests of the {{drills}} drills against the stand-in server, while
+      an incident was open and after it was closed, by whether they got an answer.</figcaption>
+  </figure>
+  <p>After the supervisor had declared the server recovered, not one of the {{after}} ordinary
+    requests that arrived afterwards failed. While the incidents lasted, {{failed_during}} of {{due_during}} got no answer.</p>
+  <p>The supervisor has one remedy: stop the server completely and start it again. A program
+    that has started is not yet a service that answers, so the incident stays open until the
+    new server has answered several real questions in a row. The ordinary requests show what
+    the outage cost, and whether "recovered" was true.</p>
+  <p>The project's tests include the case this rule exists for: a server that comes back after
+    every restart, reports itself as healthy, and fails every request. The supervisor restarts
+    it as often as it is allowed to, never calls it recovered, and records that it gave up.
+    That case is not among the drills above, in which a restart did repair the fault.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
+    <li><b>No GPU and no real model were involved in the drills on this page.</b> The stand-in
+      server starts in about a second. Three of the faults have since been made once on a real
+      server on one GPU, one or two times each
+      (<a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md#a40-one-run-on-a-real-server">the records, with the figures</a>).
+      A killed server was noticed nearly as fast as here (the watcher there looks half as
+      often). A frozen one took longer to notice, because the watcher there waits longer for
+      each answer before it calls it missing. Answering again took far longer than here, and
+      nearly all of it was the model loading again. Those are single values from one hour on
+      one machine, not the spread shown above.</li>
+    <li><b>Only three of the five faults can be made on a real server today.</b> Killing and
+      freezing work on any program. Errors and slow answers are switches built into the
+      stand-in; making them on a real server needs a tool this project does not have. For the
+      last fault a small program takes the memory of the GPU for a while; on the real server
+      the first restart then failed for lack of memory and the second worked. That fault is a
+      restart that finds the memory taken; it is not a server that runs out of memory while it
+      works.</li>
+    <li><b>The supervisor knows one remedy.</b> It restarts. It does not look for the cause, it
+      does not tell a person, and when restarting does not help it stops and records that it
+      gave up.</li>
+    <li><b>The faults are clean.</b> Each drill has one fault, at a known moment, on a server
+      that was healthy before. Real failures are often partial, slow to build up, or two at
+      once.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md">The records of the drills, and of the one run on a real server</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/tree/main/reliability">the supervisor and the faults</a></p>
+  <p>The page before this one: <a href="watch.html">what it looks like when a GPU server stalls</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
+</footer>
+
+</body>
+</html>

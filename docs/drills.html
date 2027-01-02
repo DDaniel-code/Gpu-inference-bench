@@ -1,112 +1,168 @@
 <!doctype html>
+<!-- Made by scripts/build_drills.py from scripts/drills_page.html and results/reliability/stub/. Do not edit. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Breaking a server on purpose | gpu-inference-bench</title>
-<meta name="description" content="A server was broken on purpose in five different ways, several times each. How long until a program noticed, and how long until people got answers again.">
-<link rel="stylesheet" href="assets/site.css">
+<meta name="description" content="A stand-in server was broken on purpose in five different ways, several times each. How long until a program noticed, and how long until people got answers again.">
+<link rel="stylesheet" href="assets/explain.css">
 </head>
 <body>
 
-<header class="page-head" data-chrome>
-  <p class="eyebrow"><a href="index.html">gpu-inference-bench</a> · keeping a server running</p>
+<header class="top">
+  <p class="label"><a href="index.html">gpu-inference-bench</a> / keeping a server running</p>
   <h1>Breaking a server on purpose</h1>
-  <p class="lede">Every server fails at some point. What can be decided in advance is <b>how long
-    nobody notices</b> and <b>how long people wait</b> until it answers again. The way to find out
-    is to break it yourself, many times, and take the time. This page shows such a practice run.
-    <b>The server here is a stand-in</b>: a small program that behaves like an AI server, on a
-    laptop, with no GPU. So the times say how well the watching works, not how long a real model
-    takes to come back.</p>
-  <nav class="toc" aria-label="On this page">
-    <a href="#drills">The drills</a>
-    <a href="#notice">How it is noticed</a>
-    <a href="#working">Running is not working</a>
-    <a href="#open">What is not shown</a>
-  </nav>
+  <p class="sub">A stand-in server was broken 25 times, in five ways. How long until a program noticed, and how long until people got answers again.</p>
 </header>
 
 <main>
 
-<section id="drills" class="panel" aria-labelledby="drills-h">
-  <p class="step">1 · What happened</p>
-  <h2 id="drills-h">Five ways to break it</h2>
-  <p class="finding" id="drills-finding"></p>
-  <p class="how" id="drills-how"></p>
+<aside class="answer" aria-labelledby="answer-h">
+  <p class="label" id="answer-h">Short answer</p>
+  <p>Every server fails at some point. What can be decided in advance is how long nobody
+    notices and how long people wait until it answers again, and the way to find out is to
+    break it yourself, many times, and take the time. In these 25 drills every fault was
+    noticed and the server answered again without anyone stepping in. A server that disappeared
+    was noticed in about 0.2 s; one that was still there and no longer answered took
+    about 4.1 s. <b>The server here is a stand-in</b>: a small program that behaves like
+    an AI server, on a laptop, with no GPU. So the times say how well the watching works, not
+    how long a real model takes to come back. On the one real server tried since, answering
+    again took far longer.</p>
+</aside>
 
-  <div class="legend" id="drills-legend"></div>
-  <div class="drills" id="drills-chart"></div>
+<p class="source">Every number on this page is taken by a script from
+  <a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md">the records of the drills</a>,
+  which ran against the stand-in server on 2026-12-08 (UTC).</p>
 
-  <p class="caption" id="drills-caption"></p>
-  <details class="table-view">
-    <summary>Show every drill as a table</summary>
-    <div class="table-wrap"><table id="drills-table"></table></div>
+<section class="plain" aria-labelledby="plain-h">
+  <h2 id="plain-h" class="small-head">In plain words</h2>
+  <dl>
+    <dt>Stand-in server</dt>
+    <dd>A small program that takes requests and answers them the way an AI server does, with no model behind it and no GPU. It starts in about a second.</dd>
+    <dt>Fault</dt>
+    <dd>One way of breaking the server, made on purpose at a known moment.</dd>
+    <dt>Drill</dt>
+    <dd>One fault, followed from the moment it is made until the server answers again. Each fault was tried five times.</dd>
+    <dt>Supervisor</dt>
+    <dd>A second program that does nothing but watch the server, and restarts it when it is broken.</dd>
+    <dt>Noticed</dt>
+    <dd>The moment the supervisor decides that the server is broken.</dd>
+    <dt>Working again</dt>
+    <dd>The moment the restarted server has answered three real questions in a row.</dd>
+  </dl>
+  <details><summary>The load and the supervisor's settings</summary>
+    <p class="note">10 ordinary requests a second arrived throughout. The supervisor asks every
+      0.5 s and waits 2 s for an answer. It restarts the server at most
+      five times before it gives up. The moment of each fault was picked so that it
+      did not line up with the supervisor's rhythm. The supervisor and the faults are in
+      <code>reliability/</code> of the repository.</p>
   </details>
 </section>
 
-<section id="notice" class="panel" aria-labelledby="notice-h">
-  <p class="step">2 · Noticing</p>
-  <h2 id="notice-h">A watcher that asks real questions</h2>
-  <p class="finding" id="notice-finding"></p>
-  <p class="how">A second program, the <b>supervisor</b>, does nothing but watch the server. It does
-    not ask the server "are you well?", because a broken server can still say yes. It sends a real,
-    very short question, the same kind a user would send, and checks that a real answer comes back
-    in time.</p>
-  <div class="tiles" id="notice-tiles"></div>
-  <p class="caption" id="notice-caption"></p>
+<section id="drills" aria-labelledby="drills-h">
+  <p class="num"></p>
+  <h2 id="drills-h">Every fault was noticed, and the server answered again without anyone stepping in</h2>
+  <figure>
+    <div class="legend"><span class="key"><i class="box look"></i>broken, not yet noticed</span><span class="key"><i class="box light"></i>restarts that failed</span><span class="key"><i class="box main"></i>being restarted and checked</span></div><div class="bars stacked"><span class="bar-name"><b>The program is ended.</b> The server&#x27;s program is ended from outside, as a crash would end it.</span><span class="runs" role="img" aria-label="The program is ended: 5 drills, noticed after 0.2 s and answering again after 1.8 s in the middle one"><span class="bar-track stack thin" title="Drill 1 of 5: noticed after 0.5 s (the program was gone); answering again, and checked, after 2.1 s. 9 of the 20 ordinary requests in that time got no answer."><i class="seg look" style="width:6.29%"></i><i class="seg main" style="width:19.59%"></i></span><span class="bar-track stack thin" title="Drill 2 of 5: noticed after 0.1 s (the program was gone); answering again, and checked, after 1.7 s. 6 of the 17 ordinary requests in that time got no answer."><i class="seg look" style="width:1.15%"></i><i class="seg main" style="width:19.60%"></i></span><span class="bar-track stack thin" title="Drill 3 of 5: noticed after 0.4 s (the program was gone); answering again, and checked, after 2.0 s. 8 of the 19 ordinary requests in that time got no answer."><i class="seg look" style="width:4.84%"></i><i class="seg main" style="width:19.59%"></i></span><span class="bar-track stack thin" title="Drill 4 of 5: noticed after 0.0 s (the program was gone); answering again, and checked, after 1.7 s. 6 of the 17 ordinary requests in that time got no answer."><i class="seg look" style="width:0.45%"></i><i class="seg main" style="width:20.81%"></i></span><span class="bar-track stack thin" title="Drill 5 of 5: noticed after 0.2 s (the program was gone); answering again, and checked, after 1.8 s. 6 of the 17 ordinary requests in that time got no answer."><i class="seg look" style="width:2.70%"></i><i class="seg main" style="width:19.45%"></i></span></span><span class="bar-val">0.2 s to notice<br>1.8 s to answer again</span><span class="bar-name"><b>The program freezes.</b> The server is frozen in place. It still exists and holds its memory, and answers nothing.</span><span class="runs" role="img" aria-label="The program freezes: 5 drills, noticed after 4.1 s and answering again after 5.7 s in the middle one"><span class="bar-track stack thin" title="Drill 1 of 5: noticed after 4.1 s (2 questions in a row got no answer within 2 s); answering again, and checked, after 5.7 s. 46 of the 57 ordinary requests in that time got no answer."><i class="seg look" style="width:51.00%"></i><i class="seg main" style="width:19.66%"></i></span><span class="bar-track stack thin" title="Drill 2 of 5: noticed after 4.4 s (2 questions in a row got no answer within 2 s); answering again, and checked, after 5.9 s. 49 of the 59 ordinary requests in that time got no answer."><i class="seg look" style="width:55.55%"></i><i class="seg main" style="width:18.21%"></i></span><span class="bar-track stack thin" title="Drill 3 of 5: noticed after 4.1 s (2 questions in a row got no answer within 2 s); answering again, and checked, after 5.7 s. 45 of the 56 ordinary requests in that time got no answer."><i class="seg look" style="width:51.30%"></i><i class="seg main" style="width:19.51%"></i></span><span class="bar-track stack thin" title="Drill 4 of 5: noticed after 4.1 s (2 questions in a row got no answer within 2 s); answering again, and checked, after 5.6 s. 46 of the 56 ordinary requests in that time got no answer."><i class="seg look" style="width:51.52%"></i><i class="seg main" style="width:18.27%"></i></span><span class="bar-track stack thin" title="Drill 5 of 5: noticed after 4.4 s (2 questions in a row got no answer within 2 s); answering again, and checked, after 6.0 s. 48 of the 59 ordinary requests in that time got no answer."><i class="seg look" style="width:54.89%"></i><i class="seg main" style="width:19.54%"></i></span></span><span class="bar-val">4.1 s to notice<br>5.7 s to answer again</span><span class="bar-name"><b>Every answer is an error.</b> The server stays up and replies to every request with an error message.</span><span class="runs" role="img" aria-label="Every answer is an error: 5 drills, noticed after 0.8 s and answering again after 2.4 s in the middle one"><span class="bar-track stack thin" title="Drill 1 of 5: noticed after 0.5 s (2 questions in a row were answered with an error message); answering again, and checked, after 2.1 s. 10 of the 21 ordinary requests in that time got no answer."><i class="seg look" style="width:6.56%"></i><i class="seg main" style="width:19.51%"></i></span><span class="bar-track stack thin" title="Drill 2 of 5: noticed after 0.8 s (2 questions in a row were answered with an error message); answering again, and checked, after 2.4 s. 13 of the 24 ordinary requests in that time got no answer."><i class="seg look" style="width:10.46%"></i><i class="seg main" style="width:19.65%"></i></span><span class="bar-track stack thin" title="Drill 3 of 5: noticed after 0.6 s (2 questions in a row were answered with an error message); answering again, and checked, after 2.2 s. 10 of the 21 ordinary requests in that time got no answer."><i class="seg look" style="width:7.75%"></i><i class="seg main" style="width:19.51%"></i></span><span class="bar-track stack thin" title="Drill 4 of 5: noticed after 0.8 s (2 questions in a row were answered with an error message); answering again, and checked, after 2.4 s. 13 of the 24 ordinary requests in that time got no answer."><i class="seg look" style="width:10.59%"></i><i class="seg main" style="width:19.66%"></i></span><span class="bar-track stack thin" title="Drill 5 of 5: noticed after 0.9 s (2 questions in a row were answered with an error message); answering again, and checked, after 2.5 s. 14 of the 25 ordinary requests in that time got no answer."><i class="seg look" style="width:11.79%"></i><i class="seg main" style="width:19.49%"></i></span></span><span class="bar-val">0.8 s to notice<br>2.4 s to answer again</span><span class="bar-name"><b>Answers come too late.</b> Every answer starts 1.5 seconds later than it should. Nothing is refused.</span><span class="runs" role="img" aria-label="Answers come too late: 5 drills, noticed after 3.5 s and answering again after 4.9 s in the middle one"><span class="bar-track stack thin" title="Drill 1 of 5: noticed after 3.5 s (2 answers in a row took longer than 1 s); answering again, and checked, after 4.9 s. 19 of the 50 ordinary requests in that time got no answer."><i class="seg look" style="width:43.36%"></i><i class="seg main" style="width:18.34%"></i></span><span class="bar-track stack thin" title="Drill 2 of 5: noticed after 3.4 s (2 answers in a row took longer than 1 s); answering again, and checked, after 4.9 s. 19 of the 49 ordinary requests in that time got no answer."><i class="seg look" style="width:41.88%"></i><i class="seg main" style="width:19.59%"></i></span><span class="bar-track stack thin" title="Drill 3 of 5: noticed after 3.5 s (2 answers in a row took longer than 1 s); answering again, and checked, after 5.0 s. 19 of the 50 ordinary requests in that time got no answer."><i class="seg look" style="width:44.20%"></i><i class="seg main" style="width:18.56%"></i></span><span class="bar-track stack thin" title="Drill 4 of 5: noticed after 3.5 s (2 answers in a row took longer than 1 s); answering again, and checked, after 5.1 s. 19 of the 51 ordinary requests in that time got no answer."><i class="seg look" style="width:43.66%"></i><i class="seg main" style="width:19.52%"></i></span><span class="bar-track stack thin" title="Drill 5 of 5: noticed after 3.1 s (2 answers in a row took longer than 1 s); answering again, and checked, after 4.5 s. 19 of the 46 ordinary requests in that time got no answer."><i class="seg look" style="width:38.54%"></i><i class="seg main" style="width:18.23%"></i></span></span><span class="bar-val">3.5 s to notice<br>4.9 s to answer again</span><span class="bar-name"><b>It ends, and its memory is taken.</b> The program is ended, and for 5 seconds every attempt to start it again fails, as it would while another program holds the GPU&#x27;s memory.</span><span class="runs" role="img" aria-label="It ends, and its memory is taken: 5 drills, noticed after 0.3 s and answering again after 6.4 s in the middle one"><span class="bar-track stack thin" title="Drill 1 of 5: noticed after 0.2 s (the program was gone); answering again, and checked, after 6.4 s. Of the repair, 4.6 s went on 3 restarts that failed. 52 of the 63 ordinary requests in that time got no answer."><i class="seg look" style="width:2.19%"></i><i class="seg light" style="width:57.50%"></i><i class="seg main" style="width:19.74%"></i></span><span class="bar-track stack thin" title="Drill 2 of 5: noticed after 0.3 s (the program was gone); answering again, and checked, after 6.3 s. Of the repair, 4.6 s went on 3 restarts that failed. 53 of the 63 ordinary requests in that time got no answer."><i class="seg look" style="width:3.54%"></i><i class="seg light" style="width:57.50%"></i><i class="seg main" style="width:18.19%"></i></span><span class="bar-track stack thin" title="Drill 3 of 5: noticed after 0.3 s (the program was gone); answering again, and checked, after 6.4 s. Of the repair, 4.5 s went on 3 restarts that failed. 53 of the 64 ordinary requests in that time got no answer."><i class="seg look" style="width:4.00%"></i><i class="seg light" style="width:56.25%"></i><i class="seg main" style="width:19.54%"></i></span><span class="bar-track stack thin" title="Drill 4 of 5: noticed after 0.2 s (the program was gone); answering again, and checked, after 7.6 s. Of the repair, 5.9 s went on 4 restarts that failed. 65 of the 76 ordinary requests in that time got no answer."><i class="seg look" style="width:2.15%"></i><i class="seg light" style="width:73.75%"></i><i class="seg main" style="width:19.69%"></i></span><span class="bar-track stack thin" title="Drill 5 of 5: noticed after 0.3 s (the program was gone); answering again, and checked, after 6.3 s. Of the repair, 4.6 s went on 3 restarts that failed. 53 of the 63 ordinary requests in that time got no answer."><i class="seg look" style="width:3.55%"></i><i class="seg light" style="width:57.50%"></i><i class="seg main" style="width:18.11%"></i></span></span><span class="bar-val">0.3 s to notice<br>6.4 s to answer again</span></div>
+    <figcaption>Each thin bar is one drill against the stand-in server. It starts when the
+      server was broken and ends when people could rely on it again; the full width is 8
+      seconds. The numbers are the middle value of the five drills.</figcaption>
+    <details><summary>Every drill as a table</summary>
+      <div class="scroll"><table class="loose t1 wide"><tr><th>Fault</th><th>Drill</th><th>Noticed after</th><th>Noticed as</th><th>Working again after</th><th>of which restarting</th><th>of which checking</th><th>Restarts that failed</th><th>Requests without an answer</th></tr><tr><td>The program is ended</td><td>1</td><td>0.5 s</td><td>program gone</td><td>2.1 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>9 of 20</td></tr><tr><td>The program is ended</td><td>2</td><td>0.1 s</td><td>program gone</td><td>1.7 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>6 of 17</td></tr><tr><td>The program is ended</td><td>3</td><td>0.4 s</td><td>program gone</td><td>2.0 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>8 of 19</td></tr><tr><td>The program is ended</td><td>4</td><td>0.0 s</td><td>program gone</td><td>1.7 s</td><td>0.6 s</td><td>1.0 s</td><td>0</td><td>6 of 17</td></tr><tr><td>The program is ended</td><td>5</td><td>0.2 s</td><td>program gone</td><td>1.8 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>6 of 17</td></tr><tr><td>The program freezes</td><td>1</td><td>4.1 s</td><td>no answer in time</td><td>5.7 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>46 of 57</td></tr><tr><td>The program freezes</td><td>2</td><td>4.4 s</td><td>no answer in time</td><td>5.9 s</td><td>0.4 s</td><td>1.0 s</td><td>0</td><td>49 of 59</td></tr><tr><td>The program freezes</td><td>3</td><td>4.1 s</td><td>no answer in time</td><td>5.7 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>45 of 56</td></tr><tr><td>The program freezes</td><td>4</td><td>4.1 s</td><td>no answer in time</td><td>5.6 s</td><td>0.4 s</td><td>1.0 s</td><td>0</td><td>46 of 56</td></tr><tr><td>The program freezes</td><td>5</td><td>4.4 s</td><td>no answer in time</td><td>6.0 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>48 of 59</td></tr><tr><td>Every answer is an error</td><td>1</td><td>0.5 s</td><td>error message</td><td>2.1 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>10 of 21</td></tr><tr><td>Every answer is an error</td><td>2</td><td>0.8 s</td><td>error message</td><td>2.4 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>13 of 24</td></tr><tr><td>Every answer is an error</td><td>3</td><td>0.6 s</td><td>error message</td><td>2.2 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>10 of 21</td></tr><tr><td>Every answer is an error</td><td>4</td><td>0.8 s</td><td>error message</td><td>2.4 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>13 of 24</td></tr><tr><td>Every answer is an error</td><td>5</td><td>0.9 s</td><td>error message</td><td>2.5 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>14 of 25</td></tr><tr><td>Answers come too late</td><td>1</td><td>3.5 s</td><td>answer too slow</td><td>4.9 s</td><td>0.4 s</td><td>1.0 s</td><td>0</td><td>19 of 50</td></tr><tr><td>Answers come too late</td><td>2</td><td>3.4 s</td><td>answer too slow</td><td>4.9 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>19 of 49</td></tr><tr><td>Answers come too late</td><td>3</td><td>3.5 s</td><td>answer too slow</td><td>5.0 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>19 of 50</td></tr><tr><td>Answers come too late</td><td>4</td><td>3.5 s</td><td>answer too slow</td><td>5.1 s</td><td>0.5 s</td><td>1.0 s</td><td>0</td><td>19 of 51</td></tr><tr><td>Answers come too late</td><td>5</td><td>3.1 s</td><td>answer too slow</td><td>4.5 s</td><td>0.4 s</td><td>1.0 s</td><td>0</td><td>19 of 46</td></tr><tr><td>It ends, and its memory is taken</td><td>1</td><td>0.2 s</td><td>program gone</td><td>6.4 s</td><td>0.5 s</td><td>1.0 s</td><td>3</td><td>52 of 63</td></tr><tr><td>It ends, and its memory is taken</td><td>2</td><td>0.3 s</td><td>program gone</td><td>6.3 s</td><td>0.4 s</td><td>1.0 s</td><td>3</td><td>53 of 63</td></tr><tr><td>It ends, and its memory is taken</td><td>3</td><td>0.3 s</td><td>program gone</td><td>6.4 s</td><td>0.5 s</td><td>1.0 s</td><td>3</td><td>53 of 64</td></tr><tr><td>It ends, and its memory is taken</td><td>4</td><td>0.2 s</td><td>program gone</td><td>7.6 s</td><td>0.5 s</td><td>1.0 s</td><td>4</td><td>65 of 76</td></tr><tr><td>It ends, and its memory is taken</td><td>5</td><td>0.3 s</td><td>program gone</td><td>6.3 s</td><td>0.4 s</td><td>1.0 s</td><td>3</td><td>53 of 63</td></tr></table></div></details>
+  </figure>
+  <p>The server was broken 25 times, in five different ways, each way
+    five times. Every time, the fault was noticed and the server was answering again
+    without anyone stepping in.</p>
+  <p>The first part of a bar is the time in which nothing had been noticed yet. The rest is
+    the repair: restarting the server and checking that it really answers. Ordinary requests
+    kept arriving the whole time, like users who know nothing about the fault.</p>
+  <p>The last fault is a repair that does not work at the first try. For 5 seconds
+    every attempt to start the server again failed. The supervisor waited and tried again:
+    16 restarts failed in those five drills, and all
+    five recovered.</p>
 </section>
 
-<section id="working" class="panel" aria-labelledby="working-h">
-  <p class="step">3 · Recovering</p>
+<section id="notice" aria-labelledby="notice-h">
+  <p class="num"></p>
+  <h2 id="notice-h">A server that disappears is noticed at once; one that stops answering takes seconds</h2>
+  <figure>
+    <div class="bars stacked"><div class="bar-row"><span class="bar-name">The program is ended</span><span class="bar-track"><i class="bar" style="width:5.2%"></i></span><span class="bar-val">0.2 s</span></div><div class="bar-row"><span class="bar-name">The program freezes</span><span class="bar-track"><i class="bar look" style="width:100.0%"></i></span><span class="bar-val">4.1 s</span></div><div class="bar-row"><span class="bar-name">Every answer is an error</span><span class="bar-track"><i class="bar" style="width:20.3%"></i></span><span class="bar-val">0.8 s</span></div><div class="bar-row"><span class="bar-name">Answers come too late</span><span class="bar-track"><i class="bar" style="width:84.2%"></i></span><span class="bar-val">3.5 s</span></div><div class="bar-row"><span class="bar-name">It ends, and its memory is taken</span><span class="bar-track"><i class="bar" style="width:6.9%"></i></span><span class="bar-val">0.3 s</span></div></div>
+    <figcaption>Time until the supervisor noticed the fault: the middle value of five
+      drills against the stand-in server.</figcaption>
+  </figure>
+  <p>A server that disappears is noticed in about 0.2 s. One that is still there but no
+    longer answers takes about 4.1 s, because the only way to tell is to ask and
+    wait.</p>
+  <p>The supervisor does not ask the server "are you well?", because a broken server can still
+    say yes. It sends a real, very short question, the same kind a user would send, and checks
+    that a real answer comes back in time. No answer within 2 s, an error message, or
+    an answer slower than 1 s counts as a bad answer. Two bad answers in a
+    row count as broken; one alone is not an alarm.</p>
+  <p>When the server's program is gone, the supervisor sees that directly and does not wait for
+    a second bad answer. When the program is frozen or slow, it has to wait for the time limit,
+    two times: that is why “the program freezes” takes longest to notice. A shorter time
+    limit would notice sooner and would also raise false alarms whenever the server is merely
+    busy. That trade is a decision, written down in one place.</p>
+</section>
+
+<section id="working" aria-labelledby="working-h">
+  <p class="num"></p>
   <h2 id="working-h">Running again is not the same as working again</h2>
-  <p class="finding" id="working-finding"></p>
-  <p class="how">The supervisor has one remedy: stop the server completely and start it again. A
-    program that has started is not yet a service that answers, so the incident stays open until
-    the new server has answered several real questions in a row. During the drills ordinary
-    requests kept arriving the whole time, like users who know nothing about the fault. They show
-    what the outage cost, and whether "recovered" was true.</p>
-  <div class="tiles" id="working-tiles"></div>
-  <p class="caption" id="working-caption"></p>
+  <figure>
+    <div class="legend"><span class="key"><i class="box look"></i>got no answer</span><span class="key"><i class="box light"></i>answered</span></div><div class="bars stacked"><div class="bar-row"><span class="bar-name">While an incident was open</span><span class="bar-track stack"><i class="seg look" style="width:65.60%"></i><i class="seg light" style="width:34.40%"></i></span><span class="bar-val">700 of 1,067 without an answer</span></div><div class="bar-row"><span class="bar-name">After the supervisor had said “recovered”</span><span class="bar-track stack"><i class="seg light" style="width:100.00%"></i></span><span class="bar-val">0 of 1,921 without an answer</span></div></div>
+    <figcaption>The ordinary requests of the 25 drills against the stand-in server, while
+      an incident was open and after it was closed, by whether they got an answer.</figcaption>
+  </figure>
+  <p>After the supervisor had declared the server recovered, not one of the 1,921 ordinary
+    requests that arrived afterwards failed. While the incidents lasted, 700 of 1,067 got no answer.</p>
+  <p>The supervisor has one remedy: stop the server completely and start it again. A program
+    that has started is not yet a service that answers, so the incident stays open until the
+    new server has answered several real questions in a row. The ordinary requests show what
+    the outage cost, and whether "recovered" was true.</p>
+  <p>The project's tests include the case this rule exists for: a server that comes back after
+    every restart, reports itself as healthy, and fails every request. The supervisor restarts
+    it as often as it is allowed to, never calls it recovered, and records that it gave up.
+    That case is not among the drills above, in which a restart did repair the fault.</p>
 </section>
 
-<section id="open" class="panel" aria-labelledby="open-h">
-  <p class="step">4 · Honesty</p>
-  <h2 id="open-h">What this does not show</h2>
-  <ul class="plain" id="open-list">
+<section id="limits" aria-labelledby="limits-h">
+  <p class="num"></p>
+  <h2 id="limits-h">What this does not show</h2>
+  <ul>
     <li><b>No GPU and no real model were involved in the drills on this page.</b> The stand-in
       server starts in about a second. Three of the faults have since been made once on a real
       server on one GPU, one or two times each
       (<a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md#a40-one-run-on-a-real-server">the records, with the figures</a>).
-      A killed server was noticed nearly as fast as here (the watcher there looks half as often). A frozen one took longer to notice,
-      because the watcher there waits longer for each answer before it calls it missing. Answering
-      again took far longer than here, and nearly all of it was the model loading again. Those are
-      single values from one hour on one machine, not the spread shown above.</li>
+      A killed server was noticed nearly as fast as here (the watcher there looks half as
+      often). A frozen one took longer to notice, because the watcher there waits longer for
+      each answer before it calls it missing. Answering again took far longer than here, and
+      nearly all of it was the model loading again. Those are single values from one hour on
+      one machine, not the spread shown above.</li>
     <li><b>Only three of the five faults can be made on a real server today.</b> Killing and
-      freezing work on any program. Errors and slow answers are switches built into the stand-in;
-      making them on a real server needs a tool this project does not have. For the last fault a
-      small program takes the memory of the GPU for a while; on the real server the first restart
-      then failed for lack of memory and the second worked. That fault is a restart that finds the
-      memory taken; it is not a server that runs out of memory while it works.</li>
-    <li><b>The supervisor knows one remedy.</b> It restarts. It does not look for the cause, it does
-      not tell a person, and when restarting does not help it stops and records that it gave up.</li>
-    <li><b>The faults are clean.</b> Each drill has one fault, at a known moment, on a server that was
-      healthy before. Real failures are often partial, slow to build up, or two at once.</li>
+      freezing work on any program. Errors and slow answers are switches built into the
+      stand-in; making them on a real server needs a tool this project does not have. For the
+      last fault a small program takes the memory of the GPU for a while; on the real server
+      the first restart then failed for lack of memory and the second worked. That fault is a
+      restart that finds the memory taken; it is not a server that runs out of memory while it
+      works.</li>
+    <li><b>The supervisor knows one remedy.</b> It restarts. It does not look for the cause, it
+      does not tell a person, and when restarting does not help it stops and records that it
+      gave up.</li>
+    <li><b>The faults are clean.</b> Each drill has one fault, at a known moment, on a server
+      that was healthy before. Real failures are often partial, slow to build up, or two at
+      once.</li>
   </ul>
 </section>
 
 </main>
 
-<footer class="page-foot" data-chrome>
-  <p>Built from the drill records in
-    <a href="https://github.com/DDaniel-code/Gpu-inference-bench">the open repository</a> by
-    <code>scripts/build_drills.py</code>. The supervisor and the faults are in <code>reliability/</code>.
-    Previous page: <a href="watch.html">what it looks like when a GPU server stalls</a>. Back to
-    <a href="index.html">how much the GPU matters</a>.</p>
+<footer class="end">
+  <p><a href="https://github.com/DDaniel-code/Gpu-inference-bench/blob/main/results/reliability/README.md">The records of the drills, and of the one run on a real server</a> ·
+    <a href="https://github.com/DDaniel-code/Gpu-inference-bench/tree/main/reliability">the supervisor and the faults</a></p>
+  <p>The page before this one: <a href="watch.html">what it looks like when a GPU server stalls</a> ·
+    <a href="index.html">how much the GPU matters</a></p>
 </footer>
 
-<div class="tip" id="tip" role="tooltip" hidden></div>
-
-<script src="data/drills-data.js"></script>
-<script src="assets/drills.js"></script>
 </body>
 </html>
