@@ -452,7 +452,8 @@ gpubench/        client.py (load generator), arrivals.py and openloop.py (load w
                  model in 16, 8 and 4 bits; run once each on an A40 and an A100), size.py (compares sizes of one
                  model family, and works out which card holds which size; run once each on an A40, an A100 and an
                  H200), train.py, train_text.py and train_run.py (the train-from-scratch module: a small GPT,
-                 its text as tokens, and the training run with its records; run once each on an A40, an A100 and an H200, a second time on the A40 and once there with 32-bit arithmetic), train_report.py (its records against the plan's expectations)
+                 its text as tokens, and the training run with its records; run once each on an A40, an A100 and an H200, a second time on the A40 and once there with 32-bit arithmetic), train_report.py (its records against the plan's expectations),
+                 multigpu.py (the arithmetic of the plan for more than one GPU at a time: charges, shares of a step, room; nothing of that plan has run)
 observability/   collector.py (the server's metrics, the GPU, process states and write latency as one time
                  series), rules.yaml and rules.py (objectives and alert rules, with cases for every rule),
                  replay.py (the rules on recorded runs), to_prometheus.py (the rules as a Prometheus rule
@@ -511,7 +512,8 @@ docs/            the explanation page (index.html, assets/, data/ generated from
                  ROADMAP.md, where the project is going and the real status of each part;
                  PLAN.md, the plan and cost estimate written before the runs; PLAN_FINETUNE.md, the same
                  for the fine-tuning module; PLAN_COMPRESS.md, for the compression module; PLAN_SIZE.md, for the
-                 size module; PLAN_TRAIN.md, for training from scratch (all four parts are measured)
+                 size module; PLAN_TRAIN.md, for training from scratch (all four parts are measured);
+                 PLAN_MULTIGPU.md, for more than one GPU at a time (a plan only: not approved, nothing run)
 ```
 
 ## Reproduce

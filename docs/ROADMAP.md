@@ -68,7 +68,7 @@ as four steps; a step lights up when its results are in the repository
 | B4 | **Model size**: the same family from 0.5 to 32 billion parameters: which card holds which size, memory, speed, right answers | measured in all three parts, one run per card: 0.5B to 14B with 16-bit weights and 7B to 32B with 4-bit weights on an A40 and an A100, and 7B, 14B and 32B with 16-bit weights on an H200; published as a [page](https://ddaniel-code.github.io/Gpu-inference-bench/size.html) | [plan](PLAN_SIZE.md), [records](../results/raw_size/README.md), `gpubench/size.py`, `configs/plan_size.yaml` |
 | B5 | **Train from scratch**: a small GPT, timed on each card | measured in all four parts, each in one run: the same run on an A40, an A100 and an H200, a second time on the A40, and once with 32-bit arithmetic on the A40 | [plan](PLAN_TRAIN.md), [records](../results/raw_train/README.md), [page](https://ddaniel-code.github.io/Gpu-inference-bench/train.html), `gpubench/train.py`, `gpubench/train_run.py`, `configs/plan_train.yaml` |
 | B6 | **Reinforcement learning workloads** | planned | |
-| B7 | **More than one GPU at a time** | planned | |
+| B7 | **More than one GPU at a time** | planned | [plan](PLAN_MULTIGPU.md): written, not approved, nothing run |
 
 ### The pages
 

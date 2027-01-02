@@ -1,0 +1,183 @@
+# More than one GPU at a time (module B7): what a second, a third and a fourth card of one node buy,
+# in speed and in allocation, and when they buy nothing. The plan and its reasons are in
+# docs/PLAN_MULTIGPU.md; the arithmetic is in gpubench/multigpu.py (`python -m gpubench.multigpu --show`).
+# Nothing in this file has run. The code that trains on several cards, the job scripts and the
+# report are not written yet.
+name: multigpu
+seed: 0
+read_on: 2027-01-01                            # the day the partitions' settings and the queue were read
+
+# ---------- what a job is charged ----------
+# TRESBillingWeights of each partition, as `scontrol show partition` printed them. The cluster
+# charges the largest of the three products (its PriorityFlags name MAX_TRES), per hour, divided by
+# 1000: cores x per_core, GiB of memory x per_gib, cards x per_card.
+billing:
+  partitions:
+    gpuA40x4: {card: a40, nodes: 98, cards_per_node: 4, cores_per_node: 64, memory_gib_per_node: 251, per_core: 31.25, per_gib: 8, per_card: 500, max_hours: 48}
+    gpuA100x4: {card: a100, nodes: 99, cards_per_node: 4, cores_per_node: 64, memory_gib_per_node: 251, per_core: 62.5, per_gib: 16, per_card: 1000, max_hours: 48}
+    gpuA100x8: {card: a100, nodes: 6, cards_per_node: 8, cores_per_node: 128, memory_gib_per_node: 2015, per_core: 93.75, per_gib: 6, per_card: 1500, max_hours: 48}
+    gpuH200x8: {card: h200, nodes: 8, cards_per_node: 8, cores_per_node: 96, memory_gib_per_node: 2015, per_core: 250, per_gib: 12, per_card: 3000, max_hours: 48}
+    gpuH200x8-interactive: {card: h200, nodes: 8, cards_per_node: 8, cores_per_node: 96, memory_gib_per_node: 2015, per_core: 500, per_gib: 24, per_card: 6000, max_hours: 1}
+  not_used: [gpuA40x4-interactive, gpuA40x4-preempt, gpuA100x4-interactive, gpuA100x4-preempt]
+ask: {cores_per_card: 8, memory_gib_per_card: 56, nodes: 1}      # under what one card's charge covers in every partition
+
+# ---------- part a: one training run on 1, 2 and 4 cards ----------
+# Text, tokenizer, model, optimizer, steps, evaluations and samples are those of configs/plan_train.yaml.
+train:
+  base_run: a40                                # results/raw_train/a40: the one-card run the result is checked against
+  way: one process per card, PyTorch DistributedDataParallel     # every card computes the gradient of its share; the gradients are averaged over the cards before every update
+  split: whole-step                            # the step's 64 sequences are dealt to the cards in equal shares, in the order of the one-card run
+  counts: [1, 2, 4]
+  evaluations_on: first card                   # the same code and the same held-out tokens as in the one-card run; the other cards wait
+  larger_model: {layers: 12, width: 768, heads: 12}              # timed pieces only; everything else as the small model
+  pieces:
+    warmup_steps: 20                           # untimed; includes starting the processes and compiling
+    timed_steps: 100
+    whole_step: 64                             # sequences in a step when the step is split
+    full_share: 64                             # sequences per card when every card gets a whole step of its own
+    large_share: 256                           # the largest step the one-card module timed, per card
+  same_result:                                 # against the one-card run on the same kind of card
+    end_loss_within: 0.02                      # the train module allowed this between two runs on one card
+    levels_within_evaluations: 1
+  stop:                                        # the job ends, with exit code 3
+    first_loss: [9.05, 9.07]                   # the five one-card runs gave 9.0611 to 9.0612
+    loss_at_step: {step: 1000, within: [2.10, 2.15]}             # the five one-card runs gave 2.121 to 2.128
+    gradient_differs_above: 1.0e-4             # first step, 32-bit arithmetic: the cards' averaged gradient against one card's, relative to its size
+    cards_disagree: true                       # the weights are not the same on every card at an evaluation
+    not_faster_than_one_card: true             # the main run is not started if the split step on all cards is slower than on one
+    setup_limit_s: 600
+    stall_limit_s: 900
+
+# ---------- part b: one model that no single card holds ----------
+split:
+  model: qwen2.5-32b                           # 16-bit weights, in configs/models_size.yaml; already on the cluster
+  four_bit: qwen2.5-32b-gptq-int4              # what one card holds instead; already on the cluster
+  way: tensor parallelism of the serving program (`--tensor-parallel-size`)      # every layer is cut across the cards
+  other_way: the layers in a row on the cards (`--pipeline-parallel-size`)       # one extra stage on two cards, if the installed version has it
+  counts: [2, 4]
+  cells: as configs/plan_size_h200.yaml        # 7 cells, 128 output tokens, 3 repeats
+  short_cells: [short/1, short/16, short/64]   # for the yardstick and for the other way
+  answers: {questions: 450, passes: 1, at_once: 16, stop_below: 398}             # before any speed cell; 398 is the low end of what the size plan expected on the H200
+  max_model_len: 10240
+  long_tokens: 6400
+  start_timeout_s: 1800
+  last_stage_needs_min: 40                     # the extra stage is not started with less of the job left
+
+# ---------- part c: several copies of one model ----------
+copies:
+  model: qwen2.5-7b                            # the model of capacity/
+  promise: capacity/promise.yaml
+  share_out: in turn                           # the load program sends request k to copy k mod N; no balancer process in between
+  seconds_per_rate: 120
+  stop_after: 2                                # rates in a row that break the promise
+  rates:                                       # requests a second, rising
+    one: [8, 10, 12]                           # one card of the job, first: the yardstick
+    two: [16, 18, 20, 22, 24, 28]
+    four: [32, 36, 40, 44, 48, 56]
+
+# ---------- jobs ----------
+# [expected, slow] minutes for every stage. `main` and `pieces` are worked out in gpubench/multigpu.py
+# from the one-card records and the guesses below.
+jobs:
+  - {part: "0", id: trial, partition: gpuA40x4, cards: 2, limit_min: 30, stages: [{what: a few steps of everything, min: [12, 25]}]}
+  - part: a
+    id: train-a40x2
+    partition: gpuA40x4
+    cards: 2
+    limit_min: 75
+    stages: [{what: setup, min: [4, 12]}, {what: gradient check, min: [1, 2]}, {what: pieces}, {what: main}, {what: last evaluation and samples, min: [1.5, 3]}]
+  - part: a
+    id: train-a40x4
+    partition: gpuA40x4
+    cards: 4
+    limit_min: 90
+    stages: [{what: setup, min: [4, 12]}, {what: gradient check, min: [1, 2]}, {what: pieces}, {what: main}, {what: last evaluation and samples, min: [1.5, 3]}]
+  - part: b
+    id: split-a40x2
+    partition: gpuA40x4
+    cards: 2
+    limit_min: 150
+    stages: [{what: setup, min: [4, 12]}, {what: start on 2 cards, min: [4, 20]}, {what: answers, min: [3, 8]}, {what: 7 cells, min: [20, 40]},
+             {what: 4-bit on one card, min: [8, 25]}, {what: the other way on 2 cards, min: [9, 30]}]
+  - part: b
+    id: split-a40x4
+    partition: gpuA40x4
+    cards: 4
+    limit_min: 120
+    stages: [{what: setup, min: [4, 12]}, {what: start on 4 cards, min: [4, 20]}, {what: answers, min: [3, 8]}, {what: 7 cells, min: [20, 40]},
+             {what: 2 of the 4 cards, min: [8, 30]}]
+  - part: c
+    id: copies-a40x2
+    partition: gpuA40x4
+    cards: 2
+    limit_min: 75
+    stages: [{what: setup, min: [4, 12]}, {what: start 2 copies, min: [5, 20]}, {what: same answer from every copy, min: [1, 2]}, {what: one card, min: [8, 10]}, {what: two cards, min: [16, 20]}]
+  # ----- optional: not in the recommendation -----
+  - part: c
+    id: copies-a40x4
+    optional: true
+    partition: gpuA40x4
+    cards: 4
+    limit_min: 75
+    stages: [{what: setup, min: [4, 12]}, {what: start 4 copies, min: [6, 20]}, {what: same answer from every copy, min: [1, 2]}, {what: one card, min: [8, 10]}, {what: four cards, min: [16, 20]}]
+  - part: a
+    id: train-a100x2
+    optional: true
+    partition: gpuA100x4
+    cards: 2
+    base_run: a100
+    limit_min: 60
+    stages: [{what: setup, min: [4, 12]}, {what: gradient check, min: [1, 2]}, {what: pieces}, {what: main}, {what: last evaluation and samples, min: [1.5, 3]}]
+  - part: b
+    id: split-a100x2
+    optional: true
+    partition: gpuA100x4
+    cards: 2
+    limit_min: 100
+    stages: [{what: setup, min: [4, 12]}, {what: start on 2 cards, min: [4, 20]}, {what: answers, min: [3, 8]}, {what: 7 cells, min: [12, 30]}, {what: 4-bit on one card, min: [6, 23]}]
+
+# What the time estimate assumes. Nothing of this kind has been measured in this project.
+estimate:
+  piece_min: {small: [1.0, 2.0], large: [1.6, 3.5]}              # one timed piece: starting the processes, compiling, 120 steps
+  main_speedup: {a40: {2: 1.5, 4: 2.0}, a100: {2: 1.3}}          # middle guess for the split step; the slow case is 1.0, below which the main run is not started
+
+ceiling_su: 15                                 # for the jobs that are not optional; an optional job adds its charge at the time limit
+report_at_su: 8
+
+# ---------- written down before any run ----------
+# [low, high]. The report will print each range next to what was measured.
+expected:
+  # part a, on A40s. "One card" is one card of the same job with the whole step of 64 sequences.
+  - {id: a_path, part: a, what: "One card through the several-card code against the plain code, times as fast", range: [0.9, 1.02]}
+  - {id: a_share_32, part: a, what: "One card with 32 sequences a step against 64, in tokens a second", range: [0.85, 0.99]}
+  - {id: a_share_16, part: a, what: "One card with 16 sequences a step against 64 (the train module measured 0.85)", range: [0.8, 0.9]}
+  - {id: a_split_2, part: a, what: "The step of 64 split over 2 cards against one card, times as fast", range: [1.2, 1.8]}
+  - {id: a_split_4, part: a, what: "The step of 64 split over 4 cards against one card, times as fast", range: [1.2, 2.8]}
+  - {id: a_full_2, part: a, what: "2 cards with 64 sequences each against one card, in tokens a second", range: [1.5, 1.95]}
+  - {id: a_full_4, part: a, what: "4 cards with 64 sequences each against one card, in tokens a second", range: [2.6, 3.8]}
+  - {id: a_large_4, part: a, what: "4 cards with 256 sequences each against one card with 64, in tokens a second", range: [3.4, 4.3]}
+  - {id: a_model, part: a, what: "Efficiency of the larger model minus that of the small one, same split", range: [-0.15, 0.15]}
+  - {id: a_su_2, part: a, what: "Allocation for the main run on 2 cards against one card", range: [1.1, 1.7]}
+  - {id: a_su_4, part: a, what: "Allocation for the main run on 4 cards against one card", range: [1.4, 3.4]}
+  - {id: a_first_loss, part: a, what: "Loss at the first step (one card: 9.0612)", range: [9.05, 9.07]}
+  - {id: a_end_loss, part: a, what: "Held-out loss after the last step, difference from the one-card run", range: [0, 0.005]}
+  - {id: a_busy_2, part: a, what: "Each of 2 cards busy during the main run, % of the time", range: [60, 98]}
+  - {id: a_busy_4, part: a, what: "Each of 4 cards busy during the main run, % of the time", range: [40, 95]}
+  # part b. Speeds are output tokens a second against records of the size module.
+  - {id: b_weights_2, part: b, what: "Weights on each of 2 cards, GiB", range: [30.3, 31.5]}
+  - {id: b_room_2, part: b, what: "Room for conversations on 2 A40s, tokens", range: [44000, 64000]}
+  - {id: b_room_4, part: b, what: "Room for conversations on 4 A40s, tokens", range: [330000, 380000]}
+  - {id: b_right, part: b, what: "Right answers of 450 (one H200: 414)", range: [406, 422]}
+  - {id: b_letters, part: b, what: "Answers with the same letter as on the H200, of 450", range: [435, 450]}
+  - {id: b_start, part: b, what: "Seconds until the server on 2 cards answers (one H200: 82)", range: [90, 600]}
+  - {id: b_4bit_1, part: b, what: "2 A40s against the 4-bit model on one A40, one short request at a time", range: [0.6, 1.5]}
+  - {id: b_4bit_64, part: b, what: "2 A40s against the 4-bit model on one A40, 64 short requests at once", range: [0.8, 2.0]}
+  - {id: b_h200_1, part: b, what: "2 A40s against one H200, one short request at a time", range: [0.3, 0.8]}
+  - {id: b_h200_64, part: b, what: "2 A40s against one H200, 64 short requests at once", range: [0.18, 0.46]}
+  - {id: b_four_1, part: b, what: "4 A40s against 2 A40s, one short request at a time", range: [0.7, 1.3]}
+  - {id: b_four_64, part: b, what: "4 A40s against 2 A40s, 64 short requests at once", range: [0.9, 1.9]}
+  - {id: b_other_64, part: b, what: "The other way of splitting against the first, 2 A40s, 64 short requests at once", range: [0.5, 1.6]}
+  # part c. The rate is the highest one at which the promise was kept.
+  - {id: c_one, part: c, what: "One card of the job: highest rate kept, requests a second (recorded: 10)", range: [10, 10]}
+  - {id: c_two, part: c, what: "Two cards against one card of the same job", range: [1.8, 2.2]}
+  - {id: c_four, part: c, what: "Four cards against one card of the same job (optional job)", range: [3.6, 4.4]}
